@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { wclEnv } from '../src/config/wcl-env.js';
+import { ignoredBuffs } from '../src/parse/buffs.js';
 import { createCache, hoursToMs } from '../src/parse/cache.js';
 import { compare, heroAbilityTrees } from '../src/parse/compare.js';
 import { loadRateLimit, type RateLimit } from '../src/parse/fetch.js';
@@ -118,6 +119,11 @@ async function main(): Promise<void> {
     scan: set.scan,
     buildChoice: set.buildChoice,
     heroAbilityTrees: heroAbilityTrees(talentIndex, set.spec.classSlug),
+    ignoredBuffs: ignoredBuffs(
+      talentIndex,
+      set.spec.classSlug,
+      set.target.profile,
+    ),
   });
   const markdown = renderReport(result, {
     className: set.spec.className,

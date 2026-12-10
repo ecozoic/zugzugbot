@@ -333,6 +333,17 @@ function renderBuffs(r: ComparisonResult): string {
       '',
     );
   }
+  if (r.ignoredBuffs.length > 0) {
+    lines.push(
+      `Not scored, cast on you by others (healing, absorbs, raid buffs): ${r.ignoredBuffs
+        .map(
+          (b) =>
+            `${b.name}${b.className ? ` [${b.className}]` : ''} (you ${fmt0(b.targetUptimePct)}%, median ${fmt0(b.medianUptimePct)}%)`,
+        )
+        .join(', ')}.`,
+      '',
+    );
+  }
   if (rows.length === 0) {
     lines.push('No other buff uptime below the set median.');
     return lines.join('\n');

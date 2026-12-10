@@ -1,4 +1,5 @@
 import type { TalentIndex } from '../sync/wcl/talent-index.js';
+import type { IgnoredBuffReason } from './buffs.js';
 import {
   distinctUses,
   median,
@@ -42,6 +43,14 @@ export interface CompareInput {
   buildChoice: BuildChoiceEntry[];
   /** Hero-talent name → hero tree, for the target's class. */
   heroAbilityTrees: Record<string, string>;
+  /** Buffs others put on the player (see `ignoredBuffs`): listed, not scored. */
+  ignoredBuffs?: Record<string, IgnoredBuffReason>;
+}
+
+export interface IgnoredBuffRow extends IgnoredBuffReason {
+  name: string;
+  targetUptimePct: number;
+  medianUptimePct: number;
 }
 
 export interface Spread {
@@ -186,6 +195,8 @@ export interface ComparisonResult {
     utility: UtilityCooldownRow[];
   };
   buffs: BuffRow[];
+  /** Buffs left out of `buffs` because others cast them on the player. */
+  ignoredBuffs: IgnoredBuffRow[];
   talents: {
     sampleSize: number;
     missing: TalentDiff[];
@@ -319,7 +330,9 @@ export function compare(input: CompareInput): ComparisonResult {
 
   const abilities = compareAbilities(target, tops, excluded.names);
   const cooldowns = compareCooldowns(target, tops, excluded.names);
-  const buffs = compareBuffs(target, tops, excluded.names);
+  const ignored = input.ignoredBuffs ?? {};
+  const buffs = compareBuffs(target, tops, excluded.names, ignored);
+  const ignoredBuffRows = listIgnoredBuffs(target, tops, ignored);
   const talents = compareTalents(target, tops);
   const gear = compareGear(target, tops);
   const deaths = target.deaths.map((d) => ({
@@ -401,6 +414,7 @@ export function compare(input: CompareInput): ComparisonResult {
     abilities,
     cooldowns,
     buffs,
+    ignoredBuffs: ignoredBuffRows,
     talents,
     gear,
     deaths,
@@ -628,25 +642,34 @@ function driftMs(uses: number[], cooldownMs: number): number | null {
   return total / (uses.length - 1);
 }
 
-function compareBuffs(
-  target: ParseProfile,
-  tops: ParseProfile[],
-  excluded: Set<string>,
-): BuffRow[] {
+function buffCounts(tops: ParseProfile[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const p of tops) {
     for (const b of p.buffUptimes) {
       counts.set(b.name, (counts.get(b.name) ?? 0) + 1);
     }
   }
+  return counts;
+}
+
+function medianUptime(tops: ParseProfile[], name: string): number {
+  return median(
+    tops.map((p) => p.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0),
+  );
+}
+
+function compareBuffs(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+  ignored: Record<string, IgnoredBuffReason>,
+): BuffRow[] {
+  const counts = buffCounts(tops);
   const rows: BuffRow[] = [];
   for (const [name, n] of counts) {
     if (n < tops.length * MAJORITY || excluded.has(name)) continue;
-    const med = median(
-      tops.map(
-        (p) => p.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0,
-      ),
-    );
+    if (Object.hasOwn(ignored, name)) continue;
+    const med = medianUptime(tops, name);
     const t = target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0;
     rows.push({
       name,
@@ -657,6 +680,32 @@ function compareBuffs(
     });
   }
   return rows.sort((a, b) => a.delta - b.delta);
+}
+
+/** Ignored buffs the target had or most tops had, for the "not scored" list. */
+function listIgnoredBuffs(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  ignored: Record<string, IgnoredBuffReason>,
+): IgnoredBuffRow[] {
+  const counts = buffCounts(tops);
+  const names = new Set<string>();
+  for (const b of target.buffUptimes) names.add(b.name);
+  for (const [name, n] of counts) {
+    if (n >= tops.length * MAJORITY) names.add(name);
+  }
+  const rows: IgnoredBuffRow[] = [];
+  for (const name of names) {
+    if (!Object.hasOwn(ignored, name)) continue;
+    rows.push({
+      name,
+      ...ignored[name]!,
+      targetUptimePct:
+        target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0,
+      medianUptimePct: medianUptime(tops, name),
+    });
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function nonHeroTalents(p: ParseProfile): ProfileTalent[] | null {
