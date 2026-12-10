@@ -4,7 +4,11 @@ import { parseAnthropicEnv } from '../config/anthropic-env.js';
 const MODEL = 'claude-sonnet-4-6';
 const MAX_TOKENS = 1024; // ~750 words; comfortably fits in Discord's 2000-char limit
 
-/** Parse-comparison analysis (plan 5d 2.6). Picked by comparing outputs on real logs. */
+/**
+ * Parse-comparison analysis (plan 5d 2.6). Picked over claude-sonnet-5-5
+ * on Celna's log: better at separating kill-time dilution from
+ * execution, at ~$0.12 vs ~$0.09 per run.
+ */
 export const ANALYSIS_MODEL = 'claude-opus-5-5';
 // Thinking tokens count against max_tokens on current models, so this is
 // well above the ~4k of visible output. Below the SDK's non-streaming cap.

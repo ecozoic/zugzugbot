@@ -21,7 +21,7 @@ locally, **then** wire it into Discord as `/zzparse`.
 ### CLI (5d-1 → 5d-3)
 
 ```
-npm run parse -- <wcl-report-url> <player-name> [--top 10] [--page-cap 10] [--ilvl-bracket] [--no-llm] [--refresh]
+npm run parse -- <wcl-report-url> <player-name> [--top 10] [--page-cap 10] [--ilvl-bracket] [--no-llm] [--model <id>] [--refresh]
 ```
 
 - `<wcl-report-url>` — e.g. `https://www.warcraftlogs.com/reports/AbC123xYz?fight=14`.
@@ -34,6 +34,7 @@ npm run parse -- <wcl-report-url> <player-name> [--top 10] [--page-cap 10] [--il
   instead of overall top (WCL `bracket` arg on `characterRankings`).
 - `--no-llm` — stop after the numeric comparison; print the diff tables.
   Main tuning loop — no Anthropic spend.
+- `--model <id>` — override `ANALYSIS_MODEL` for comparing models (see 2.6).
 - `--refresh` — bypass reads from the local WCL cache (see 2.3a).
 
 Output:
@@ -277,25 +278,75 @@ Archon.
 
 ### 2.6 LLM analysis
 
-`buildParseAnalysisPrompt(comparison, spec, boss)` — pure, tested.
-Sends the `ComparisonResult` as compact JSON/markdown tables plus
-spec/boss context. System prompt asks for:
+Implemented in 5d-3 (2026-12-10).
 
-- top 3–5 causes of the gap, ranked by estimated impact, each with the
-  supporting numbers;
-- explicit "can't tell from logs" caveats (e.g. fight-mechanic
-  assignments, kill-time differences, raid buffs);
-- no generic rotation advice that isn't backed by a delta in the data.
+`src/parse/prompt.ts` — `buildParseAnalysisPrompt(comparison, context)
+→ { system, user }`, pure, tested. `context` is the `RenderContext`
+plus `requestedTop` (the `--top` asked for).
 
-Optionally pull relevant guide chunks for the spec from the existing KB
-(`src/rag/query.ts`) as extra context — only if 5d-3 output shows the
-model lacks spec knowledge. Default off.
+- **User message:** a labelled `<context>` header (player, spec, boss,
+  difficulty, kill/wipe, hero tree, execution-set label, gap to set
+  median, kill time, tree-gap numbers) followed by the full rendered
+  tables (`renderReport`) in `<comparison_report>`. The rendered
+  markdown already splits build choice / execution / kill time into
+  their own sections, which is clearer for the model than raw JSON.
+- **Execution-set label** (`executionSetLabel`): `same-tree`,
+  `small-sample` (same tree but fewer than `--top` found) or `mixed`.
+- **System prompt** (fixed, identical across parses) asks for:
+  - top 3–5 causes ranked by estimated impact, each with numbers (you
+    vs median, delta, est. loss / share of gap), treating the impact
+    heuristics as overlapping and checking them against raw rows;
+  - every gap in exactly one bucket: **build choice** (hero tree,
+    non-hero talents, gear/stats), **execution** (vs the same-tree set:
+    CPM/share, active time, cooldowns, self-maintained buffs, own
+    consumables, deaths), **kill time / fight factors** (duration, raid
+    comp/externals, strategy) — never mixed;
+  - "can't tell from logs" caveats (mechanic assignments, raid comp,
+    target swaps, movement, different strategy), only where relevant;
+  - tentative wording for a small-sample set, a tree-difference warning
+    for a mixed set;
+  - no generic rotation advice without a data delta, no invented
+    mechanics; general spec knowledge flagged as such.
+- **Output format:** a Discord summary (≤ 1,500 chars, no headings or
+  tables; gap line, 3–5 bucket-tagged causes, one caveat line), then
+  the line `SUMMARY_DELIMITER` (`<!-- full-breakdown -->`, invisible in
+  rendered markdown), then `## Ranked causes`, `## Build choice`,
+  `## Kill time and fight factors`, `## What the logs can't tell us`.
+  `splitAnalysis(text)` splits at the delimiter (5d-4 reuses it).
 
-Model: add an `ANALYSIS_MODEL` constant in `src/llm/anthropic.ts` and a
-`complete()` option for model + max_tokens (analysis needs ~4k output
-tokens, not 1024). Pick the model in 5d-3 by comparing output quality
-on a few real parses. `@anthropic-ai/sdk` is at ^0.30 — bump if the
-chosen model needs a newer SDK.
+**LLM layer:** `src/llm/anthropic.ts` — `complete(system, user,
+{ model?, maxTokens? })`, plus `completeWithUsage` (adds model, stop
+reason, token counts). `/zz` defaults unchanged (`claude-sonnet-4-6`,
+1024). Text is joined from all text blocks (thinking blocks come first
+on current models); a refusal throws. `ANALYSIS_MODEL =
+'claude-opus-5-5'`, `ANALYSIS_MAX_TOKENS = 16_000` (thinking counts
+against it; under the SDK's non-streaming cap). SDK bumped to
+`@anthropic-ai/sdk` ^1.20. `ANTHROPIC_API_KEY` moved to
+`src/config/anthropic-env.ts` and the client is built lazily, so the
+CLI needs only that key plus WCL vars (and `--no-llm` needs no key).
+
+**CLI:** without `--no-llm`, the report file gets the analysis on top
+(summary, delimiter, breakdown) and the full tables beneath; stdout
+gets only the summary; stderr gets token usage + approximate cost and
+warnings (no delimiter, summary over 1,500 chars, max_tokens).
+`--model <id>` overrides the model and writes
+`<code>-<fight>-<player>-<model>.md` for side-by-side comparison.
+
+**Model choice (Celna, Heroic Nek'zali, 3-parse Voidweaver set):**
+both `claude-sonnet-5-5` (~$0.09, 6.3k in / 7.9k out) and
+`claude-opus-5-5` (~$0.12–0.13, 6.3k in / 4.6–5.2k out) were specific,
+numbers-backed and kept the buckets apart. Opus was picked: it read
+the identical Shadow Word: Madness / Void Torrent damage shares as
+kill-time dilution rather than execution, used the Mental Decay talent
+difference to discount the Shadow Word: Pain hard-cast CPM, and
+attributed Mark of the Wild at 0% to raid composition. Sonnet tagged
+the Madness CPM gap as execution in its summary. Spec knowledge was
+adequate: the few general-knowledge claims (consumables worth
+"several percent", Mind Blast charges) were flagged or hedged, and
+nothing was invented, so KB retrieval (`src/rag/query.ts`) stays off.
+Both models took the missing Flask of the Shattered Sun / Well Fed at
+face value, although Celna used Freightrunner's Flask 3/3. Revisit if
+more logs show the same blind spot.
 
 ## 3. Module layout
 
@@ -319,6 +370,7 @@ src/commands/
 import time (via `anthropic.ts`). The CLI must not need `BOT_TOKEN`.
 Check in 5d-1; if so, split validation so scripts only require what
 they use (`WCL_CLIENT_ID`, `WCL_CLIENT_SECRET`, `ANTHROPIC_API_KEY`).
+Done: `wcl-env.ts` (5d-1) and `anthropic-env.ts` (5d-3).
 
 ## 4. Phases
 
