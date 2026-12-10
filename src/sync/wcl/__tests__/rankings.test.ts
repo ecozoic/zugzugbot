@@ -73,6 +73,25 @@ describe('fetchEncounterRankings', () => {
       metric: 'dps',
       page: 1,
     });
+    expect(vars).not.toHaveProperty('bracket');
+    expect(vars).not.toHaveProperty('partition');
+  });
+
+  it('passes bracket and partition through when set', async () => {
+    graphqlMock.mockResolvedValue({
+      worldData: { encounter: { characterRankings: fakeBlob() } },
+    });
+    await fetchEncounterRankings({
+      encounterId: 999,
+      className: 'Priest',
+      specName: 'Shadow',
+      difficulty: 4,
+      metric: 'dps',
+      bracket: 22,
+      partition: 2,
+    });
+    const [, vars] = graphqlMock.mock.calls[0]!;
+    expect(vars).toMatchObject({ bracket: 22, partition: 2 });
   });
 
   it('returns null when the encounter or rankings is missing', async () => {

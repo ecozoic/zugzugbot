@@ -33,7 +33,137 @@ export interface CharacterRanking {
   server?: { name: string; region: string };
   faction?: number;
   report: { code: string; fightID: number; startTime: number };
+  /** Item level for raid rankings (the value the ilvl bracket is cut on). */
   bracketData?: number;
+}
+
+/** `zone.brackets` — item-level buckets for raid rankings. */
+export interface ZoneBrackets {
+  min: number;
+  max: number;
+  bucket: number;
+  type: string;
+}
+
+/**
+ * `report.fights[]`. Times are ms relative to the report start, the
+ * same clock as event timestamps. Trash "fights" have encounterID 0
+ * and null difficulty/kill.
+ */
+export interface ReportFight {
+  id: number;
+  encounterID: number;
+  difficulty: number | null;
+  kill: boolean | null;
+  startTime: number;
+  endTime: number;
+  name: string;
+  friendlyPlayers?: number[] | null;
+}
+
+/**
+ * `masterData.actors(type: "Player")`. Report-wide, so it includes
+ * players from every fight; `subType` is the class (`DeathKnight`,
+ * `Unknown` for actors WCL never saw a CombatantInfo for). `server`
+ * has spaces stripped (`WyrmrestAccord`).
+ */
+export interface ReportActor {
+  id: number;
+  name: string;
+  server: string | null;
+  subType: string;
+}
+
+/** One player inside `playerDetails.data.playerDetails.{tanks,healers,dps}`. */
+export interface PlayerDetail {
+  name: string;
+  id: number;
+  type: string;
+  server?: string;
+  specs: Array<{ spec: string; count: number }>;
+  minItemLevel?: number;
+  maxItemLevel?: number;
+}
+
+export interface PlayerDetailsBlob {
+  data: {
+    playerDetails: {
+      tanks?: PlayerDetail[];
+      healers?: PlayerDetail[];
+      dps?: PlayerDetail[];
+    };
+  };
+}
+
+/**
+ * An entry in a DamageDone / Healing / Casts table. For Casts, `total`
+ * is the cast count; otherwise it's the amount. Pet abilities appear
+ * as their own entries (sources[].type === 'Pet'). The same spell can
+ * carry different ids in the Casts and DamageDone tables (e.g. Void
+ * Volley cast 1242173 vs damage 1242189).
+ */
+export interface TableAbilityEntry {
+  name: string;
+  guid: number;
+  type: number;
+  total: number;
+  uses?: number;
+  sources?: Array<{ name: string; type: string }>;
+}
+
+export interface AbilityTable {
+  data: {
+    entries: TableAbilityEntry[];
+    totalTime: number;
+  };
+}
+
+/** Buffs table aura. `bands` timestamps use the report clock. */
+export interface BuffAura {
+  name: string;
+  guid: number;
+  totalUptime: number;
+  totalUses: number;
+  bands?: Array<{ startTime: number; endTime: number }>;
+}
+
+export interface BuffsTable {
+  data: {
+    auras: BuffAura[];
+    totalTime: number;
+  };
+}
+
+export interface DeathEntry {
+  name: string;
+  id: number;
+  timestamp: number;
+  killingBlow?: { name: string; guid: number } | null;
+}
+
+export interface DeathsTable {
+  data: {
+    entries: DeathEntry[];
+  };
+}
+
+/**
+ * Cast-stream event. `begincast` marks the start of a cast-time spell;
+ * `fake: true` events are WCL-synthesised (e.g. channel ticks) and
+ * aren't real button presses.
+ */
+export interface CastEvent {
+  timestamp: number;
+  type: string;
+  sourceID: number;
+  abilityGameID: number;
+  fight?: number;
+  fake?: boolean;
+}
+
+export interface EventsPage<T> {
+  data: T[];
+  nextPageTimestamp: number | null;
 }
 
 export interface CharacterRankingsBlob {

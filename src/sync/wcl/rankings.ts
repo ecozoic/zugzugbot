@@ -26,6 +26,8 @@ const ENCOUNTER_RANKINGS_QUERY = `
     $difficulty: Int!
     $metric: CharacterRankingMetricType!
     $page: Int!
+    $bracket: Int
+    $partition: Int
   ) {
     worldData {
       encounter(id: $encounterId) {
@@ -35,6 +37,8 @@ const ENCOUNTER_RANKINGS_QUERY = `
           difficulty: $difficulty
           metric: $metric
           page: $page
+          bracket: $bracket
+          partition: $partition
         )
       }
     }
@@ -48,21 +52,29 @@ export interface FetchEncounterRankingsArgs {
   difficulty: number;
   metric: WclMetric;
   page?: number;
+  /** Item-level bracket index (1-based, see the zone's `brackets`). Omit for overall. */
+  bracket?: number;
+  /** Zone partition id. Omit for WCL's default (current) partition. */
+  partition?: number;
 }
 
 export async function fetchEncounterRankings(
   args: FetchEncounterRankingsArgs,
 ): Promise<CharacterRankingsBlob | null> {
+  const variables: Record<string, unknown> = {
+    encounterId: args.encounterId,
+    className: args.className,
+    specName: args.specName,
+    difficulty: args.difficulty,
+    metric: args.metric,
+    page: args.page ?? 1,
+  };
+  // Left out (not sent as null) when unset so WCL applies its own defaults.
+  if (args.bracket !== undefined) variables.bracket = args.bracket;
+  if (args.partition !== undefined) variables.partition = args.partition;
   const data = await graphql<EncounterRankingsResponse>(
     ENCOUNTER_RANKINGS_QUERY,
-    {
-      encounterId: args.encounterId,
-      className: args.className,
-      specName: args.specName,
-      difficulty: args.difficulty,
-      metric: args.metric,
-      page: args.page ?? 1,
-    },
+    variables,
   );
   return data.worldData.encounter?.characterRankings ?? null;
 }
