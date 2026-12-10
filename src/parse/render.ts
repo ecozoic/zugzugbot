@@ -1,0 +1,468 @@
+import type { ComparisonResult, Spread } from './compare.js';
+
+export interface RenderContext {
+  className: string;
+  specName: string;
+  bossName: string;
+  difficulty: number;
+  kill: boolean;
+  /** "dps" or "hps", for column labels. */
+  metric: string;
+}
+
+const DIFFICULTY_NAMES: Record<number, string> = {
+  3: 'Normal',
+  4: 'Heroic',
+  5: 'Mythic',
+};
+
+const MAX_ABILITY_ROWS = 20;
+const MAX_BUFF_ROWS = 10;
+const MAX_IMPACT_ROWS = 8;
+
+export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
+  const sections = [
+    renderHeader(r, ctx),
+    renderSummary(r, ctx),
+    renderBuildChoice(r, ctx),
+    renderExecution(r, ctx),
+    renderCooldowns(r, ctx),
+    renderBuffs(r),
+    renderTalents(r),
+    renderGear(r),
+    renderDeaths(r),
+  ];
+  return sections.join('\n\n') + '\n';
+}
+
+function renderHeader(r: ComparisonResult, ctx: RenderContext): string {
+  const diff =
+    DIFFICULTY_NAMES[ctx.difficulty] ?? `difficulty ${ctx.difficulty}`;
+  const t = r.target;
+  const lines = [
+    `# ${t.player}: ${ctx.specName} ${ctx.className}, ${ctx.bossName} (${diff}, ${ctx.kill ? 'kill' : 'wipe'})`,
+    '',
+    `Report \`${t.reportCode}\` fight ${t.fightId}. Hero tree: **${treeName(t.heroTree)}**.`,
+  ];
+  const s = r.set;
+  if (s.kind === 'same-tree') {
+    lines.push(
+      `Execution set: **${s.size} ${treeName(t.heroTree)} parses** (${s.scanned} ranked parses scanned, cap ${s.scanCap}).`,
+    );
+  } else {
+    lines.push(
+      `Execution set: **mixed**, ${s.size} parses (${s.sameTreeFound} ${treeName(t.heroTree)} in ${s.scanned} scanned).`,
+      '',
+      `> **Warning:** ${s.note ?? 'mixed comparison set'}`,
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderSummary(r: ComparisonResult, ctx: RenderContext): string {
+  const m = ctx.metric.toUpperCase();
+  const o = r.output;
+  const k = r.killTime;
+  const lines = [
+    '## Summary',
+    '',
+    table(
+      ['', 'You', 'Set median', 'Set range', 'Delta'],
+      [
+        spreadRow(m, o.amount, fmtInt),
+        spreadRow('Active time', o.activeTimePct, (n) => `${fmt1(n)}%`),
+        spreadRow('CPM', o.cpm, fmt1),
+      ],
+    ),
+    '',
+    `**Kill time** (a separate factor, not your execution): ${fmtClock(k.targetMs)} vs set median ${fmtClock(k.medianMs)} (${signedPct(k.deltaPct)}). ` +
+      'Longer kills spread the same cooldowns and burst over more time, so dps drops without any player error.',
+  ];
+  const gap = o.amount.median - o.amount.target;
+  lines.push(
+    '',
+    `Gap to set median: **${fmtInt(gap)} ${m}** (${signedPct(o.amount.deltaPct)}).`,
+  );
+  const impacts = r.impacts.slice(0, MAX_IMPACT_ROWS);
+  if (impacts.length > 0) {
+    lines.push(
+      '',
+      '### Estimated impact (rough heuristics; they overlap and are not additive)',
+      '',
+      table(
+        ['#', 'Factor', 'Category', `Est. ${m} lost`, '% of gap'],
+        impacts.map((i, n) => [
+          String(n + 1),
+          i.caveat ? `${i.label} (${i.caveat})` : i.label,
+          i.category,
+          fmtInt(i.estLoss),
+          i.pctOfGap === null ? 'n/a' : `${fmt1(i.pctOfGap)}%`,
+        ]),
+      ),
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderBuildChoice(r: ComparisonResult, ctx: RenderContext): string {
+  const b = r.buildChoice;
+  const m = ctx.metric.toUpperCase();
+  const lines = ['## Build choice (hero tree)', ''];
+  if (b.sampleSize === 0) {
+    lines.push('No ranked parses were loaded.');
+    return lines.join('\n');
+  }
+  const split = b.trees
+    .map((t) => `${t.count}/${b.sampleSize} ${treeName(t.heroTree)}`)
+    .join(', ');
+  lines.push(
+    `Overall top ${b.sampleSize}: ${split}${b.unknownTree > 0 ? `, ${b.unknownTree} unknown` : ''}.`,
+    '',
+    table(
+      ['Hero tree', 'Parses', `Median ${m}`, 'Common hero talents'],
+      b.trees.map((t) => [
+        treeName(t.heroTree) + (t.heroTree === b.targetTree ? ' (you)' : ''),
+        String(t.count),
+        fmtInt(t.medianAmount),
+        t.commonTalents.join(', ') || '-',
+      ]),
+    ),
+  );
+  const notes: string[] = [];
+  if (b.targetTreeVsBestPct !== null && b.targetTreeVsBestPct < 0) {
+    notes.push(
+      `${treeName(b.targetTree)} median is ${signedPct(b.targetTreeVsBestPct)} vs the best tree in the overall top ${b.sampleSize}.`,
+    );
+  } else if (
+    b.targetTree !== null &&
+    !b.trees.some((t) => t.heroTree === b.targetTree)
+  ) {
+    notes.push(
+      `No ${treeName(b.targetTree)} parses in the overall top ${b.sampleSize}.`,
+    );
+  }
+  if (r.set.sameTreeFound === 0 && b.targetTree !== null) {
+    notes.push(
+      `No ${treeName(b.targetTree)} parse in the top ${r.set.scanned} ranked parses: at the top of this boss the tree is rarely played, which is itself a build-choice signal.`,
+    );
+  } else if (r.set.kind === 'mixed') {
+    notes.push(
+      `Only ${r.set.sameTreeFound} ${treeName(b.targetTree)} parse(s) in the top ${r.set.scanned} ranked parses.`,
+    );
+  }
+  if (b.sameTreeSetVsOverallPct !== null) {
+    notes.push(
+      `The best ${treeName(b.targetTree)} parses (execution set) have a median ${signedPct(b.sameTreeSetVsOverallPct)} vs the overall top ${b.sampleSize}. ` +
+        'Part of that is tree choice, part is that fewer top players pick it; treat it as an upper bound on the tree gap.',
+    );
+  }
+  if (b.excludedAbilities.length > 0) {
+    notes.push(
+      `Left out of the execution comparison as other-tree abilities: ${b.excludedAbilities
+        .map((a) => `${a.name} (${treeName(a.heroTree)})`)
+        .join(', ')}.`,
+    );
+  }
+  if (notes.length > 0) lines.push('', ...notes.map((n) => `- ${n}`));
+  return lines.join('\n');
+}
+
+function renderExecution(r: ComparisonResult, ctx: RenderContext): string {
+  const m = ctx.metric.toUpperCase();
+  const heading =
+    r.set.kind === 'same-tree'
+      ? `## Execution (vs ${treeName(r.target.heroTree)} parses)`
+      : '## Execution (vs mixed set)';
+  const damaging = r.abilities.filter(
+    (a) => a.targetAmount > 0 || a.medianAmount > 0,
+  );
+  const rows = [
+    ...damaging.filter((a) => !a.flag).slice(0, MAX_ABILITY_ROWS),
+    ...damaging.filter((a) => a.flag),
+  ];
+  const otherMissed = r.abilities.filter(
+    (a) => a.flag === 'missed' && !damaging.includes(a),
+  );
+  const otherExtra = r.abilities.filter(
+    (a) => a.flag === 'extra' && !damaging.includes(a),
+  );
+  const lines = [
+    heading,
+    '',
+    table(
+      [
+        'Ability',
+        'CPM you',
+        'CPM median',
+        'Share you',
+        'Share median',
+        `${m} you`,
+        `${m} median`,
+        `Est. ${m} lost`,
+        'Note',
+      ],
+      rows.map((a) => [
+        a.name,
+        fmt1(a.targetCpm),
+        fmt1(a.medianCpm),
+        `${fmt1(a.targetSharePct)}%`,
+        `${fmt1(a.medianSharePct)}%`,
+        fmtInt(a.targetAmount),
+        fmtInt(a.medianAmount),
+        a.estLoss === null ? '-' : fmtInt(a.estLoss),
+        a.flag === 'missed'
+          ? `never cast (${a.usedByTops}/${r.set.size} tops used it)`
+          : a.flag === 'extra'
+            ? `only ${a.usedByTops}/${r.set.size} tops used it`
+            : '',
+      ]),
+    ),
+  ];
+  const casts = (list: typeof otherMissed) =>
+    list
+      .map((a) => `${a.name} (${a.usedByTops}/${r.set.size} tops)`)
+      .join(', ');
+  if (otherMissed.length > 0) {
+    lines.push('', `Non-damaging casts you never used: ${casts(otherMissed)}.`);
+  }
+  if (otherExtra.length > 0) {
+    lines.push(
+      '',
+      `Non-damaging casts most tops skipped: ${casts(otherExtra)}.`,
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderCooldowns(r: ComparisonResult, ctx: RenderContext): string {
+  const m = ctx.metric.toUpperCase();
+  const { offensive, utility } = r.cooldowns;
+  const lines = [
+    '## Cooldowns',
+    '',
+    'Offensive = deals damage itself, or is a self-buff the tops press within the first 20s of the pull. Utility cooldowns are listed, not scored.',
+    '',
+  ];
+  if (offensive.length === 0) {
+    lines.push('No offensive cooldowns detected.');
+  } else {
+    lines.push(
+      table(
+        [
+          'Cooldown',
+          'Type',
+          'CD (est.)',
+          'Uses / possible',
+          'Uses/min you',
+          'Uses/min median',
+          'First use you',
+          'First use median',
+          'Drift you',
+          'Drift median',
+          `Est. ${m} lost`,
+        ],
+        offensive.map((c) => [
+          c.name,
+          c.source,
+          `${Math.round(c.cooldownMs / 1000)}s`,
+          `${c.targetUses} / ${c.possibleUses}`,
+          fmt2(c.targetUsesPerMin),
+          fmt2(c.medianUsesPerMin),
+          c.targetFirstUseMs === null ? 'never' : fmtClock(c.targetFirstUseMs),
+          c.medianFirstUseMs === null ? '-' : fmtClock(c.medianFirstUseMs),
+          c.targetDriftMs === null ? '-' : `${fmt1(c.targetDriftMs / 1000)}s`,
+          c.medianDriftMs === null ? '-' : `${fmt1(c.medianDriftMs / 1000)}s`,
+          c.estLoss === null ? '-' : fmtInt(c.estLoss),
+        ]),
+      ),
+    );
+  }
+  if (utility.length > 0) {
+    lines.push(
+      '',
+      `Utility: ${utility
+        .map(
+          (u) =>
+            `${u.name} (you ${u.targetUses}, median ${fmtNum(u.medianUses)})`,
+        )
+        .join(', ')}.`,
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderBuffs(r: ComparisonResult): string {
+  const lines = ['## Buffs', ''];
+  // A buff the target never had is usually raid composition or a
+  // consumable pick, not uptime management, so it's listed apart.
+  const absent = r.buffs.filter((b) => b.flagged && b.targetUptimePct === 0);
+  const rows = r.buffs
+    .filter((b) => b.delta < 0 && b.targetUptimePct > 0)
+    .slice(0, MAX_BUFF_ROWS);
+  if (absent.length > 0) {
+    lines.push(
+      `Never active on you (raid buffs, consumables or talents): ${absent
+        .map((b) => `${b.name} (median ${fmt0(b.medianUptimePct)}%)`)
+        .join(', ')}.`,
+      '',
+    );
+  }
+  if (rows.length === 0) {
+    lines.push('No other buff uptime below the set median.');
+    return lines.join('\n');
+  }
+  const flagged = rows.filter((b) => b.flagged);
+  lines.push(
+    flagged.length > 0
+      ? `${flagged.length} buff(s) at least 10pp below the median (flagged).`
+      : 'No buff at least 10pp below the median.',
+    '',
+    table(
+      ['Buff', 'Uptime you', 'Uptime median', 'Delta', 'Flag'],
+      rows.map((b) => [
+        b.name,
+        `${fmt1(b.targetUptimePct)}%`,
+        `${fmt1(b.medianUptimePct)}%`,
+        `${fmt1(b.delta)}pp`,
+        b.flagged ? 'yes' : '',
+      ]),
+    ),
+  );
+  return lines.join('\n');
+}
+
+function renderTalents(r: ComparisonResult): string {
+  const t = r.talents;
+  const lines = ['## Talents (non-hero differences)', ''];
+  if (t.sampleSize === 0) {
+    lines.push('Talent data unavailable.');
+    return lines.join('\n');
+  }
+  if (t.missing.length === 0 && t.extra.length === 0) {
+    lines.push(`Matches the majority build of ${t.sampleSize} tops.`);
+    return lines.join('\n');
+  }
+  lines.push(
+    `Differences from talents at least 60% of the ${t.sampleSize} tops agree on. Listed, not judged.`,
+    '',
+    table(
+      ['Talent', 'You', 'Tops with it'],
+      [
+        ...t.missing.map((d) => [d.name, 'no', `${fmt0(d.topsPct)}%`]),
+        ...t.extra.map((d) => [d.name, 'yes', `${fmt0(d.topsPct)}%`]),
+      ],
+    ),
+  );
+  return lines.join('\n');
+}
+
+function renderGear(r: ComparisonResult): string {
+  const g = r.gear;
+  const lines = ['## Gear / stats', ''];
+  if (!g.itemLevel && !g.primary) {
+    lines.push('Gear data unavailable.');
+    return lines.join('\n');
+  }
+  const rows: string[][] = [];
+  if (g.itemLevel) rows.push(spreadRow('Item level', g.itemLevel, fmt1));
+  if (g.primary) rows.push(spreadRow('Primary stat', g.primary, fmtInt));
+  lines.push(table(['', 'You', 'Set median', 'Set range', 'Delta'], rows));
+  if (g.secondaries.length > 0) {
+    lines.push(
+      '',
+      table(
+        ['Secondary', 'You', 'Median', 'Share you', 'Share median'],
+        g.secondaries.map((s) => [
+          s.stat,
+          fmtInt(s.target),
+          fmtInt(s.median),
+          `${fmt1(s.targetSharePct)}%`,
+          `${fmt1(s.medianSharePct)}%`,
+        ]),
+      ),
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderDeaths(r: ComparisonResult): string {
+  const lines = ['## Deaths', ''];
+  if (r.deaths.length === 0) {
+    lines.push('None.');
+    return lines.join('\n');
+  }
+  lines.push(
+    table(
+      ['Time', 'Killing ability', 'Time dead'],
+      r.deaths.map((d) => [
+        fmtClock(d.atMs),
+        d.killingAbility ?? '(unknown)',
+        fmtClock(d.timeLostMs),
+      ]),
+    ),
+  );
+  return lines.join('\n');
+}
+
+function spreadRow(
+  label: string,
+  s: Spread,
+  f: (n: number) => string,
+): string[] {
+  return [
+    label,
+    f(s.target),
+    f(s.median),
+    `${f(s.min)} to ${f(s.max)}`,
+    `${s.delta >= 0 ? '+' : ''}${f(s.delta)} (${signedPct(s.deltaPct)})`,
+  ];
+}
+
+export function table(headers: string[], rows: string[][]): string {
+  const esc = (c: string) => c.replace(/\|/g, '\\|');
+  return [
+    `| ${headers.map(esc).join(' | ')} |`,
+    `| ${headers.map(() => '---').join(' | ')} |`,
+    ...rows.map((r) => `| ${r.map(esc).join(' | ')} |`),
+  ].join('\n');
+}
+
+export function treeName(slug: string | null): string {
+  if (slug === null) return 'unknown';
+  return slug
+    .split('-')
+    .map((w) =>
+      ['of', 'the'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1),
+    )
+    .join(' ');
+}
+
+function fmtInt(n: number): string {
+  return Math.round(n).toLocaleString('en-US');
+}
+
+function fmt0(n: number): string {
+  return n.toFixed(0);
+}
+
+function fmt1(n: number): string {
+  return n.toFixed(1);
+}
+
+function fmt2(n: number): string {
+  return n.toFixed(2);
+}
+
+function fmtNum(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+function signedPct(pct: number | null): string {
+  if (pct === null) return 'n/a';
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+}
+
+export function fmtClock(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

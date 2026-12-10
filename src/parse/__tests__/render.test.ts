@@ -1,0 +1,145 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { compare, heroAbilityTrees } from '../compare.js';
+import { applyCooldowns, buildProfile, detectCooldowns } from '../profile.js';
+import {
+  renderReport,
+  table,
+  treeName,
+  type RenderContext,
+} from '../render.js';
+import { fakeProfile, loadFixture, realTalentIndex } from './helpers.js';
+
+const ctx: RenderContext = {
+  className: 'Priest',
+  specName: 'Shadow',
+  bossName: "Nek'zali the Soulcoiler",
+  difficulty: 4,
+  kill: true,
+  metric: 'dps',
+};
+
+function section(md: string, heading: string): string {
+  const start = md.indexOf(`## ${heading}`);
+  if (start < 0) throw new Error(`no section ${heading}`);
+  const next = md.indexOf('\n## ', start + 1);
+  return md.slice(start, next < 0 ? undefined : next);
+}
+
+describe('renderReport (Celna vs Blevota, mixed)', () => {
+  let md: string;
+
+  beforeAll(async () => {
+    const index = await realTalentIndex();
+    const celnaFx = loadFixture('celna-nekzali-h.json');
+    const blevotaFx = loadFixture('blevota-nekzali-h.json');
+    const celna = buildProfile(celnaFx.ref, celnaFx.raw, index);
+    const blevota = buildProfile(blevotaFx.ref, blevotaFx.raw, index);
+    const cds = detectCooldowns([blevota]);
+    const result = compare({
+      target: applyCooldowns(celna, cds),
+      tops: [applyCooldowns(blevota, cds)],
+      setKind: 'mixed',
+      setNote: 'Only 0 voidweaver parse(s) in the top 50 scanned.',
+      scan: { scanned: 50, sameTreeFound: 0, scanCap: 50 },
+      buildChoice: [
+        {
+          player: 'Blevota',
+          amount: 307_511,
+          heroTree: 'archon',
+          heroTalents: ['Halo'],
+        },
+      ],
+      heroAbilityTrees: heroAbilityTrees(index, 'priest'),
+    });
+    md = renderReport(result, ctx);
+  });
+
+  it('renders every section in order', () => {
+    const headings = [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+    expect(headings).toEqual([
+      'Summary',
+      'Build choice (hero tree)',
+      'Execution (vs mixed set)',
+      'Cooldowns',
+      'Buffs',
+      'Talents (non-hero differences)',
+      'Gear / stats',
+      'Deaths',
+    ]);
+    expect(md).toMatch(
+      /^# Celna: Shadow Priest, Nek'zali the Soulcoiler \(Heroic, kill\)/,
+    );
+  });
+
+  it('labels the mixed set and the hero tree', () => {
+    expect(md).toContain('Hero tree: **Voidweaver**');
+    expect(md).toContain('Execution set: **mixed**');
+    expect(md).toContain('> **Warning:** Only 0 voidweaver parse(s)');
+  });
+
+  it('shows the hero-tree split and puts Halo under build choice only', () => {
+    const build = section(md, 'Build choice');
+    expect(build).toContain('Overall top 1: 1/1 Archon.');
+    expect(build).toContain('Halo (Archon)');
+    expect(section(md, 'Execution')).not.toMatch(/\| Halo \|/);
+    expect(section(md, 'Cooldowns')).not.toMatch(/Halo/);
+  });
+
+  it('reports kill time as its own line in the summary', () => {
+    const summary = section(md, 'Summary');
+    expect(summary).toContain('**Kill time** (a separate factor');
+    expect(summary).toMatch(/\| DPS \| 157,798 \| 307,511 \|/);
+  });
+
+  it('splits offensive and utility cooldowns', () => {
+    const cds = section(md, 'Cooldowns');
+    expect(cds).toMatch(/\| Voidform \| buff \|/);
+    expect(cds).toMatch(/Utility: .*Desperate Prayer/);
+  });
+});
+
+describe('renderReport (same tree, no data gaps)', () => {
+  it('names the same-tree set and handles empty sections', () => {
+    const target = fakeProfile({
+      heroTree: 'voidweaver',
+      abilities: [{ name: 'Nuke', castTimesMs: [0], amount: 100_000 }],
+    });
+    const tops = [0, 1, 2, 3, 4].map(() =>
+      fakeProfile({
+        heroTree: 'voidweaver',
+        abilities: [{ name: 'Nuke', castTimesMs: [0], amount: 120_000 }],
+      }),
+    );
+    const md = renderReport(
+      compare({
+        target,
+        tops,
+        setKind: 'same-tree',
+        scan: { scanned: 37, sameTreeFound: 5, scanCap: 50 },
+        buildChoice: [],
+        heroAbilityTrees: {},
+      }),
+      ctx,
+    );
+    expect(md).toContain(
+      'Execution set: **5 Voidweaver parses** (37 ranked parses scanned, cap 50).',
+    );
+    expect(md).toContain('## Execution (vs Voidweaver parses)');
+    expect(section(md, 'Deaths')).toContain('None.');
+    expect(section(md, 'Talents')).toContain('Talent data unavailable.');
+    expect(section(md, 'Gear')).toContain('Gear data unavailable.');
+  });
+});
+
+describe('table / treeName', () => {
+  it('escapes pipes in cells', () => {
+    expect(table(['a', 'b'], [['x|y', 'z']])).toBe(
+      '| a | b |\n| --- | --- |\n| x\\|y | z |',
+    );
+  });
+
+  it('title-cases hero tree slugs', () => {
+    expect(treeName('rider-of-the-apocalypse')).toBe('Rider of the Apocalypse');
+    expect(treeName(null)).toBe('unknown');
+  });
+});
