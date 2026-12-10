@@ -144,6 +144,37 @@ describe('buildProfile (real Celna parse)', () => {
     expect(p.amount).toBeCloseTo(157_798.1, 0);
   });
 
+  it('keeps ability icons and the equipped trinket icons', () => {
+    const info = celna.raw.combatantInfo!;
+    const gear = [...(info.gear ?? [])];
+    gear[12] = { id: 250215, icon: 'inv_alchemy_90_flask_red.jpg' };
+    gear[13] = { id: 0, icon: 'inv_axe_02.jpg' };
+    const casts = {
+      data: {
+        ...celna.raw.casts.data,
+        entries: [
+          {
+            name: "Freightrunner's Flask",
+            guid: 1_250_533,
+            type: 8,
+            total: 3,
+            abilityIcon: 'inv_alchemy_90_flask_red.jpg',
+          },
+        ],
+      },
+    };
+    const p = buildProfile(celna.ref, {
+      ...celna.raw,
+      casts,
+      combatantInfo: { ...info, gear },
+    });
+    // Empty slot (id 0) is skipped.
+    expect(p.trinketIcons).toEqual(['inv_alchemy_90_flask_red.jpg']);
+    expect(
+      p.abilities.find((a) => a.name === "Freightrunner's Flask")?.icon,
+    ).toBe('inv_alchemy_90_flask_red.jpg');
+  });
+
   it('maps deaths to fight-relative time and killing ability', () => {
     const p = buildProfile(celna.ref, {
       ...celna.raw,

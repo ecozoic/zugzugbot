@@ -29,6 +29,7 @@ export interface FakeAbility {
   id?: number;
   castTimesMs?: number[];
   amount?: number;
+  icon?: string;
 }
 
 /** Minimal profile for unit tests; abilities' casts/cpm/share derive from inputs. */
@@ -49,6 +50,7 @@ export function fakeProfile(
       amount: a.amount ?? 0,
       sharePct: 0,
       castTimesMs,
+      ...(a.icon ? { icon: a.icon } : {}),
     };
   });
   const total = abilities.reduce((s, a) => s + a.amount, 0);

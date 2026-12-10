@@ -28,6 +28,7 @@ export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
     renderBuildChoice(r, ctx),
     renderExecution(r, ctx),
     renderCooldowns(r, ctx),
+    renderNonDamagingCasts(r),
     renderConsumables(r),
     renderBuffs(r),
     renderTalents(r),
@@ -61,6 +62,12 @@ function renderHeader(r: ComparisonResult, ctx: RenderContext): string {
       `Execution set: **mixed**, ${s.size} parses${rankRange(s.players)} (${s.sameTreeFound} ${treeName(t.heroTree)} found in ${scanned}).`,
       '',
       `> **Warning:** ${s.note ?? 'mixed comparison set'}`,
+    );
+  }
+  if (r.role === 'tank') {
+    lines.push(
+      '',
+      'Role: **tank**. WCL ranks tanks by DPS, but tank DPS also depends on survival needs, taunt swaps and boss mechanics that the logs only partly show.',
     );
   }
   return lines.join('\n');
@@ -211,12 +218,6 @@ function renderExecution(r: ComparisonResult, ctx: RenderContext): string {
     ...damaging.filter((a) => !a.flag).slice(0, MAX_ABILITY_ROWS),
     ...damaging.filter((a) => a.flag),
   ];
-  const otherMissed = r.abilities.filter(
-    (a) => a.flag === 'missed' && !damaging.includes(a),
-  );
-  const otherExtra = r.abilities.filter(
-    (a) => a.flag === 'extra' && !damaging.includes(a),
-  );
   const lines = [
     heading,
     '',
@@ -241,37 +242,73 @@ function renderExecution(r: ComparisonResult, ctx: RenderContext): string {
         fmtInt(a.targetAmount),
         fmtInt(a.medianAmount),
         a.estLoss === null ? '-' : fmtInt(a.estLoss),
-        a.flag === 'missed'
-          ? `never cast (${a.usedByTops}/${r.set.size} tops used it)`
-          : a.flag === 'extra'
-            ? `only ${a.usedByTops}/${r.set.size} tops used it`
-            : '',
+        abilityNote(a, r.set.size),
       ]),
     ),
   ];
-  const casts = (list: typeof otherMissed) =>
-    list
-      .map((a) => `${a.name} (${a.usedByTops}/${r.set.size} tops)`)
-      .join(', ');
-  if (otherMissed.length > 0) {
-    lines.push('', `Non-damaging casts you never used: ${casts(otherMissed)}.`);
-  }
-  if (otherExtra.length > 0) {
-    lines.push(
-      '',
-      `Non-damaging casts most tops skipped: ${casts(otherExtra)}.`,
+  return lines.join('\n');
+}
+
+function abilityNote(a: ComparisonResult['abilities'][number], n: number) {
+  // Procs, pets and talent/item effects are never cast, so "never cast"
+  // would misread as a skipped button.
+  const castByTops = a.medianCpm > 0;
+  const notes: string[] = [];
+  if (a.flag === 'missed') {
+    notes.push(
+      castByTops
+        ? `never cast (${a.usedByTops}/${n} tops used it)`
+        : `no damage from it (${a.usedByTops}/${n} tops had it: proc, pet, talent or item)`,
     );
+  } else if (a.flag === 'extra') {
+    notes.push(`only ${a.usedByTops}/${n} tops used it`);
   }
+  if (a.cooldown) notes.push('cooldown: scored in Cooldowns');
+  return notes.join('; ');
+}
+
+function renderNonDamagingCasts(r: ComparisonResult): string {
+  const lines = ['## Defensive and utility casts (listed, not scored)', ''];
+  if (r.nonDamagingCasts.length === 0) {
+    lines.push('None.');
+    return lines.join('\n');
+  }
+  lines.push(
+    'Casts that deal no damage themselves: defensives, utility, taunts, movement. How often a player needs them depends on the fight and their assignment, so they are never counted as lost damage.',
+    '',
+    table(
+      [
+        'Cast',
+        'You',
+        'Median',
+        'Per min you',
+        'Per min median',
+        'Tops using it',
+        'Self-buff',
+      ],
+      r.nonDamagingCasts.map((c) => [
+        c.name,
+        String(c.targetCasts),
+        fmtNum(c.medianCasts),
+        fmt2(c.targetPerMin),
+        fmt2(c.medianPerMin),
+        `${c.usedByTops}/${r.set.size}`,
+        c.selfBuff ? 'yes' : '',
+      ]),
+    ),
+  );
   return lines.join('\n');
 }
 
 function renderCooldowns(r: ComparisonResult, ctx: RenderContext): string {
   const m = ctx.metric.toUpperCase();
-  const { offensive, utility } = r.cooldowns;
+  const { offensive } = r.cooldowns;
   const lines = [
     '## Cooldowns',
     '',
-    'Offensive = deals damage itself, or is a self-buff the tops press within the first 20s of the pull. Utility cooldowns are listed, not scored.',
+    r.role === 'tank'
+      ? 'Offensive = deals damage itself. Tank role: a self-buff pressed on pull may be a defensive, so self-buffs are listed under defensive and utility casts, not scored. A damaging tank cooldown can also be a defensive that is held for a damage spike.'
+      : 'Offensive = deals damage itself, or is a self-buff the tops press within the first 20s of the pull. Other cooldowns are listed under defensive and utility casts, not scored.',
     '',
   ];
   if (offensive.length === 0) {
@@ -306,17 +343,6 @@ function renderCooldowns(r: ComparisonResult, ctx: RenderContext): string {
           c.estLoss === null ? '-' : fmtInt(c.estLoss),
         ]),
       ),
-    );
-  }
-  if (utility.length > 0) {
-    lines.push(
-      '',
-      `Utility: ${utility
-        .map(
-          (u) =>
-            `${u.name} (you ${u.targetUses}, median ${fmtNum(u.medianUses)})`,
-        )
-        .join(', ')}.`,
     );
   }
   return lines.join('\n');
@@ -438,6 +464,14 @@ function renderTalents(r: ComparisonResult): string {
 function renderGear(r: ComparisonResult): string {
   const g = r.gear;
   const lines = ['## Gear / stats', ''];
+  if (g.missingTrinketAbilities.length > 0) {
+    lines.push(
+      `From trinkets you don't wear (gear choice, not execution): ${g.missingTrinketAbilities
+        .map((t) => `${t.name} (${t.usedByTops}/${r.set.size} tops)`)
+        .join(', ')}.`,
+      '',
+    );
+  }
   if (!g.itemLevel && !g.primary) {
     lines.push('Gear data unavailable.');
     return lines.join('\n');

@@ -7,7 +7,7 @@ import type {
   DeathsTable,
 } from '../apis/warcraftlogs/index.js';
 import { summarizeHeroTrees } from '../sync/wcl/aggregate.js';
-import { extractLoadout } from '../sync/wcl/loadouts.js';
+import { extractLoadout, TRINKET_SLOTS } from '../sync/wcl/loadouts.js';
 import type { WclMetric } from '../sync/wcl/specs.js';
 import {
   lookupTalentByNode,
@@ -47,6 +47,8 @@ export interface ProfileAbility {
   sharePct: number;
   /** Cast timestamps, ms from fight start. */
   castTimesMs: number[];
+  /** WCL ability icon; for item abilities it is the item's own icon. */
+  icon?: string;
 }
 
 export interface ParseProfile {
@@ -72,6 +74,8 @@ export interface ParseProfile {
     primary: number;
   };
   talents?: ProfileTalent[];
+  /** Icons of the equipped trinkets, to tell trinket abilities apart (see compare.ts). */
+  trinketIcons?: string[];
   /** Hero talent tree slug (e.g. `voidweaver`); null without CombatantInfo or a talent index. */
   heroTree: string | null;
 }
@@ -153,6 +157,11 @@ export function buildProfile(
     // would shift the slot indices averageItemLevel relies on.
     const ilvl = averageItemLevel(raw.combatantInfo.gear ?? []);
     if (ilvl !== undefined) profile.itemLevel = ilvl;
+    const gear = raw.combatantInfo.gear ?? [];
+    profile.trinketIcons = TRINKET_SLOTS.flatMap((slot) => {
+      const item = gear[slot];
+      return item && item.id > 0 && item.icon ? [item.icon] : [];
+    });
     profile.stats = {
       crit: loadout.stats.crit,
       haste: loadout.stats.haste,
@@ -212,25 +221,27 @@ function buildAbilities(
     casts: number;
     amount: number;
     castIds: Set<number>;
+    icon?: string;
   }
   const byName = new Map<string, Acc>();
-  const get = (name: string, id: number): Acc => {
+  const get = (name: string, id: number, icon?: string): Acc => {
     let acc = byName.get(name);
     if (!acc) {
       acc = { id, name, casts: 0, amount: 0, castIds: new Set() };
       byName.set(name, acc);
     }
+    if (!acc.icon && icon) acc.icon = icon;
     return acc;
   };
 
   for (const e of raw.casts.data.entries) {
-    const acc = get(e.name, e.guid);
+    const acc = get(e.name, e.guid, e.abilityIcon);
     if (acc.castIds.size === 0) acc.id = e.guid;
     acc.castIds.add(e.guid);
     acc.casts += e.total;
   }
   for (const e of raw.amountTable.data.entries) {
-    get(e.name, e.guid).amount += e.total;
+    get(e.name, e.guid, e.abilityIcon).amount += e.total;
   }
 
   const castTimesById = new Map<number, number[]>();
@@ -253,6 +264,7 @@ function buildAbilities(
       castTimesMs: [...a.castIds]
         .flatMap((id) => castTimesById.get(id) ?? [])
         .sort((x, y) => x - y),
+      ...(a.icon ? { icon: a.icon } : {}),
     }))
     .sort((a, b) => b.amount - a.amount || b.casts - a.casts);
 }

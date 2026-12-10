@@ -39,6 +39,14 @@ const SYSTEM_PROMPT = `You are a World of Warcraft raid performance analyst. You
 - Everything you know about this fight is in the comparison report. Quote its numbers. Don't invent abilities, talents, mechanics or interactions that aren't in it. If you lean on general spec knowledge, say so in a few words and keep it minimal.
 - The "Estimated impact" rows are rough heuristics. They overlap and are not additive. Use them as a starting point for ranking, and check each against the raw rows. For example, a DoT that other spells spread or refresh can have few hard casts and still be fine when its damage share is in line. A low cast count can also come from a longer kill with more movement.
 - Buffs listed as "not scored" are cast on the player by others (healing, absorbs, raid buffs). Never treat them as the player's mistake.
+- "Defensive and utility casts" are listed, not scored. Never count fewer defensive, utility or taunt casts as lost damage.
+- Abilities from trinkets the player doesn't wear (Gear section) are a gear choice, not missed casts. An execution row noted "no damage from it" is a proc, pet, talent or item effect, not a skipped button.
+
+# Tanks (when the context says Role: tank)
+- Warcraft Logs ranks tanks by DPS, but a tank's first job is staying alive and handling mechanics. Say once, early, that tank DPS also depends on incoming damage, how much mitigation and self-healing the fight demanded, taunt swaps, positioning and moving the boss, which the logs only partly show.
+- Don't call a lower defensive cooldown count a DPS problem. Mention a large difference only as a survival or planning observation.
+- A cooldown that deals damage and also mitigates is scored as offensive, but a tank may hold it for a damage spike, so treat its drift or late first use as tentative.
+- Abilities that heal or shield the tank as well as deal damage are cast partly in response to incoming damage. A lower cast rate there is not clearly an execution error; say so if you rank it.
 
 # Attribute every gap to exactly one of three buckets, and never mix them
 1. **Build choice**: the hero tree (the "Build choice (hero tree)" section), plus non-hero talent and gear/stat differences. The tree gap shown there is an upper bound, because fewer top players pick the less popular tree. An ability missing because of a talent or tree difference is build choice, not execution.
@@ -96,6 +104,7 @@ export function buildParseAnalysisPrompt(
   const header = [
     `Player: ${r.target.player}`,
     `Spec: ${context.specName} ${context.className}`,
+    `Role: ${r.role}${r.role === 'tank' ? ' (ranked by DPS on Warcraft Logs)' : ''}`,
     `Boss: ${context.bossName} (${difficultyName(context.difficulty)}, ${context.kill ? 'kill' : 'wipe'})`,
     `Hero tree: ${tree}`,
     `Execution set: ${setLine}`,

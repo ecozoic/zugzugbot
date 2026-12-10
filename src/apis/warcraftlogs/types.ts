@@ -114,6 +114,8 @@ export interface TableAbilityEntry {
   guid: number;
   type: number;
   total: number;
+  /** e.g. `inv_121_trinket_raid_ulatek_heart.jpg`; matches the item's gear icon for item abilities. */
+  abilityIcon?: string;
   uses?: number;
   sources?: Array<{ name: string; type: string }>;
 }

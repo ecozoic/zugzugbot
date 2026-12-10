@@ -67,6 +67,7 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
       'Build choice (hero tree)',
       'Execution (vs mixed set)',
       'Cooldowns',
+      'Defensive and utility casts (listed, not scored)',
       'Consumables',
       'Buffs',
       'Talents (non-hero differences)',
@@ -110,10 +111,43 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
     expect(section(md, 'Buffs')).not.toContain('Flask of the Magisters');
   });
 
-  it('splits offensive and utility cooldowns', () => {
+  it('scores offensive cooldowns and lists the rest as defensive/utility casts', () => {
     const cds = section(md, 'Cooldowns');
     expect(cds).toMatch(/\| Voidform \| buff \|/);
-    expect(cds).toMatch(/Utility: .*Desperate Prayer/);
+    expect(cds).not.toContain('Desperate Prayer');
+    expect(section(md, 'Defensive and utility casts')).toMatch(
+      /\| Desperate Prayer \| 1 \| 1 \| .* \| yes \|/,
+    );
+    expect(md).not.toContain('Role: **tank**');
+  });
+});
+
+describe('renderReport (tank)', () => {
+  it('states the role and explains tank cooldown scoring', () => {
+    const p = () =>
+      fakeProfile({
+        abilities: [{ name: 'Heart Strike', castTimesMs: [0], amount: 1e5 }],
+      });
+    const md = renderReport(
+      compare({
+        target: p(),
+        tops: [p(), p()],
+        setKind: 'same-tree',
+        scan: {
+          pagesScanned: 1,
+          pageCap: 10,
+          rowsScanned: 100,
+          sameTreeFound: 2,
+          keptRanks: [1, 2],
+        },
+        buildChoice: [],
+        heroAbilityTrees: {},
+        role: 'tank',
+      }),
+      { ...ctx, className: 'DeathKnight', specName: 'Blood' },
+    );
+    expect(md).toContain('Role: **tank**. WCL ranks tanks by DPS');
+    expect(section(md, 'Cooldowns')).toContain('Tank role:');
   });
 });
 
@@ -154,6 +188,7 @@ describe('renderReport (same tree, no data gaps)', () => {
     expect(section(md, 'Deaths')).toContain('None.');
     expect(section(md, 'Talents')).toContain('Talent data unavailable.');
     expect(section(md, 'Gear')).toContain('Gear data unavailable.');
+    expect(section(md, 'Defensive and utility casts')).toContain('None.');
   });
 });
 

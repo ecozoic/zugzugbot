@@ -126,6 +126,21 @@ describe('buildParseAnalysisPrompt', () => {
     expect(user).toContain('## Cooldowns');
   });
 
+  it('gives the role in the context and tank guidance in the system prompt', () => {
+    expect(buildParseAnalysisPrompt(result(), ctx).user).toContain(
+      'Role: dps\n',
+    );
+    const tank = buildParseAnalysisPrompt(result({ role: 'tank' }), {
+      ...ctx,
+      className: 'DeathKnight',
+      specName: 'Blood',
+    });
+    expect(tank.user).toContain('Role: tank (ranked by DPS on Warcraft Logs)');
+    expect(tank.system).toContain('# Tanks (when the context says Role: tank)');
+    expect(tank.system).toMatch(/Don't call a lower defensive cooldown count/);
+    expect(tank.system).toMatch(/Never count fewer defensive/);
+  });
+
   it('labels a full same-tree set and a mixed set', () => {
     expect(buildParseAnalysisPrompt(result({}, 10), ctx).user).toContain(
       'Execution set: same-tree: 10 Voidweaver parses.',

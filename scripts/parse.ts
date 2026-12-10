@@ -172,6 +172,7 @@ async function main(): Promise<void> {
     scan: set.scan,
     buildChoice: set.buildChoice,
     heroAbilityTrees: heroAbilityTrees(talentIndex, set.spec.classSlug),
+    role: set.spec.role,
     ignoredBuffs: ignoredBuffs(
       talentIndex,
       set.spec.classSlug,

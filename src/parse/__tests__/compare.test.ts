@@ -4,6 +4,7 @@ import {
   classifyCooldown,
   compare,
   heroAbilityTrees,
+  missingTrinketAbilities,
   spread,
   type CompareInput,
   type ComparisonResult,
@@ -291,6 +292,116 @@ describe('classifyCooldown', () => {
       fakeProfile({ abilities: [{ name: 'Feather', castTimesMs: [2_000] }] }),
     ];
     expect(classifyCooldown('Feather', 1, tops)).toBe('none');
+  });
+});
+
+describe('compare: role-aware cooldowns and non-damaging casts', () => {
+  // A no-damage self-buff pressed on pull (Vampiric Blood) and a
+  // damaging cooldown (Dancing Rune Weapon), both on a ~100s cycle.
+  const dk = (vbFirstMs: number, drwTimes: number[]) =>
+    fakeProfile({
+      abilities: [
+        {
+          name: 'Vampiric Blood',
+          id: 7,
+          castTimesMs: [vbFirstMs, 100_000, 200_000],
+        },
+        {
+          name: 'Dancing Rune Weapon',
+          id: 8,
+          castTimesMs: drwTimes,
+          amount: drwTimes.length * 100_000,
+        },
+        { name: 'Dark Command', id: 9, castTimesMs: [50_000, 150_000] },
+      ],
+      buffUptimes: [{ id: 7, name: 'Vampiric Blood', uptimePct: 20 }],
+    });
+  const full = [1_000, 100_000, 200_000];
+  const run = (role: 'tank' | 'dps') => {
+    const { target, tops } = withCooldowns(dk(5_000, [1_000, 200_000]), [
+      dk(2_000, full),
+      dk(3_000, full),
+      dk(1_000, full),
+    ]);
+    return compare(input({ target, tops, role }));
+  };
+
+  it('scores a pull self-buff as offensive for dps but lists it for tanks', () => {
+    const dps = run('dps');
+    expect(dps.role).toBe('dps');
+    expect(dps.cooldowns.offensive.map((c) => c.name)).toContain(
+      'Vampiric Blood',
+    );
+    const tank = run('tank');
+    expect(tank.role).toBe('tank');
+    expect(tank.cooldowns.offensive.map((c) => c.name)).toEqual([
+      'Dancing Rune Weapon',
+    ]);
+    expect(tank.nonDamagingCasts).toContainEqual(
+      expect.objectContaining({
+        name: 'Vampiric Blood',
+        targetCasts: 3,
+        medianCasts: 3,
+        selfBuff: true,
+      }),
+    );
+    expect(tank.nonDamagingCasts).toContainEqual(
+      expect.objectContaining({ name: 'Dark Command', selfBuff: false }),
+    );
+    expect(tank.impacts.some((i) => i.label.startsWith('Vampiric Blood'))).toBe(
+      false,
+    );
+  });
+
+  it('scores a damaging cooldown once, by uses, not also by its CPM', () => {
+    const r = run('tank');
+    const drw = r.abilities.find((a) => a.name === 'Dancing Rune Weapon');
+    expect(drw).toMatchObject({ estLoss: null, cooldown: true });
+    const labels = r.impacts.map((i) => `${i.category}:${i.label}`);
+    const drwImpacts = labels.filter((l) => l.includes('Dancing Rune Weapon'));
+    expect(drwImpacts).toHaveLength(1);
+    expect(drwImpacts[0]).toMatch(/^cooldown:Dancing Rune Weapon: 2\/\d uses$/);
+  });
+});
+
+describe('missingTrinketAbilities', () => {
+  const top = () =>
+    fakeProfile({
+      abilities: [
+        {
+          name: 'Voracious Heart',
+          castTimesMs: [0],
+          amount: 100,
+          icon: 'trinket_heart.jpg',
+        },
+        { name: 'Heart Strike', castTimesMs: [0], amount: 100, icon: 'hs.jpg' },
+      ],
+      trinketIcons: ['trinket_heart.jpg', 'trinket_tablet.jpg'],
+    });
+
+  it('moves an ability from a trinket the target does not wear to gear', () => {
+    const target = fakeProfile({
+      abilities: [{ name: 'Heart Strike', castTimesMs: [0], amount: 100 }],
+      trinketIcons: ['trinket_golem.jpg'],
+    });
+    const tops = [top(), top()];
+    expect(missingTrinketAbilities(target, tops)).toEqual([
+      { name: 'Voracious Heart', usedByTops: 2 },
+    ]);
+    const r = compare(input({ target, tops }));
+    expect(r.gear.missingTrinketAbilities.map((t) => t.name)).toEqual([
+      'Voracious Heart',
+    ]);
+    expect(r.abilities.map((a) => a.name)).not.toContain('Voracious Heart');
+  });
+
+  it('keeps it as execution when the target wears the trinket', () => {
+    const target = fakeProfile({ trinketIcons: ['trinket_heart.jpg'] });
+    expect(missingTrinketAbilities(target, [top(), top()])).toEqual([]);
+  });
+
+  it('does nothing without the target gear', () => {
+    expect(missingTrinketAbilities(fakeProfile(), [top()])).toEqual([]);
   });
 });
 

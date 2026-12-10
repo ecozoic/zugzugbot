@@ -1,3 +1,4 @@
+import type { WclRole } from '../sync/wcl/specs.js';
 import type { TalentIndex } from '../sync/wcl/talent-index.js';
 import type { IgnoredBuffReason } from './buffs.js';
 import {
@@ -9,6 +10,7 @@ import {
   distinctUses,
   median,
   type ParseProfile,
+  type ProfileAbility,
   type ProfileTalent,
 } from './profile.js';
 
@@ -50,6 +52,8 @@ export interface CompareInput {
   heroAbilityTrees: Record<string, string>;
   /** Buffs others put on the player (see `ignoredBuffs`): listed, not scored. */
   ignoredBuffs?: Record<string, IgnoredBuffReason>;
+  /** The spec's role (SPECS); defaults to dps. Tanks score only damaging cooldowns. */
+  role?: WclRole;
 }
 
 export interface IgnoredBuffRow extends IgnoredBuffReason {
@@ -79,9 +83,28 @@ export interface AbilityRow {
   medianAmount: number;
   /** How many of the tops cast it or got damage from it. */
   usedByTops: number;
-  /** Heuristic dps/hps lost from casting it less often; null for uncast procs. */
+  /**
+   * Heuristic dps/hps lost from casting it less often; null for uncast
+   * procs and for offensive cooldowns, which the cooldown table scores
+   * by uses vs possible uses instead.
+   */
   estLoss: number | null;
   flag?: 'missed' | 'extra';
+  /** An offensive cooldown: scored in `cooldowns.offensive`, not here. */
+  cooldown?: boolean;
+}
+
+/** A cast that deals no damage itself: defensives, utility, taunts. Listed, never scored. */
+export interface NonDamagingCastRow {
+  name: string;
+  targetCasts: number;
+  medianCasts: number;
+  targetPerMin: number;
+  medianPerMin: number;
+  /** Tops that cast it. */
+  usedByTops: number;
+  /** Puts a same-named (or same-id) aura on the caster: a defensive or a self-buff. */
+  selfBuff: boolean;
 }
 
 export type CooldownSource = 'damage' | 'buff' | 'none';
@@ -118,6 +141,12 @@ export interface BuffRow {
   medianUptimePct: number;
   delta: number;
   flagged: boolean;
+}
+
+export interface TrinketAbility {
+  name: string;
+  /** Tops that used it. */
+  usedByTops: number;
 }
 
 export interface TalentDiff {
@@ -161,6 +190,7 @@ export interface Impact {
 }
 
 export interface ComparisonResult {
+  role: WclRole;
   target: {
     player: string;
     reportCode: string;
@@ -199,6 +229,7 @@ export interface ComparisonResult {
     offensive: OffensiveCooldownRow[];
     utility: UtilityCooldownRow[];
   };
+  nonDamagingCasts: NonDamagingCastRow[];
   buffs: BuffRow[];
   /** Flask, food, rune, potion: by slot, so any flask covers the flask slot. */
   consumables: ConsumableRow[];
@@ -212,6 +243,8 @@ export interface ComparisonResult {
   gear: {
     itemLevel: Spread | null;
     primary: Spread | null;
+    /** Trinket abilities the tops used from a trinket the target doesn't wear. */
+    missingTrinketAbilities: TrinketAbility[];
     secondaries: Array<{
       stat: 'crit' | 'haste' | 'mastery' | 'vers';
       target: number;
@@ -308,7 +341,15 @@ export function compare(input: CompareInput): ComparisonResult {
     throw new Error('compare needs at least one top parse');
   }
   const targetTree = target.heroTree;
+  const role = input.role ?? 'dps';
   const excluded = excludedNames(input);
+  const missingTrinkets = missingTrinketAbilities(target, tops);
+  // Other-tree hero abilities and trinkets the target doesn't wear are
+  // build choices: kept out of every execution table.
+  const notExecution = new Set([
+    ...excluded.names,
+    ...missingTrinkets.map((t) => t.name),
+  ]);
 
   const output = {
     amount: spread(
@@ -335,13 +376,23 @@ export function compare(input: CompareInput): ComparisonResult {
         : null,
   };
 
-  const abilities = compareAbilities(target, tops, excluded.names);
-  const cooldowns = compareCooldowns(target, tops, excluded.names);
+  const cooldowns = compareCooldowns(target, tops, notExecution, role);
+  const offensiveCds = new Set(cooldowns.offensive.map((c) => c.name));
+  const abilities = compareAbilities(target, tops, notExecution, offensiveCds);
+  const nonDamagingCasts = compareNonDamagingCasts(
+    target,
+    tops,
+    notExecution,
+    offensiveCds,
+  );
   const ignored = input.ignoredBuffs ?? {};
-  const buffs = compareBuffs(target, tops, excluded.names, ignored);
+  const buffs = compareBuffs(target, tops, notExecution, ignored);
   const ignoredBuffRows = listIgnoredBuffs(target, tops, ignored);
   const talents = compareTalents(target, tops);
-  const gear = compareGear(target, tops);
+  const gear = {
+    ...compareGear(target, tops),
+    missingTrinketAbilities: missingTrinkets,
+  };
   const deaths = target.deaths.map((d) => ({
     ...d,
     timeLostMs: Math.max(0, target.durationMs - d.atMs),
@@ -392,6 +443,7 @@ export function compare(input: CompareInput): ComparisonResult {
   }
 
   return {
+    role,
     target: {
       player: target.player,
       reportCode: target.reportCode,
@@ -420,6 +472,7 @@ export function compare(input: CompareInput): ComparisonResult {
     buildChoice: buildChoiceResult(input, excluded.seen),
     abilities,
     cooldowns,
+    nonDamagingCasts,
     buffs,
     consumables: compareConsumables(target, tops),
     ignoredBuffs: ignoredBuffRows,
@@ -474,10 +527,60 @@ function abilityByName(p: ParseProfile, name: string) {
   return p.abilities.find((a) => a.name === name);
 }
 
+/**
+ * Abilities the tops got from a trinket the target doesn't wear. WCL
+ * gives an item's ability the item's own icon, so a top whose equipped
+ * trinket has the ability's icon got it from that trinket (Voracious
+ * Heart of Ula'tek, Perfected Guillotine). When most tops that used it
+ * got it that way and the target wears no trinket with that icon, the
+ * difference is gear, not a missed cast. A target that wears the
+ * trinket and never uses it stays in execution. Needs CombatantInfo
+ * (gear) for the target; without it nothing is moved.
+ */
+export function missingTrinketAbilities(
+  target: ParseProfile,
+  tops: ParseProfile[],
+): TrinketAbility[] {
+  const targetTrinkets = target.trinketIcons;
+  if (!targetTrinkets) return [];
+  const used = (a: ProfileAbility) => a.casts > 0 || a.amount > 0;
+  const targetUsed = new Set(target.abilities.filter(used).map((a) => a.name));
+  const stats = new Map<
+    string,
+    { users: number; fromTrinket: number; icons: Set<string> }
+  >();
+  for (const p of tops) {
+    for (const a of p.abilities) {
+      if (!used(a)) continue;
+      const s = stats.get(a.name) ?? {
+        users: 0,
+        fromTrinket: 0,
+        icons: new Set<string>(),
+      };
+      s.users++;
+      if (a.icon && p.trinketIcons?.includes(a.icon)) {
+        s.fromTrinket++;
+        s.icons.add(a.icon);
+      }
+      stats.set(a.name, s);
+    }
+  }
+  const out: TrinketAbility[] = [];
+  for (const [name, s] of stats) {
+    // Same bar as a "missed" ability: most of the tops used it.
+    if (targetUsed.has(name) || s.users < tops.length * MAJORITY) continue;
+    if (s.fromTrinket === 0 || s.fromTrinket < s.users * MAJORITY) continue;
+    if ([...s.icons].some((icon) => targetTrinkets.includes(icon))) continue;
+    out.push({ name, usedByTops: s.users });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function compareAbilities(
   target: ParseProfile,
   tops: ParseProfile[],
   excluded: Set<string>,
+  offensiveCds: Set<string>,
 ): AbilityRow[] {
   const names = new Set<string>();
   for (const a of target.abilities) names.add(a.name);
@@ -512,7 +615,11 @@ function compareAbilities(
     const targetAmount = (t?.amount ?? 0) / (target.durationMs / 1000);
     const medianAmount = median(amounts);
     let estLoss: number | null = null;
-    if ((t?.casts ?? 0) > 0 || castByTops.length > 0) {
+    // A cooldown's CPM drops in a long kill even at full uses (4/4 in
+    // 5:30 is 0.7/min, 4/4 in 3:30 is 1.1/min), so its loss comes from
+    // the cooldown table's missed uses instead.
+    const isCooldown = offensiveCds.has(name);
+    if (!isCooldown && ((t?.casts ?? 0) > 0 || castByTops.length > 0)) {
       const perCast =
         t && t.casts > 0
           ? t.amount / t.casts
@@ -537,6 +644,7 @@ function compareAbilities(
       medianAmount,
       usedByTops,
       estLoss,
+      ...(isCooldown ? { cooldown: true } : {}),
     };
     if (!targetUsed && usedByTops >= tops.length * MAJORITY) {
       row.flag = 'missed';
@@ -552,10 +660,72 @@ function compareAbilities(
   );
 }
 
+/**
+ * Casts that deal no damage themselves (same test as the execution
+ * table's "damaging" rows): defensives, utility, taunts, movement.
+ * Listed with you-vs-median counts and never scored, because how often
+ * a player needs them depends on the fight and their assignment.
+ */
+function compareNonDamagingCasts(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+  offensiveCds: Set<string>,
+): NonDamagingCastRow[] {
+  const casters = new Map<string, number>();
+  for (const p of tops) {
+    for (const a of p.abilities) {
+      if (a.casts > 0) casters.set(a.name, (casters.get(a.name) ?? 0) + 1);
+    }
+  }
+  const names = new Set(
+    target.abilities.filter((a) => a.casts > 0).map((a) => a.name),
+  );
+  for (const [name, n] of casters) {
+    if (n >= tops.length * MAJORITY) names.add(name);
+  }
+  const perMin = (p: ParseProfile, a: ProfileAbility | undefined) =>
+    (a?.casts ?? 0) / (p.durationMs / 60_000);
+  const rows: NonDamagingCastRow[] = [];
+  for (const name of names) {
+    if (excluded.has(name) || offensiveCds.has(name) || consumableSlot(name)) {
+      continue;
+    }
+    const t = abilityByName(target, name);
+    const perTop = tops.map((p) => abilityByName(p, name));
+    const damaging =
+      (t?.amount ?? 0) > 0 || median(perTop.map((a) => a?.amount ?? 0)) > 0;
+    if (damaging) continue;
+    const castBy = [
+      ...(t && t.casts > 0 ? [{ p: target, a: t }] : []),
+      ...tops.flatMap((p, i) => {
+        const a = perTop[i];
+        return a && a.casts > 0 ? [{ p, a }] : [];
+      }),
+    ];
+    const withAura = castBy.filter(({ p, a }) =>
+      p.buffUptimes.some((b) => b.name === name || b.id === a.id),
+    ).length;
+    rows.push({
+      name,
+      targetCasts: t?.casts ?? 0,
+      medianCasts: median(perTop.map((a) => a?.casts ?? 0)),
+      targetPerMin: perMin(target, t),
+      medianPerMin: median(tops.map((p, i) => perMin(p, perTop[i]))),
+      usedByTops: casters.get(name) ?? 0,
+      selfBuff: castBy.length > 0 && withAura >= castBy.length * MAJORITY,
+    });
+  }
+  return rows.sort(
+    (a, b) => b.usedByTops - a.usedByTops || a.name.localeCompare(b.name),
+  );
+}
+
 function compareCooldowns(
   target: ParseProfile,
   tops: ParseProfile[],
   excluded: Set<string>,
+  role: WclRole,
 ): ComparisonResult['cooldowns'] {
   const offensive: OffensiveCooldownRow[] = [];
   const utility: UtilityCooldownRow[] = [];
@@ -567,7 +737,11 @@ function compareCooldowns(
     const topUses = tops.map((p) =>
       distinctUses(abilityByName(p, cd.name)?.castTimesMs ?? []),
     );
-    const source = classifyCooldown(cd.name, cd.id, tops);
+    let source = classifyCooldown(cd.name, cd.id, tops);
+    // A tank's no-damage self-buff pressed on pull is as likely a
+    // defensive as a burst cooldown, so tanks only score cooldowns that
+    // deal damage (Dancing Rune Weapon); the rest are listed.
+    if (role === 'tank' && source === 'buff') source = 'none';
     if (source === 'none') {
       utility.push({
         name: cd.name,
@@ -771,7 +945,7 @@ const SECONDARIES = ['crit', 'haste', 'mastery', 'vers'] as const;
 function compareGear(
   target: ParseProfile,
   tops: ParseProfile[],
-): ComparisonResult['gear'] {
+): Omit<ComparisonResult['gear'], 'missingTrinketAbilities'> {
   const ilvls = tops
     .map((p) => p.itemLevel)
     .filter((v): v is number => v !== undefined);

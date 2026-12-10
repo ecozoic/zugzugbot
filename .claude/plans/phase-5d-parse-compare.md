@@ -354,6 +354,42 @@ flask, food, augment rune, vantus rune, combat potion, matched by name
 pattern) in their own table, and left out of the buff, cast and
 cooldown tables, so any flask covers the flask slot.
 
+### 2.7 Second log: a tank (Ultrazord, Blood DK, same fight)
+
+Added after 5d-3. Spec resolution, rankings, the target's
+CombatantInfo and inline ranking talents all worked for
+DeathKnight/Blood (San'layn; 10 same-tree parses on rankings page 1,
+overall ranks 1 to 24; 7/10 of the overall top 10 are Deathbringer).
+The 5c "no CombatantInfo samples" warnings for DK/DH/BM were not a
+CombatantInfo problem: that sync ran while `SPECS` still had
+"Death Knight" / "Demon Hunter" / "Beast Mastery" with spaces, so the
+rankings came back empty and there was nothing to sample. Those files
+were re-synced minutes later (see commit 445c59c); `per-spec.ts` now
+says "no rankings returned" in that case.
+
+Fixed in the tables (all generic, role-based, not DK-specific):
+- **Role** (`SPECS.role`) goes into compare, render and prompt. For
+  tanks only cooldowns that deal damage are scored (Dancing Rune
+  Weapon); a no-damage self-buff pressed on pull may be a defensive,
+  so it is listed instead.
+- **Defensive and utility casts** table: every non-damaging cast the
+  target or most tops used (Vampiric Blood, Anti-Magic Shell, taunts,
+  grips), you vs median, listed, never scored. Replaces the old
+  "non-damaging casts you never used" lines and the cooldown "Utility"
+  line.
+- **No double counting of cooldowns:** an offensive cooldown's CPM
+  falls in a long kill even at full uses (DRW 4/4 read as 0.7 vs 0.9
+  CPM, ~2.5k "lost"), so its loss comes only from the cooldown row.
+- **Trinkets the target doesn't wear:** an ability whose icon matches
+  the equipped trinket icon of most tops that used it, while the
+  target wears no trinket with that icon, is a gear choice (Voracious
+  Heart of Ula'tek, Perfected Guillotine), listed under Gear.
+- Uncast "missed" rows read "no damage from it (proc, pet, talent or
+  item)" instead of "never cast".
+- System prompt: a tank section (WCL ranks tanks by DPS; caveat once;
+  defensives are never lost DPS; hold-for-spike drift is tentative;
+  heal-on-hit casts depend on incoming damage).
+
 ## 3. Module layout
 
 ```
