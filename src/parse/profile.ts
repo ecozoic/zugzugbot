@@ -359,13 +359,27 @@ export function averageItemLevel(
   return Math.round((sum / EQUIPPED_ILVL_SLOTS) * 10) / 10;
 }
 
+// Share of the casting tops whose shortest gap must clear the threshold.
+// Tolerates a rare reset or proc in a big set (2 of 10) but not in a
+// small one, where a median of two or three values swings on one parse.
+export const COOLDOWN_AGREEMENT = 0.75;
+
 /**
- * Data-driven cooldown list: an ability is a cooldown when its typical
- * spacing across the top parses is ≥ 45s. Per parse, spacing is the
- * median gap between distinct uses, or the fight length when it was
- * used only once. Only abilities a majority of the tops cast count, so a
- * minority's utility button (e.g. shields on a few players) doesn't
- * make the list.
+ * Data-driven cooldown list. A cooldown can never be pressed again
+ * sooner than its cooldown, so per parse we take the SHORTEST gap
+ * between distinct uses (the fight length when used once). An ability
+ * is a cooldown when at least 3/4 of the tops that cast it have a
+ * shortest gap ≥ 45s.
+ *
+ * The shortest gap (not the median) is what keeps refreshed DoTs and
+ * other maintenance casts out: Vampiric Touch is hard-cast rarely
+ * (other spells spread it), so its median spacing can exceed 45s, but
+ * a top re-applying it on a new target a few seconds later gives a
+ * shortest gap far below any cooldown. Known miss: a long cooldown
+ * with charges, spent back to back, reads as a short gap.
+ *
+ * Only abilities a majority of the tops cast count, so a minority's
+ * utility button (e.g. shields on a few players) doesn't make the list.
  */
 export function detectCooldowns(
   tops: ParseProfile[],
@@ -375,7 +389,7 @@ export function detectCooldowns(
   for (const p of tops) {
     for (const a of p.abilities) {
       if (a.castTimesMs.length === 0) continue;
-      const spacing = castSpacingMs(a.castTimesMs, p.durationMs);
+      const spacing = shortestSpacingMs(a.castTimesMs, p.durationMs);
       const entry = spacings.get(a.name) ?? { id: a.id, values: [] };
       entry.values.push(spacing);
       spacings.set(a.name, entry);
@@ -384,9 +398,19 @@ export function detectCooldowns(
   const out: Array<{ id: number; name: string }> = [];
   for (const [name, { id, values }] of spacings) {
     if (values.length <= tops.length / 2) continue;
-    if (median(values) >= COOLDOWN_MIN_INTERVAL_MS) out.push({ id, name });
+    const clear = values.filter((v) => v >= COOLDOWN_MIN_INTERVAL_MS).length;
+    if (clear >= values.length * COOLDOWN_AGREEMENT) out.push({ id, name });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Shortest gap between distinct uses, or the fight length for a single use. */
+export function shortestSpacingMs(
+  sortedTimesMs: number[],
+  durationMs: number,
+): number {
+  const uses = distinctUses(sortedTimesMs);
+  return uses.length <= 1 ? durationMs : Math.min(...gaps(uses));
 }
 
 /** Matches by name, since `abilities` is merged by name (see buildAbilities). */
@@ -419,15 +443,6 @@ export function distinctUses(sortedTimesMs: number[]): number[] {
     if (last === undefined || t - last > SAME_USE_MS) out.push(t);
   }
   return out;
-}
-
-/** Median gap between uses, or the fight length for a single use. */
-export function castSpacingMs(
-  sortedTimesMs: number[],
-  durationMs: number,
-): number {
-  const uses = distinctUses(sortedTimesMs);
-  return uses.length <= 1 ? durationMs : median(gaps(uses));
 }
 
 function gaps(sorted: number[]): number[] {

@@ -174,8 +174,14 @@ interface ParseProfile {
 ```
 
 - **Cooldown detection is data-driven**, not a hand-maintained list: an
-  ability is a cooldown if its median cast interval across the top
-  parses is ≥ 45s. Same set applied to the target.
+  ability is a cooldown if at least 3/4 of the tops that cast it have a
+  **shortest** gap between uses ≥ 45s (fight length for a single use).
+  Same set applied to the target. (Changed 5d-3: the original
+  median-spacing rule read Vampiric Touch, a DoT that is rarely
+  hard-cast because other spells spread it, as a 45s "cooldown" on a
+  3-parse set: per-top medians of [87s, 13.5s]. A real cooldown is
+  never re-pressed sooner than its cooldown; a DoT re-applied to a new
+  target is. Known miss: long cooldowns with charges spent back to back.)
 - **Talent names** via the existing talent index
   (`src/sync/wcl/talent-index.ts`).
 - Everything per-minute normalized so fight length doesn't skew counts.

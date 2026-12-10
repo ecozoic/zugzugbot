@@ -251,7 +251,7 @@ describe('detectCooldowns', () => {
       (_, i) => i * stepMs,
     );
 
-  it('flags abilities whose median spacing across tops is >= 45s', () => {
+  it('flags abilities whose shortest spacing across tops is >= 45s', () => {
     const tops = [0, 1, 2].map(() =>
       fakeProfile(300_000, [
         { id: 1, name: 'Big CD', castTimesMs: every(90_000, 300_000) },
@@ -275,6 +275,53 @@ describe('detectCooldowns', () => {
       fakeProfile(300_000, [{ id: 9, name: 'Shield', castTimesMs: [0] }]),
     ];
     expect(detectCooldowns(tops)).toEqual([]);
+  });
+
+  // Real Celna execution set (Lajiànmu, Джэйл, 체인풀링이밉다): one top never
+  // hard-casts Vampiric Touch, one casts it twice 87s apart, one re-applies
+  // it within seconds. The old median-spacing rule read [87s, 13.5s] as a
+  // 50s "cooldown".
+  it('does not treat a refreshed DoT with a few long gaps as a cooldown', () => {
+    const tops = [
+      fakeProfile(214_000, [
+        { id: 34914, name: 'Vampiric Touch', castTimesMs: [61_000, 148_000] },
+        { id: 194249, name: 'Voidform', castTimesMs: [8_000, 161_000] },
+        { id: 10060, name: 'Power Infusion', castTimesMs: [13_000, 161_000] },
+        { id: 1, name: 'Potion', castTimesMs: [3_000] },
+      ]),
+      fakeProfile(203_000, [
+        {
+          id: 34914,
+          name: 'Vampiric Touch',
+          castTimesMs: [56_000, 74_000, 78_000, 140_000, 172_000, 177_000],
+        },
+        { id: 194249, name: 'Voidform', castTimesMs: [6_000, 173_000] },
+        { id: 10060, name: 'Power Infusion', castTimesMs: [6_000, 173_000] },
+      ]),
+      fakeProfile(232_000, [
+        { id: 194249, name: 'Voidform', castTimesMs: [5_000, 128_000] },
+        { id: 10060, name: 'Power Infusion', castTimesMs: [5_000, 128_000] },
+        { id: 1, name: 'Potion', castTimesMs: [5_000] },
+      ]),
+    ];
+    expect(detectCooldowns(tops).map((c) => c.name)).toEqual([
+      'Potion',
+      'Power Infusion',
+      'Voidform',
+    ]);
+  });
+
+  it('tolerates one reset in a larger set (3/4 agreement)', () => {
+    const tops = [0, 1, 2, 3].map((i) =>
+      fakeProfile(300_000, [
+        {
+          id: 1,
+          name: 'Big CD',
+          castTimesMs: i === 0 ? [0, 10_000, 120_000] : [0, 120_000, 240_000],
+        },
+      ]),
+    );
+    expect(detectCooldowns(tops)).toEqual([{ id: 1, name: 'Big CD' }]);
   });
 
   it('finds Voidform in a real top parse', () => {
