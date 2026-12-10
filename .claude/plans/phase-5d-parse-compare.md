@@ -390,6 +390,13 @@ Fixed in the tables (all generic, role-based, not DK-specific):
   defensives are never lost DPS; hold-for-spike drift is tentative;
   heal-on-hit casts depend on incoming damage).
 
+Summary length: with "about 1,200, never more than 1,500", Opus still
+wrote 1,498 (Ultrazord, with an extra "tank note" bullet) and 1,431
+(Celna) characters. Calling 1,500 a hard limit rather than a target,
+asking for only the listed lines, and putting the tank caveat in the
+caveat line brought Ultrazord to 1,297. Opus runs cost about
+$0.11–0.13 each (7k in / 4–5k out).
+
 ## 3. Module layout
 
 ```
