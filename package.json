@@ -16,6 +16,7 @@
     "sync:blizz:abilities": "tsx scripts/sync-blizz-abilities.ts",
     "sync:wcl:meta": "tsx scripts/sync-wcl-meta.ts",
     "debug:wcl": "tsx scripts/debug-wcl-fetch.ts",
+    "parse": "tsx scripts/parse.ts",
     "lint": "eslint src scripts",
     "format": "prettier --write src scripts",
     "format:check": "prettier --check src scripts",
