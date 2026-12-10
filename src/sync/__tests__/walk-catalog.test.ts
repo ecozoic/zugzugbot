@@ -46,7 +46,7 @@ describe('specHeroTrees', () => {
 
   it("keeps only the spec's own hero trees", () => {
     expect(
-      specHeroTrees(all, [{ id: 19 }, { id: 18 }]).map((h) => h.name),
+      specHeroTrees(all, [{ id: 19 }, { id: 18 }])?.map((h) => h.name),
     ).toEqual(['Voidweaver', 'Archon']);
   });
 
