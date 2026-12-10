@@ -133,7 +133,7 @@ export async function walkCatalog(opts: WalkOptions): Promise<WalkResult> {
       walkHeroTrees(
         catalog,
         talents,
-        tree.hero_talent_trees,
+        specHeroTrees(tree.hero_talent_trees, spec.hero_talent_trees),
         className,
         specName,
       );
@@ -150,6 +150,20 @@ export function heroTreeNodeIds(
     for (const node of hero.hero_talent_nodes ?? []) ids.add(node.id);
   }
   return ids;
+}
+
+/**
+ * The talent-tree response carries every hero tree of the class (e.g.
+ * all three priest trees for Shadow); the spec response names the two
+ * the spec can pick. Without the spec list, nothing to filter by.
+ */
+export function specHeroTrees(
+  treeHeroTrees: HeroTalentTree[] | undefined,
+  specHeroTreeRefs: Array<{ id: number }> | undefined,
+): HeroTalentTree[] | undefined {
+  if (!treeHeroTrees || !specHeroTreeRefs) return treeHeroTrees;
+  const ids = new Set(specHeroTreeRefs.map((h) => h.id));
+  return treeHeroTrees.filter((h) => ids.has(h.id));
 }
 
 export function withoutNodes(

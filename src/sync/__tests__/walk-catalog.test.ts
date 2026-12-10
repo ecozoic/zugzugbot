@@ -6,6 +6,7 @@ vi.mock('../../apis/blizzard/index.js', () => ({ fetchStatic: vi.fn() }));
 import {
   heroTreeNodeIds,
   registerTalent,
+  specHeroTrees,
   withoutNodes,
   type TalentRef,
 } from '../walk-catalog.js';
@@ -33,6 +34,24 @@ describe('heroTreeNodeIds + withoutNodes', () => {
 
   it('passes a missing node list through', () => {
     expect(withoutNodes(undefined, new Set([1]))).toBeUndefined();
+  });
+});
+
+describe('specHeroTrees', () => {
+  const all = [
+    { id: 18, name: 'Voidweaver' },
+    { id: 19, name: 'Archon' },
+    { id: 20, name: 'Oracle' },
+  ];
+
+  it("keeps only the spec's own hero trees", () => {
+    expect(
+      specHeroTrees(all, [{ id: 19 }, { id: 18 }]).map((h) => h.name),
+    ).toEqual(['Voidweaver', 'Archon']);
+  });
+
+  it('keeps everything when the spec lists none', () => {
+    expect(specHeroTrees(all, undefined)).toBe(all);
   });
 });
 
