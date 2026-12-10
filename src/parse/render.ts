@@ -35,9 +35,12 @@ export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
   return sections.join('\n\n') + '\n';
 }
 
+export function difficultyName(difficulty: number): string {
+  return DIFFICULTY_NAMES[difficulty] ?? `difficulty ${difficulty}`;
+}
+
 function renderHeader(r: ComparisonResult, ctx: RenderContext): string {
-  const diff =
-    DIFFICULTY_NAMES[ctx.difficulty] ?? `difficulty ${ctx.difficulty}`;
+  const diff = difficultyName(ctx.difficulty);
   const t = r.target;
   const lines = [
     `# ${t.player}: ${ctx.specName} ${ctx.className}, ${ctx.bossName} (${diff}, ${ctx.kill ? 'kill' : 'wipe'})`,

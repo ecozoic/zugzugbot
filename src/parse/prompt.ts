@@ -1,0 +1,151 @@
+import type { ComparisonResult } from './compare.js';
+import {
+  difficultyName,
+  fmtClock,
+  renderReport,
+  treeName,
+  type RenderContext,
+} from './render.js';
+
+export interface ParseAnalysisContext extends RenderContext {
+  /** The `--top` the user asked for; a same-tree set smaller than this is a small sample. */
+  requestedTop: number;
+}
+
+export type ExecutionSetLabel = 'same-tree' | 'small-sample' | 'mixed';
+
+/**
+ * Separates the Discord-sized summary from the full breakdown in the
+ * model's output. An HTML comment, so it is invisible when the report
+ * file is rendered as markdown.
+ */
+export const SUMMARY_DELIMITER = '<!-- full-breakdown -->';
+export const SUMMARY_MAX_CHARS = 1500;
+
+export function executionSetLabel(
+  r: ComparisonResult,
+  requestedTop: number,
+): ExecutionSetLabel {
+  if (r.set.kind === 'mixed') return 'mixed';
+  return r.set.size < requestedTop ? 'small-sample' : 'same-tree';
+}
+
+const SYSTEM_PROMPT = `You are a World of Warcraft raid performance analyst. You get a numeric comparison of one player's parse against top parses of the same class and spec on the same boss and difficulty, pulled from Warcraft Logs. Explain what is responsible for the gap.
+
+# How to read the data
+- Everything you know about this fight is in the comparison report. Quote its numbers. Don't invent abilities, talents, mechanics or interactions that aren't in it. If you lean on general spec knowledge, say so in a few words and keep it minimal.
+- The "Estimated impact" rows are rough heuristics. They overlap and are not additive. Use them as a starting point for ranking, and check each against the raw rows. For example, a DoT that other spells spread or refresh can have few hard casts and still be fine when its damage share is in line. A low cast count can also come from a longer kill with more movement.
+- Buffs listed as "not scored" are cast on the player by others (healing, absorbs, raid buffs). Never treat them as the player's mistake.
+
+# Attribute every gap to exactly one of three buckets, and never mix them
+1. **Build choice**: the hero tree (the "Build choice (hero tree)" section), plus non-hero talent and gear/stat differences. The tree gap shown there is an upper bound, because fewer top players pick the less popular tree. An ability missing because of a talent or tree difference is build choice, not execution.
+2. **Execution**: compared only against the execution set (same hero tree unless it is labelled mixed). Covers ability casts per minute and damage share, active time, offensive cooldown usage and timing, uptimes of buffs the player maintains, the player's own consumables (potion, flask, food) and deaths. This is the only bucket the player fixes by playing differently.
+3. **Kill time and fight factors**: kill duration versus the set median, raid composition and external buffs, and anything the strategy decides. A longer kill lowers DPS with no player error, because the same burst and pre-pull damage is spread over more time. When kill time differs by more than about 15%, say this early and give the numbers. Don't blame the player for it.
+
+# What to write
+- Rank the top 3 to 5 causes of the gap by estimated DPS impact. Back each cause with specific numbers: you versus the median, the delta, and the estimated loss or share of the gap where one exists. Tag each cause with its bucket.
+- Add explicit "can't tell from logs" caveats where they matter: mechanic assignments (soaks, adds, kiting), raid composition and externals, target swaps and priority damage, movement and positioning, and a different strategy or kill route in the top logs. Include only the relevant ones.
+- If the execution set is labelled small-sample, say that the medians come from only N parses and are noisy, and word the conclusions as tentative ("suggests", not "shows"). If it is labelled mixed, warn that ability differences can be hero-tree differences.
+- Don't give generic rotation advice. Every recommendation must point at a specific delta in the data. If the data shows no execution problem in an area, say nothing about that area.
+- Don't restate the tables.
+
+# Output format (follow it exactly)
+Start with a short summary for Discord, at most ${SUMMARY_MAX_CHARS} characters. It has no headings and no tables. Use short bullets and **bold** sparingly:
+- line 1: the gap (DPS and %) and, roughly, how much of it is kill time, build choice and execution;
+- then the 3 to 5 ranked causes, one line each, each starting with a bucket tag ([execution], [build] or [fight]) and including its key numbers;
+- a final one-line caveat (small sample, or the most important thing the logs can't show).
+
+Then output this line exactly, on its own line:
+${SUMMARY_DELIMITER}
+
+Then write the full breakdown in markdown:
+## Ranked causes
+(a ### heading per cause with the bucket, the supporting numbers, why it costs DPS, and what to change or check)
+## Build choice
+## Kill time and fight factors
+## What the logs can't tell us`;
+
+/**
+ * Prompt for the parse-comparison analysis (plan 5d 2.6). The user
+ * message carries a labelled context header plus the full rendered
+ * comparison: the markdown tables already split build choice, execution
+ * and kill time into their own sections, which is what the model has to
+ * keep apart.
+ */
+export function buildParseAnalysisPrompt(
+  comparison: ComparisonResult,
+  context: ParseAnalysisContext,
+): { system: string; user: string } {
+  const r = comparison;
+  const label = executionSetLabel(r, context.requestedTop);
+  const tree = treeName(r.target.heroTree);
+  const m = context.metric.toUpperCase();
+  const gap = r.output.amount.median - r.output.amount.target;
+  const k = r.killTime;
+
+  const setLine =
+    label === 'mixed'
+      ? `mixed: ${r.set.size} parses, not all on the player's hero tree (${r.set.note ?? 'no same-tree parses found'}). Ability differences can be hero-tree differences.`
+      : label === 'small-sample'
+        ? `small-sample: only ${r.set.size} ${tree} parse(s) found (asked for ${context.requestedTop}). Medians are noisy; keep conclusions tentative.`
+        : `same-tree: ${r.set.size} ${tree} parses.`;
+
+  const header = [
+    `Player: ${r.target.player}`,
+    `Spec: ${context.specName} ${context.className}`,
+    `Boss: ${context.bossName} (${difficultyName(context.difficulty)}, ${context.kill ? 'kill' : 'wipe'})`,
+    `Hero tree: ${tree}`,
+    `Execution set: ${setLine}`,
+    `Gap to execution-set median: ${fmtInt(gap)} ${m} (${signedPct(r.output.amount.deltaPct)})`,
+    `Kill time: ${fmtClock(k.targetMs)} vs set median ${fmtClock(k.medianMs)} (${signedPct(k.deltaPct)})`,
+  ];
+  if (r.buildChoice.targetTreeVsBestPct !== null) {
+    header.push(
+      `Hero tree median vs best tree in overall top ${r.buildChoice.sampleSize}: ${signedPct(r.buildChoice.targetTreeVsBestPct)}`,
+    );
+  }
+  if (r.buildChoice.sameTreeSetVsOverallPct !== null) {
+    header.push(
+      `Execution-set median vs overall top ${r.buildChoice.sampleSize} median: ${signedPct(r.buildChoice.sameTreeSetVsOverallPct)} (upper bound on the tree gap)`,
+    );
+  }
+
+  const user = [
+    '<context>',
+    ...header,
+    '</context>',
+    '',
+    '<comparison_report>',
+    renderReport(r, context).trimEnd(),
+    '</comparison_report>',
+    '',
+    'Write the analysis in the format from the system prompt.',
+  ].join('\n');
+
+  return { system: SYSTEM_PROMPT, user };
+}
+
+/**
+ * Splits model output at `SUMMARY_DELIMITER`. Without the delimiter the
+ * whole text is treated as the summary.
+ */
+export function splitAnalysis(text: string): {
+  summary: string;
+  breakdown: string;
+} {
+  const at = text.indexOf(SUMMARY_DELIMITER);
+  if (at < 0) return { summary: text.trim(), breakdown: '' };
+  return {
+    summary: text.slice(0, at).trim(),
+    breakdown: text.slice(at + SUMMARY_DELIMITER.length).trim(),
+  };
+}
+
+function fmtInt(n: number): string {
+  return Math.round(n).toLocaleString('en-US');
+}
+
+function signedPct(pct: number | null): string {
+  if (pct === null) return 'n/a';
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+}
