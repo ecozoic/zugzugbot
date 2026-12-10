@@ -307,7 +307,8 @@ plus `requestedTop` (the `--top` asked for).
     for a mixed set;
   - no generic rotation advice without a data delta, no invented
     mechanics; general spec knowledge flagged as such.
-- **Output format:** a Discord summary (≤ 1,500 chars, no headings or
+- **Output format:** a Discord summary (about 1,200 chars, never over
+  1,500; shortened from a 1,500 target after 5d-3; no headings or
   tables; gap line, 3–5 bucket-tagged causes, one caveat line), then
   the line `SUMMARY_DELIMITER` (`<!-- full-breakdown -->`, invisible in
   rendered markdown), then `## Ranked causes`, `## Build choice`,

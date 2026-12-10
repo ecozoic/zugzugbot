@@ -20,6 +20,9 @@ export type ExecutionSetLabel = 'same-tree' | 'small-sample' | 'mixed';
  * file is rendered as markdown.
  */
 export const SUMMARY_DELIMITER = '<!-- full-breakdown -->';
+/** What the prompt asks for. */
+export const SUMMARY_TARGET_CHARS = 1200;
+/** The CLI warns above this; leaves headroom under Discord's 2,000-char message limit. */
 export const SUMMARY_MAX_CHARS = 1500;
 
 export function executionSetLabel(
@@ -50,7 +53,7 @@ const SYSTEM_PROMPT = `You are a World of Warcraft raid performance analyst. You
 - Don't restate the tables.
 
 # Output format (follow it exactly)
-Start with a short summary for Discord, at most ${SUMMARY_MAX_CHARS} characters. It has no headings and no tables. Use short bullets and **bold** sparingly:
+Start with a short summary for Discord, about ${SUMMARY_TARGET_CHARS} characters and never more than ${SUMMARY_MAX_CHARS}. It has no headings and no tables. Use short bullets and **bold** sparingly:
 - line 1: the gap (DPS and %) and, roughly, how much of it is kill time, build choice and execution;
 - then the 3 to 5 ranked causes, one line each, each starting with a bucket tag ([execution], [build] or [fight]) and including its key numbers;
 - a final one-line caveat (small sample, or the most important thing the logs can't show).

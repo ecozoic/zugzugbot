@@ -21,6 +21,7 @@ import {
   splitAnalysis,
   SUMMARY_DELIMITER,
   SUMMARY_MAX_CHARS,
+  SUMMARY_TARGET_CHARS,
 } from '../src/parse/prompt.js';
 
 const USAGE =
@@ -210,7 +211,7 @@ async function main(): Promise<void> {
     }
     if (summary.length > SUMMARY_MAX_CHARS) {
       console.error(
-        `WARNING: summary is ${summary.length} chars (target ≤ ${SUMMARY_MAX_CHARS})`,
+        `WARNING: summary is ${summary.length} chars (limit ${SUMMARY_MAX_CHARS}, target ~${SUMMARY_TARGET_CHARS})`,
       );
     }
     console.log(summary);

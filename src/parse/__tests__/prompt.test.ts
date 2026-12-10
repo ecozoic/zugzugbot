@@ -6,6 +6,7 @@ import {
   splitAnalysis,
   SUMMARY_DELIMITER,
   SUMMARY_MAX_CHARS,
+  SUMMARY_TARGET_CHARS,
   type ParseAnalysisContext,
 } from '../prompt.js';
 import { fakeProfile } from './helpers.js';
@@ -91,7 +92,10 @@ describe('buildParseAnalysisPrompt', () => {
 
   it('asks for a short summary, then the delimiter, then the breakdown', () => {
     const { system } = buildParseAnalysisPrompt(result(), ctx);
-    expect(system).toContain(`at most ${SUMMARY_MAX_CHARS} characters`);
+    expect(SUMMARY_TARGET_CHARS).toBe(1200);
+    expect(system).toContain(
+      `about ${SUMMARY_TARGET_CHARS} characters and never more than ${SUMMARY_MAX_CHARS}`,
+    );
     const at = system.indexOf(`\n${SUMMARY_DELIMITER}\n`);
     expect(at).toBeGreaterThan(0);
     expect(system.indexOf('## Ranked causes')).toBeGreaterThan(at);
