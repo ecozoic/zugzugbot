@@ -1,0 +1,403 @@
+import type {
+  AbilityTable,
+  BuffsTable,
+  CastEvent,
+  CombatantInfoData,
+  CombatantInfoGearItem,
+  DeathsTable,
+} from '../apis/warcraftlogs/index.js';
+import { extractLoadout } from '../sync/wcl/loadouts.js';
+import type { WclMetric } from '../sync/wcl/specs.js';
+import {
+  lookupTalentByNode,
+  type TalentIndex,
+} from '../sync/wcl/talent-index.js';
+
+/** Raw WCL responses for one player in one fight (what fetch.ts caches). */
+export interface RawParseData {
+  metric: WclMetric;
+  /** DamageDone table for dps specs, Healing for hps specs. */
+  amountTable: AbilityTable;
+  casts: AbilityTable;
+  buffs: BuffsTable;
+  deaths: DeathsTable;
+  castEvents: CastEvent[];
+  /** null when WCL has no CombatantInfo for this player/fight. */
+  combatantInfo: CombatantInfoData | null;
+}
+
+export interface ParseRef {
+  player: string;
+  reportCode: string;
+  fightId: number;
+  /** Report-clock ms, as in `report.fights[]`. */
+  fightStartMs: number;
+  fightEndMs: number;
+}
+
+export interface ProfileAbility {
+  /** Cast id when the ability was cast, otherwise its damage/heal id. */
+  id: number;
+  name: string;
+  casts: number;
+  cpm: number;
+  /** Total damage/healing over the fight (not per second). */
+  amount: number;
+  sharePct: number;
+  /** Cast timestamps, ms from fight start. */
+  castTimesMs: number[];
+}
+
+export interface ParseProfile {
+  player: string;
+  reportCode: string;
+  fightId: number;
+  durationMs: number;
+  /** Fight-wide dps or hps (matches WCL's ranking amount). */
+  amount: number;
+  activeTimePct: number;
+  cpm: number;
+  abilities: ProfileAbility[];
+  /** Empty until `applyCooldowns` runs with the top-set cooldown list. */
+  cooldowns: Array<{ id: number; name: string; useTimesMs: number[] }>;
+  buffUptimes: Array<{ id: number; name: string; uptimePct: number }>;
+  deaths: Array<{ atMs: number; killingAbility?: string }>;
+  itemLevel?: number;
+  stats?: {
+    crit: number;
+    haste: number;
+    mastery: number;
+    vers: number;
+    primary: number;
+  };
+  talents?: Array<{ id: number; nodeId?: number; name?: string; rank: number }>;
+}
+
+// Fixed, un-hasted GCD. Every cast "covers" this much time; with haste
+// the real GCD is shorter, so back-to-back casts still overlap and read
+// as fully active. Only true gaps (> 1.5s with nothing cast, cast bar
+// or channel running) count as downtime.
+const GCD_MS = 1500;
+// A buff band that starts this close to a cast of the same spell id is
+// that cast's channel (Mind Flay, Void Torrent, Fists of Fury...).
+const CHANNEL_MATCH_MS = 250;
+// Longer self-buffs sharing a cast's id (Desperate Prayer, shields)
+// aren't channels; cap so they can't mask idle time.
+const MAX_CHANNEL_MS = 8000;
+
+export const COOLDOWN_MIN_INTERVAL_MS = 45_000;
+
+export function buildProfile(
+  ref: ParseRef,
+  raw: RawParseData,
+  talentIndex?: TalentIndex,
+): ParseProfile {
+  const durationMs = ref.fightEndMs - ref.fightStartMs;
+  if (durationMs <= 0) {
+    throw new Error(
+      `Fight ${ref.reportCode}#${ref.fightId} has non-positive duration`,
+    );
+  }
+  const minutes = durationMs / 60_000;
+
+  const castEvents = raw.castEvents.filter((e) => !e.fake);
+  const abilities = buildAbilities(raw, castEvents, ref.fightStartMs, minutes);
+  const totalCasts = raw.casts.data.entries.reduce((s, e) => s + e.total, 0);
+  const totalAmount = raw.amountTable.data.entries.reduce(
+    (s, e) => s + e.total,
+    0,
+  );
+
+  const profile: ParseProfile = {
+    player: ref.player,
+    reportCode: ref.reportCode,
+    fightId: ref.fightId,
+    durationMs,
+    amount: totalAmount / (durationMs / 1000),
+    activeTimePct: activeTimePct(castEvents, raw.buffs, ref),
+    cpm: totalCasts / minutes,
+    abilities,
+    cooldowns: [],
+    buffUptimes: raw.buffs.data.auras
+      .map((a) => ({
+        id: a.guid,
+        name: a.name,
+        uptimePct: Math.min(100, (a.totalUptime / durationMs) * 100),
+      }))
+      .sort((a, b) => b.uptimePct - a.uptimePct),
+    deaths: raw.deaths.data.entries.map((d) => {
+      const death: { atMs: number; killingAbility?: string } = {
+        atMs: d.timestamp - ref.fightStartMs,
+      };
+      if (d.killingBlow?.name) death.killingAbility = d.killingBlow.name;
+      return death;
+    }),
+  };
+
+  if (raw.combatantInfo) {
+    const loadout = extractLoadout(raw.combatantInfo);
+    // Raw gear, not loadout.gear: the latter drops empty slots, which
+    // would shift the slot indices averageItemLevel relies on.
+    const ilvl = averageItemLevel(raw.combatantInfo.gear ?? []);
+    if (ilvl !== undefined) profile.itemLevel = ilvl;
+    profile.stats = {
+      crit: loadout.stats.crit,
+      haste: loadout.stats.haste,
+      mastery: loadout.stats.mastery,
+      vers: loadout.stats.versatility,
+      primary: Math.max(
+        loadout.stats.strength,
+        loadout.stats.agility,
+        loadout.stats.intellect,
+      ),
+    };
+    if (loadout.talents.length > 0) {
+      profile.talents = loadout.talents.map((t) => {
+        const talent: {
+          id: number;
+          nodeId?: number;
+          name?: string;
+          rank: number;
+        } = { id: t.id, rank: t.rank };
+        if (t.nodeID !== undefined) {
+          talent.nodeId = t.nodeID;
+          const name = talentIndex
+            ? lookupTalentByNode(talentIndex, t.nodeID)?.name
+            : undefined;
+          if (name) talent.name = name;
+        }
+        return talent;
+      });
+    }
+  }
+
+  return profile;
+}
+
+/**
+ * Merge the Casts and DamageDone/Healing tables by ability *name*: the
+ * same spell often has different ids in the two tables (cast id vs
+ * damage-effect id), so joining on id would split one ability in two.
+ */
+function buildAbilities(
+  raw: RawParseData,
+  castEvents: CastEvent[],
+  fightStartMs: number,
+  minutes: number,
+): ProfileAbility[] {
+  interface Acc {
+    id: number;
+    name: string;
+    casts: number;
+    amount: number;
+    castIds: Set<number>;
+  }
+  const byName = new Map<string, Acc>();
+  const get = (name: string, id: number): Acc => {
+    let acc = byName.get(name);
+    if (!acc) {
+      acc = { id, name, casts: 0, amount: 0, castIds: new Set() };
+      byName.set(name, acc);
+    }
+    return acc;
+  };
+
+  for (const e of raw.casts.data.entries) {
+    const acc = get(e.name, e.guid);
+    if (acc.castIds.size === 0) acc.id = e.guid;
+    acc.castIds.add(e.guid);
+    acc.casts += e.total;
+  }
+  for (const e of raw.amountTable.data.entries) {
+    get(e.name, e.guid).amount += e.total;
+  }
+
+  const castTimesById = new Map<number, number[]>();
+  for (const e of castEvents) {
+    if (e.type !== 'cast') continue;
+    const times = castTimesById.get(e.abilityGameID) ?? [];
+    times.push(e.timestamp - fightStartMs);
+    castTimesById.set(e.abilityGameID, times);
+  }
+
+  const totalAmount = [...byName.values()].reduce((s, a) => s + a.amount, 0);
+  return [...byName.values()]
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      casts: a.casts,
+      cpm: a.casts / minutes,
+      amount: a.amount,
+      sharePct: totalAmount > 0 ? (a.amount / totalAmount) * 100 : 0,
+      castTimesMs: [...a.castIds]
+        .flatMap((id) => castTimesById.get(id) ?? [])
+        .sort((x, y) => x - y),
+    }))
+    .sort((a, b) => b.amount - a.amount || b.casts - a.casts);
+}
+
+/**
+ * Share of the fight covered by a GCD after a cast, a cast bar
+ * (begincast → cast), or a channel. Everything else is downtime.
+ */
+export function activeTimePct(
+  castEvents: CastEvent[],
+  buffs: BuffsTable,
+  ref: ParseRef,
+): number {
+  const intervals: Array<[number, number]> = [];
+  const pendingBegin = new Map<number, number>();
+  const castTimesById = new Map<number, number[]>();
+
+  for (const e of castEvents) {
+    if (e.type === 'begincast') {
+      pendingBegin.set(e.abilityGameID, e.timestamp);
+      intervals.push([e.timestamp, e.timestamp + GCD_MS]);
+    } else if (e.type === 'cast') {
+      const begin = pendingBegin.get(e.abilityGameID);
+      if (begin !== undefined) {
+        intervals.push([begin, e.timestamp]);
+        pendingBegin.delete(e.abilityGameID);
+      }
+      intervals.push([e.timestamp, e.timestamp + GCD_MS]);
+      const times = castTimesById.get(e.abilityGameID) ?? [];
+      times.push(e.timestamp);
+      castTimesById.set(e.abilityGameID, times);
+    }
+  }
+
+  for (const aura of buffs.data.auras) {
+    const casts = castTimesById.get(aura.guid);
+    if (!casts) continue;
+    for (const band of aura.bands ?? []) {
+      const length = band.endTime - band.startTime;
+      if (length <= 0 || length > MAX_CHANNEL_MS) continue;
+      const fromCast = casts.some(
+        (t) => band.startTime >= t && band.startTime - t <= CHANNEL_MATCH_MS,
+      );
+      if (fromCast) intervals.push([band.startTime, band.endTime]);
+    }
+  }
+
+  const covered = unionLength(intervals, ref.fightStartMs, ref.fightEndMs);
+  return (covered / (ref.fightEndMs - ref.fightStartMs)) * 100;
+}
+
+function unionLength(
+  intervals: Array<[number, number]>,
+  lo: number,
+  hi: number,
+): number {
+  const clipped = intervals
+    .map(([s, e]): [number, number] => [Math.max(s, lo), Math.min(e, hi)])
+    .filter(([s, e]) => e > s)
+    .sort((a, b) => a[0] - b[0]);
+  let total = 0;
+  let curStart: number | null = null;
+  let curEnd = 0;
+  for (const [s, e] of clipped) {
+    if (curStart === null || s > curEnd) {
+      if (curStart !== null) total += curEnd - curStart;
+      curStart = s;
+      curEnd = e;
+    } else if (e > curEnd) {
+      curEnd = e;
+    }
+  }
+  if (curStart !== null) total += curEnd - curStart;
+  return total;
+}
+
+const SHIRT_SLOT = 3;
+const MAIN_HAND_SLOT = 15;
+const OFF_HAND_SLOT = 16;
+const TABARD_SLOT = 17;
+const EQUIPPED_ILVL_SLOTS = 16;
+
+/**
+ * Equipped item level the way the game computes it: 16 slots (no
+ * shirt/tabard), and a two-hander with an empty off-hand counts twice.
+ */
+export function averageItemLevel(
+  gear: CombatantInfoGearItem[],
+): number | undefined {
+  let sum = 0;
+  let counted = 0;
+  gear.forEach((item, slot) => {
+    if (slot === SHIRT_SLOT || slot === TABARD_SLOT) return;
+    if (!item || item.id <= 0 || !item.itemLevel) return;
+    sum += item.itemLevel;
+    counted++;
+  });
+  if (counted === 0) return undefined;
+  const mainHand = gear[MAIN_HAND_SLOT];
+  const offHand = gear[OFF_HAND_SLOT];
+  if (mainHand?.itemLevel && (!offHand || offHand.id <= 0)) {
+    sum += mainHand.itemLevel;
+  }
+  return Math.round((sum / EQUIPPED_ILVL_SLOTS) * 10) / 10;
+}
+
+/**
+ * Data-driven cooldown list: an ability is a cooldown when its typical
+ * spacing across the top parses is ≥ 45s. Per parse, spacing is the
+ * median gap between casts, or the fight length when it was cast only
+ * once. Only abilities a majority of the tops cast count, so a
+ * minority's utility button (e.g. shields on a few players) doesn't
+ * make the list.
+ */
+export function detectCooldowns(
+  tops: ParseProfile[],
+): Array<{ id: number; name: string }> {
+  if (tops.length === 0) return [];
+  const spacings = new Map<string, { id: number; values: number[] }>();
+  for (const p of tops) {
+    for (const a of p.abilities) {
+      if (a.castTimesMs.length === 0) continue;
+      const spacing =
+        a.castTimesMs.length === 1 ? p.durationMs : median(gaps(a.castTimesMs));
+      const entry = spacings.get(a.name) ?? { id: a.id, values: [] };
+      entry.values.push(spacing);
+      spacings.set(a.name, entry);
+    }
+  }
+  const out: Array<{ id: number; name: string }> = [];
+  for (const [name, { id, values }] of spacings) {
+    if (values.length <= tops.length / 2) continue;
+    if (median(values) >= COOLDOWN_MIN_INTERVAL_MS) out.push({ id, name });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Matches by name, since `abilities` is merged by name (see buildAbilities). */
+export function applyCooldowns(
+  profile: ParseProfile,
+  cooldowns: Array<{ id: number; name: string }>,
+): ParseProfile {
+  return {
+    ...profile,
+    cooldowns: cooldowns.map(({ id, name }) => ({
+      id,
+      name,
+      useTimesMs:
+        profile.abilities.find((a) => a.name === name)?.castTimesMs ?? [],
+    })),
+  };
+}
+
+function gaps(sorted: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < sorted.length; i++) {
+    out.push(sorted[i]! - sorted[i - 1]!);
+  }
+  return out;
+}
+
+export function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[mid - 1]! + sorted[mid]!) / 2
+    : sorted[mid]!;
+}

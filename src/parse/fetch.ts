@@ -1,0 +1,304 @@
+import { graphql } from '../apis/warcraftlogs/index.js';
+import type {
+  AbilityTable,
+  BuffsTable,
+  CastEvent,
+  CharacterRanking,
+  CombatantInfoData,
+  DeathsTable,
+  EventsPage,
+  PlayerDetail,
+  PlayerDetailsBlob,
+  ReportActor,
+  ReportFight,
+  ZoneBrackets,
+} from '../apis/warcraftlogs/index.js';
+import { fetchEncounterRankings } from '../sync/wcl/rankings.js';
+import type { WclMetric } from '../sync/wcl/specs.js';
+import type { WclCache } from './cache.js';
+import type { RawParseData } from './profile.js';
+import { flattenPlayerDetails } from './resolve.js';
+
+export interface WclFetchContext {
+  cache: WclCache;
+  /** Report metadata + per-parse fight data. */
+  parseTtlMs: number;
+  /** Rankings lists. */
+  rankingsTtlMs: number;
+}
+
+export interface ReportMeta {
+  code: string;
+  fights: ReportFight[];
+  actors: ReportActor[];
+}
+
+const REPORT_META_QUERY = `
+  query ReportMeta($code: String!) {
+    reportData {
+      report(code: $code) {
+        fights {
+          id encounterID difficulty kill startTime endTime name friendlyPlayers
+        }
+        masterData {
+          actors(type: "Player") { id name server subType }
+        }
+      }
+    }
+  }
+`;
+
+interface ReportMetaResponse {
+  reportData: {
+    report: {
+      fights: ReportFight[];
+      masterData: { actors: ReportActor[] } | null;
+    } | null;
+  };
+}
+
+export async function loadReportMeta(
+  ctx: WclFetchContext,
+  code: string,
+): Promise<ReportMeta> {
+  return ctx.cache.cached(`report:${code}`, ctx.parseTtlMs, async () => {
+    const res = await graphql<ReportMetaResponse>(REPORT_META_QUERY, { code });
+    const report = res.reportData.report;
+    if (!report) {
+      throw new Error(`Report ${code} not found (private or deleted?)`);
+    }
+    return {
+      code,
+      fights: report.fights,
+      actors: report.masterData?.actors ?? [],
+    };
+  });
+}
+
+const FIGHT_PLAYERS_QUERY = `
+  query FightPlayers($code: String!, $fight: Int!) {
+    reportData {
+      report(code: $code) {
+        playerDetails(fightIDs: [$fight])
+      }
+    }
+  }
+`;
+
+interface FightPlayersResponse {
+  reportData: { report: { playerDetails: PlayerDetailsBlob | null } | null };
+}
+
+/** Players in one fight with their spec(s), from `playerDetails`. */
+export async function loadFightPlayers(
+  ctx: WclFetchContext,
+  code: string,
+  fightId: number,
+): Promise<PlayerDetail[]> {
+  return ctx.cache.cached(
+    `players:${code}:${fightId}`,
+    ctx.parseTtlMs,
+    async () => {
+      const res = await graphql<FightPlayersResponse>(FIGHT_PLAYERS_QUERY, {
+        code,
+        fight: fightId,
+      });
+      const blob = res.reportData.report?.playerDetails;
+      if (!blob) {
+        throw new Error(`No playerDetails for ${code} fight ${fightId}`);
+      }
+      return flattenPlayerDetails(blob.data.playerDetails);
+    },
+  );
+}
+
+// Table/event dataType is an enum; it's inlined rather than passed as a
+// variable so the query doesn't depend on WCL's enum type names.
+const AMOUNT_DATA_TYPE: Record<WclMetric, string> = {
+  dps: 'DamageDone',
+  hps: 'Healing',
+};
+
+const CAST_EVENTS_PAGE_LIMIT = 10000;
+
+function parseQuery(metric: WclMetric): string {
+  return `
+    query ParseData($code: String!, $fight: Int!, $source: Int!) {
+      reportData {
+        report(code: $code) {
+          amountTable: table(dataType: ${AMOUNT_DATA_TYPE[metric]}, fightIDs: [$fight], sourceID: $source)
+          casts: table(dataType: Casts, fightIDs: [$fight], sourceID: $source)
+          buffs: table(dataType: Buffs, fightIDs: [$fight], sourceID: $source)
+          deaths: table(dataType: Deaths, fightIDs: [$fight], sourceID: $source)
+          castEvents: events(dataType: Casts, fightIDs: [$fight], sourceID: $source, limit: ${CAST_EVENTS_PAGE_LIMIT}) {
+            data
+            nextPageTimestamp
+          }
+          combatant: events(dataType: CombatantInfo, fightIDs: [$fight], sourceID: $source) {
+            data
+          }
+        }
+      }
+    }
+  `;
+}
+
+interface ParseDataResponse {
+  reportData: {
+    report: {
+      amountTable: AbilityTable;
+      casts: AbilityTable;
+      buffs: BuffsTable;
+      deaths: DeathsTable;
+      castEvents: EventsPage<CastEvent>;
+      combatant: { data: CombatantInfoData[] };
+    } | null;
+  };
+}
+
+const CAST_EVENTS_PAGE_QUERY = `
+  query CastEventsPage($code: String!, $fight: Int!, $source: Int!, $start: Float!, $end: Float!) {
+    reportData {
+      report(code: $code) {
+        events(dataType: Casts, fightIDs: [$fight], sourceID: $source, startTime: $start, endTime: $end, limit: ${CAST_EVENTS_PAGE_LIMIT}) {
+          data
+          nextPageTimestamp
+        }
+      }
+    }
+  }
+`;
+
+interface CastEventsPageResponse {
+  reportData: { report: { events: EventsPage<CastEvent> } | null };
+}
+
+export interface LoadParseDataArgs {
+  code: string;
+  fight: ReportFight;
+  sourceId: number;
+  metric: WclMetric;
+}
+
+/**
+ * Everything one ParseProfile needs, in one batched request (plus
+ * extra cast-event pages for very long fights).
+ */
+export async function loadParseData(
+  ctx: WclFetchContext,
+  args: LoadParseDataArgs,
+): Promise<RawParseData> {
+  const { code, fight, sourceId, metric } = args;
+  return ctx.cache.cached(
+    `parse:${code}:${fight.id}:${sourceId}:${metric}`,
+    ctx.parseTtlMs,
+    async () => {
+      const vars = { code, fight: fight.id, source: sourceId };
+      const res = await graphql<ParseDataResponse>(parseQuery(metric), vars);
+      const report = res.reportData.report;
+      if (!report) {
+        throw new Error(`Report ${code} not found (private or deleted?)`);
+      }
+      const castEvents = [...report.castEvents.data];
+      let next = report.castEvents.nextPageTimestamp;
+      while (next !== null) {
+        const page = await graphql<CastEventsPageResponse>(
+          CAST_EVENTS_PAGE_QUERY,
+          { ...vars, start: next, end: fight.endTime },
+        );
+        const events = page.reportData.report?.events;
+        if (!events) {
+          throw new Error(`Cast events page vanished for ${code}#${fight.id}`);
+        }
+        castEvents.push(...events.data);
+        next = events.nextPageTimestamp;
+      }
+      return {
+        metric,
+        amountTable: report.amountTable,
+        casts: report.casts,
+        buffs: report.buffs,
+        deaths: report.deaths,
+        castEvents,
+        combatantInfo: report.combatant.data[0] ?? null,
+      };
+    },
+  );
+}
+
+export interface LoadRankingsArgs {
+  encounterId: number;
+  difficulty: number;
+  className: string;
+  specName: string;
+  metric: WclMetric;
+  bracket?: number;
+}
+
+/** First page (100) of rankings; callers slice the top N. */
+export async function loadRankings(
+  ctx: WclFetchContext,
+  args: LoadRankingsArgs,
+): Promise<CharacterRanking[]> {
+  const key = [
+    'rankings',
+    args.encounterId,
+    args.difficulty,
+    args.className,
+    args.specName,
+    args.metric,
+    args.bracket ?? 'all',
+  ].join(':');
+  return ctx.cache.cached(key, ctx.rankingsTtlMs, async () => {
+    const blob = await fetchEncounterRankings({
+      encounterId: args.encounterId,
+      className: args.className,
+      specName: args.specName,
+      difficulty: args.difficulty,
+      metric: args.metric,
+      ...(args.bracket !== undefined ? { bracket: args.bracket } : {}),
+    });
+    if (!blob) {
+      throw new Error(
+        `No rankings for encounter ${args.encounterId} ${args.className}/${args.specName}`,
+      );
+    }
+    return blob.rankings ?? [];
+  });
+}
+
+const ZONE_BRACKETS_QUERY = `
+  query ZoneBrackets($encounterId: Int!) {
+    worldData {
+      encounter(id: $encounterId) {
+        zone { brackets { min max bucket type } }
+      }
+    }
+  }
+`;
+
+interface ZoneBracketsResponse {
+  worldData: {
+    encounter: { zone: { brackets: ZoneBrackets | null } | null } | null;
+  };
+}
+
+export async function loadZoneBrackets(
+  ctx: WclFetchContext,
+  encounterId: number,
+): Promise<ZoneBrackets> {
+  return ctx.cache.cached(
+    `brackets:${encounterId}`,
+    ctx.parseTtlMs,
+    async () => {
+      const res = await graphql<ZoneBracketsResponse>(ZONE_BRACKETS_QUERY, {
+        encounterId,
+      });
+      const brackets = res.worldData.encounter?.zone?.brackets;
+      if (!brackets) {
+        throw new Error(`No item-level brackets for encounter ${encounterId}`);
+      }
+      return brackets;
+    },
+  );
+}
