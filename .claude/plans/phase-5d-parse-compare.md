@@ -1,0 +1,283 @@
+# Phase 5d — Parse comparison ("why is my parse lower than the top parses?")
+
+**Status:** Draft
+**Parent plan:** `v2-rebuild.md` (Phase 5)
+**Depends on:** Phase 5c WCL client + rankings (`src/apis/warcraftlogs/`, `src/sync/wcl/rankings.ts`)
+**Goal:** given a Warcraft Logs report URL and a player name, pull the top
+5–10 parses for that player's class/spec on the same boss + difficulty,
+diff the player's performance against them, and have Claude explain what
+is responsible for the gap.
+
+This is a **separate feature** from `/zz` RAG Q&A. Nothing in the `/zz`
+path changes.
+
+Delivery order (decided 2026-12-10): **CLI first**, tune the analysis
+locally, **then** wire it into Discord as `/zzparse`.
+
+---
+
+## 1. User-facing shape
+
+### CLI (5d-1 → 5d-3)
+
+```
+npm run parse -- <wcl-report-url> <player-name> [--top 10] [--ilvl-bracket] [--no-llm] [--refresh]
+```
+
+- `<wcl-report-url>` — e.g. `https://www.warcraftlogs.com/reports/AbC123xYz?fight=14`.
+  If `fight=` is present, use that fight. If absent or `fight=last`, use
+  the last **kill** in the report. Error if there are no kills.
+- `<player-name>` — case-insensitive match against the report's player
+  actors. Error lists the players in the fight if not found.
+- `--top N` — comparison set size, default 10, clamp to 5–25.
+- `--ilvl-bracket` — compare against the player's item-level bracket
+  instead of overall top (WCL `bracket` arg on `characterRankings`).
+- `--no-llm` — stop after the numeric comparison; print the diff tables.
+  Main tuning loop — no Anthropic spend.
+- `--refresh` — bypass reads from the local WCL cache (see 2.3a).
+
+Output:
+- Prints a short summary (top 3–5 causes) to stdout.
+- Writes the full report to `tmp/parse-reports/<code>-<fight>-<player>.md`.
+
+### Discord (5d-4, after CLI is tuned)
+
+```
+/zzparse report:<url> player:<name> [top:<5-25>] [ilvl_bracket:<bool>]
+```
+
+- `deferReply()` immediately (fetch + analysis will take well over 3s).
+- Reply with the short summary (≤2000 chars), attach the full markdown
+  report as a file.
+- Not channel-scoped to a game — WoW only, works in any mapped channel.
+
+## 2. Pipeline
+
+```
+parse URL ──► load target fight + player ──► resolve spec/boss/difficulty
+          ──► fetch top-N rankings ──► load each top parse (same as target)
+          ──► build ParseProfile × (1 + N)
+          ──► compare(target, tops) → ComparisonResult
+          ──► [--no-llm stops here, renders tables]
+          ──► Claude analysis → markdown report
+```
+
+### 2.1 Input resolution
+
+`parseReportUrl(url) → { code, fightId | 'last' }` — pure, tested.
+
+One query against `reportData.report(code)`:
+- `fights { id encounterID difficulty kill startTime endTime name }`
+- `masterData { actors(type: "Player") { id name server subType } }`
+- `playerDetails(fightIDs: [fight])` → spec per player
+
+Resolve `SpecEntry` from `SPECS` (`src/sync/wcl/specs.ts`) via
+className + spec. That supplies `metric` (dps/hps) for the rankings
+query. Error clearly when:
+- the fight is a trash fight (`encounterID === 0`),
+- the fight is a wipe (allow it with a warning — the comparison is still
+  useful but duration/phase differences dominate),
+- the player wasn't in the fight.
+
+### 2.2 Comparison set
+
+Reuse `fetchEncounterRankings` + `topReports` from
+`src/sync/wcl/rankings.ts`. Extend `FetchEncounterRankingsArgs` with
+optional `bracket?: number` and `partition?: number` (default: current
+partition). Each `CharacterRanking` gives `report.code`, `report.fightID`,
+and `name`; resolve the ranked player's `sourceID` by name from that
+report's `masterData.actors` (same query as 2.1).
+
+### 2.3 Per-parse data fetch
+
+One **batched GraphQL query per report** using aliases, all scoped to
+`fightIDs: [fight]` + `sourceID: <player>`:
+
+| alias       | field                                         | used for                         |
+|-------------|-----------------------------------------------|----------------------------------|
+| `damage`    | `table(dataType: DamageDone)` (or `Healing`)  | per-ability amount, % share      |
+| `casts`     | `table(dataType: Casts)`                      | per-ability cast counts, CPM     |
+| `buffs`     | `table(dataType: Buffs)`                      | buff/proc uptimes                |
+| `deaths`    | `table(dataType: Deaths)`                     | deaths + time of death           |
+| `castEvents`| `events(dataType: Casts)` (paginate `nextPageTimestamp`) | cooldown timing, downtime gaps |
+| `combatant` | `events(dataType: CombatantInfo)`             | talents, gear, ilvl, stats       |
+
+Points budget: ~11 reports × 1–3 requests ≈ 15–35 requests per run.
+Well inside 3,600 pts/hr. If CombatantInfo comes back empty (the 5c sync
+hit this for 12 specs — see `tmp/wcl-full-sync.log`), mark talents/gear
+as "unavailable" for that parse; don't fail the run.
+
+### 2.3a Local cache (all WCL reads go through it)
+
+Requested 2026-12-10: every WCL pull is cached locally with a
+configurable TTL so repeat comparisons don't hit the live API.
+
+`src/parse/cache.ts` — a thin read-through layer used by `fetch.ts`:
+
+```ts
+cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T>
+```
+
+- Storage: one JSON file per entry under `data/wcl-cache/` (gitignored),
+  `{ fetchedAt, value }`. Key → filename via a slugified key.
+- Expired entry → refetch and overwrite. If the refetch fails (429,
+  network), fall back to the stale entry with a warning rather than
+  failing the run.
+- `--refresh` skips reads (still writes).
+
+Two cache classes with separate TTLs, because they go stale at very
+different rates:
+
+| entry                     | key                                                   | default TTL | env var                        |
+|---------------------------|-------------------------------------------------------|-------------|--------------------------------|
+| per-parse data (2.3)      | `parse:<code>:<fight>:<sourceID>`                     | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
+| report metadata (2.1)     | `report:<code>`                                       | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
+| rankings list (2.2)       | `rankings:<encounter>:<diff>:<class>:<spec>:<metric>:<bracket>` | 24 hours | `WCL_CACHE_TTL_RANKINGS_HOURS` |
+
+Rationale: an uploaded fight barely changes (only while a report is
+still being live-logged), so parses can live long. Top-N rankings move
+daily during progression, so a short TTL keeps the comparison set
+current — but once a top parse is in the set, its fight data is a
+cache hit for every later comparison on that boss.
+
+Both env vars are optional, validated in `env.ts`; `0` disables caching
+for that class. The CLI prints a hit/miss/stale summary at the end so we
+can see how much API usage the cache is saving.
+
+**Fly.io (5d-4):** the container filesystem is ephemeral, so the cache
+resets on every deploy/restart. Acceptable to start; if hit rate matters
+in Discord, mount a small Fly volume at `data/wcl-cache/`.
+
+### 2.4 `ParseProfile` (pure: raw responses → profile)
+
+```ts
+interface ParseProfile {
+  player: string;
+  reportCode: string;
+  fightId: number;
+  durationMs: number;
+  amount: number;              // total dps/hps for the fight
+  activeTimePct: number;       // 1 - (sum of cast gaps > GCD threshold) / duration
+  cpm: number;
+  abilities: Array<{
+    id: number; name: string;
+    casts: number; cpm: number;
+    amount: number; sharePct: number;
+  }>;
+  cooldowns: Array<{ id: number; name: string; useTimesMs: number[] }>;
+  buffUptimes: Array<{ id: number; name: string; uptimePct: number }>;
+  deaths: Array<{ atMs: number; killingAbility?: string }>;
+  itemLevel?: number;
+  stats?: { crit: number; haste: number; mastery: number; vers: number; primary: number };
+  talents?: Array<{ id: number; name?: string; rank: number }>;
+}
+```
+
+- **Cooldown detection is data-driven**, not a hand-maintained list: an
+  ability is a cooldown if its median cast interval across the top
+  parses is ≥ 45s. Same set applied to the target.
+- **Talent names** via the existing talent index
+  (`src/sync/wcl/talent-index.ts`).
+- Everything per-minute normalized so fight length doesn't skew counts.
+
+### 2.5 `compare(target, tops) → ComparisonResult` (pure)
+
+For each numeric dimension compute top-set median, min/max, and the
+target's delta (absolute + %). Dimensions:
+
+1. **Output:** amount, fight duration, active time %.
+2. **Abilities:** per-ability CPM + damage share. Flag abilities the
+   target never cast but ≥ half the tops did, and vice versa.
+3. **Cooldowns:** uses vs. possible uses, first-use time (pre-pull/opener),
+   average drift between uses.
+4. **Buff uptimes:** per buff, flag ≥ 10pp below median.
+5. **Talents:** nodes the target differs from the top-set majority on
+   (≥ 60% of tops agree). Lists differences, doesn't judge them.
+6. **Gear/stats:** ilvl delta, secondary-stat distribution vs. median.
+7. **Deaths:** any target death; time lost from death to fight end.
+
+Estimated impact (heuristic, so Claude has something to rank by):
+- ability share × CPM delta → approximate damage lost per ability,
+- (median active time − target active time) × target amount,
+- missed cooldown uses × median per-use damage window.
+
+These are rough on purpose. The LLM gets the raw deltas too.
+
+### 2.6 LLM analysis
+
+`buildParseAnalysisPrompt(comparison, spec, boss)` — pure, tested.
+Sends the `ComparisonResult` as compact JSON/markdown tables plus
+spec/boss context. System prompt asks for:
+
+- top 3–5 causes of the gap, ranked by estimated impact, each with the
+  supporting numbers;
+- explicit "can't tell from logs" caveats (e.g. fight-mechanic
+  assignments, kill-time differences, raid buffs);
+- no generic rotation advice that isn't backed by a delta in the data.
+
+Optionally pull relevant guide chunks for the spec from the existing KB
+(`src/rag/query.ts`) as extra context — only if 5d-3 output shows the
+model lacks spec knowledge. Default off.
+
+Model: add an `ANALYSIS_MODEL` constant in `src/llm/anthropic.ts` and a
+`complete()` option for model + max_tokens (analysis needs ~4k output
+tokens, not 1024). Pick the model in 5d-3 by comparing output quality
+on a few real parses. `@anthropic-ai/sdk` is at ^0.30 — bump if the
+chosen model needs a newer SDK.
+
+## 3. Module layout
+
+```
+src/parse/
+  url.ts            parseReportUrl
+  cache.ts          read-through JSON file cache with TTL (2.3a)
+  fetch.ts          report/fight/actor lookup + batched per-parse query + cache
+  profile.ts        raw responses → ParseProfile        (pure)
+  compare.ts        ParseProfile[] → ComparisonResult   (pure)
+  render.ts         ComparisonResult → markdown tables  (pure)
+  prompt.ts         buildParseAnalysisPrompt            (pure)
+  __tests__/        url, profile, compare, render, prompt (fixtures from real cached responses)
+scripts/
+  parse.ts          CLI entrypoint (npm run parse)
+src/commands/
+  zzparse.ts        5d-4 only
+```
+
+**Env gotcha:** `src/config/env.ts` likely requires Discord vars at
+import time (via `anthropic.ts`). The CLI must not need `BOT_TOKEN`.
+Check in 5d-1; if so, split validation so scripts only require what
+they use (`WCL_CLIENT_ID`, `WCL_CLIENT_SECRET`, `ANTHROPIC_API_KEY`).
+
+## 4. Phases
+
+- **5d-1 — fetch + profile.** URL parsing, target resolution, rankings,
+  batched fetch, TTL cache (with tests for hit/expired/stale-fallback),
+  `ParseProfile`. CLI prints one profile per parse.
+  Done when: running on a real log prints sane numbers for the target
+  and 10 top parses.
+- **5d-2 — compare + render.** `compare()`, impact heuristics, markdown
+  tables. `--no-llm` works end-to-end. Done when: the tables point at
+  the real gap on 2–3 known logs (sanity-check against WCL's own
+  compare page).
+- **5d-3 — LLM analysis.** Prompt, model choice, full report file.
+  Done when: output on 2–3 real logs is specific, numbers-backed, and
+  agrees with what we'd conclude by hand.
+- **5d-4 — Discord `/zzparse`.** Command + register + deferReply +
+  file attachment + deploy. Separate PR after the CLI is tuned.
+
+## 5. Branch
+
+```
+git checkout master && git pull
+git checkout -b feat/parse-compare
+```
+
+Note: as of 2026-12-10 there's uncommitted ret-paladin talent-file
+splitting on `master`'s working tree. Commit or stash it first.
+
+## 6. Out of scope / later
+
+- M+ runs (different rankings shape, keystone level matters).
+- Phase-by-phase or per-target breakdowns (e.g. damage into adds vs boss).
+- Comparing against a specific named player instead of top-N.
+- Timeline visuals (cooldown timeline image attached to Discord reply).
