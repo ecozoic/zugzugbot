@@ -345,8 +345,13 @@ adequate: the few general-knowledge claims (consumables worth
 "several percent", Mind Blast charges) were flagged or hedged, and
 nothing was invented, so KB retrieval (`src/rag/query.ts`) stays off.
 Both models took the missing Flask of the Shattered Sun / Well Fed at
-face value, although Celna used Freightrunner's Flask 3/3. Revisit if
-more logs show the same blind spot.
+face value. Fixed after 5d-3: Celna had Flask of the Blood Knights and
+Hearty Well Fed at 100% (Freightrunner's Flask, which looked like the
+flask, is an on-use trinket: its icon matches her trinket slot).
+Consumables are now compared **by slot** (`src/parse/consumables.ts`:
+flask, food, augment rune, vantus rune, combat potion, matched by name
+pattern) in their own table, and left out of the buff, cast and
+cooldown tables, so any flask covers the flask slot.
 
 ## 3. Module layout
 

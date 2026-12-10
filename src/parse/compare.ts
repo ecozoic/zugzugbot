@@ -1,6 +1,11 @@
 import type { TalentIndex } from '../sync/wcl/talent-index.js';
 import type { IgnoredBuffReason } from './buffs.js';
 import {
+  compareConsumables,
+  consumableSlot,
+  type ConsumableRow,
+} from './consumables.js';
+import {
   distinctUses,
   median,
   type ParseProfile,
@@ -195,6 +200,8 @@ export interface ComparisonResult {
     utility: UtilityCooldownRow[];
   };
   buffs: BuffRow[];
+  /** Flask, food, rune, potion: by slot, so any flask covers the flask slot. */
+  consumables: ConsumableRow[];
   /** Buffs left out of `buffs` because others cast them on the player. */
   ignoredBuffs: IgnoredBuffRow[];
   talents: {
@@ -414,6 +421,7 @@ export function compare(input: CompareInput): ComparisonResult {
     abilities,
     cooldowns,
     buffs,
+    consumables: compareConsumables(target, tops),
     ignoredBuffs: ignoredBuffRows,
     talents,
     gear,
@@ -487,7 +495,8 @@ function compareAbilities(
 
   const rows: AbilityRow[] = [];
   for (const name of names) {
-    if (excluded.has(name)) continue;
+    // Consumables are compared by slot (compareConsumables).
+    if (excluded.has(name) || consumableSlot(name)) continue;
     const t = abilityByName(target, name);
     const perTop = tops.map((p) => abilityByName(p, name));
     const cpms = perTop.map((a) => a?.cpm ?? 0);
@@ -553,7 +562,7 @@ function compareCooldowns(
   const minutes = target.durationMs / 60_000;
 
   for (const cd of target.cooldowns) {
-    if (excluded.has(cd.name)) continue;
+    if (excluded.has(cd.name) || consumableSlot(cd.name)) continue;
     const targetUses = cd.useTimesMs;
     const topUses = tops.map((p) =>
       distinctUses(abilityByName(p, cd.name)?.castTimesMs ?? []),
@@ -668,7 +677,7 @@ function compareBuffs(
   const rows: BuffRow[] = [];
   for (const [name, n] of counts) {
     if (n < tops.length * MAJORITY || excluded.has(name)) continue;
-    if (Object.hasOwn(ignored, name)) continue;
+    if (Object.hasOwn(ignored, name) || consumableSlot(name)) continue;
     const med = medianUptime(tops, name);
     const t = target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0;
     rows.push({

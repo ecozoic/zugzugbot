@@ -1,4 +1,5 @@
 import type { ComparisonResult, Spread } from './compare.js';
+import type { ConsumableSlot } from './consumables.js';
 
 export interface RenderContext {
   className: string;
@@ -27,6 +28,7 @@ export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
     renderBuildChoice(r, ctx),
     renderExecution(r, ctx),
     renderCooldowns(r, ctx),
+    renderConsumables(r),
     renderBuffs(r),
     renderTalents(r),
     renderGear(r),
@@ -320,17 +322,54 @@ function renderCooldowns(r: ComparisonResult, ctx: RenderContext): string {
   return lines.join('\n');
 }
 
+const SLOT_NAMES: Record<ConsumableSlot, string> = {
+  flask: 'Flask',
+  food: 'Food (Well Fed)',
+  'augment-rune': 'Augment rune',
+  'vantus-rune': 'Vantus rune',
+  potion: 'Combat potion',
+};
+
+function renderConsumables(r: ComparisonResult): string {
+  const lines = ['## Consumables', ''];
+  if (r.consumables.length === 0) {
+    lines.push('No flask, food, rune or potion seen on you or the tops.');
+    return lines.join('\n');
+  }
+  const n = r.set.size;
+  lines.push(
+    'Compared by slot: any flask covers the flask slot, whichever flask it is. Uptime for flask/food/runes, uses for potions.',
+    '',
+    table(
+      ['Slot', 'You', 'You (value)', 'Set median', 'Tops with it', 'Flag'],
+      r.consumables.map((c) => {
+        const fmt = (v: number) =>
+          c.slot === 'potion' ? `${fmtNum(v)} use(s)` : `${fmt0(v)}%`;
+        return [
+          SLOT_NAMES[c.slot],
+          c.targetNames.length > 0 ? c.targetNames.join(', ') : 'none',
+          fmt(c.target),
+          fmt(c.median),
+          `${c.topsWith}/${n}`,
+          c.flagged ? (c.target === 0 ? 'missing' : 'below median') : '',
+        ];
+      }),
+    ),
+  );
+  return lines.join('\n');
+}
+
 function renderBuffs(r: ComparisonResult): string {
   const lines = ['## Buffs', ''];
-  // A buff the target never had is usually raid composition or a
-  // consumable pick, not uptime management, so it's listed apart.
+  // A buff the target never had is usually raid composition, an enchant
+  // or a talent pick, not uptime management, so it's listed apart.
   const absent = r.buffs.filter((b) => b.flagged && b.targetUptimePct === 0);
   const rows = r.buffs
     .filter((b) => b.delta < 0 && b.targetUptimePct > 0)
     .slice(0, MAX_BUFF_ROWS);
   if (absent.length > 0) {
     lines.push(
-      `Never active on you (raid buffs, consumables or talents): ${absent
+      `Never active on you (raid buffs, enchant or item procs, or talents): ${absent
         .map((b) => `${b.name} (median ${fmt0(b.medianUptimePct)}%)`)
         .join(', ')}.`,
       '',

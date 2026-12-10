@@ -67,6 +67,7 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
       'Build choice (hero tree)',
       'Execution (vs mixed set)',
       'Cooldowns',
+      'Consumables',
       'Buffs',
       'Talents (non-hero differences)',
       'Gear / stats',
@@ -98,6 +99,15 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
     const summary = section(md, 'Summary');
     expect(summary).toContain('**Kill time** (a separate factor');
     expect(summary).toMatch(/\| DPS \| 157,798 \| 307,511 \|/);
+  });
+
+  it('shows consumables by slot', () => {
+    const c = section(md, 'Consumables');
+    expect(c).toMatch(
+      /\| Flask \| Flask of the Blood Knights \| 100% \| 100% \| 1\/1 \| {2}\|/,
+    );
+    expect(c).toMatch(/\| Combat potion \| none \| 0 use\(s\) .*\| missing \|/);
+    expect(section(md, 'Buffs')).not.toContain('Flask of the Magisters');
   });
 
   it('splits offensive and utility cooldowns', () => {

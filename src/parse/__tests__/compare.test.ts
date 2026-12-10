@@ -179,17 +179,19 @@ describe('compare: Voidweaver target vs Archon tops (mixed)', () => {
     expect(result.impacts.map((i) => i.category)).not.toContain('kill-time');
   });
 
-  it('flags Potion of Recklessness as a missed offensive buff cooldown', () => {
-    const potion = result.cooldowns.offensive.find(
-      (c) => c.name === 'Potion of Recklessness',
+  it('compares consumables by slot, not as cooldowns, buffs or casts', () => {
+    const cds = [...result.cooldowns.offensive, ...result.cooldowns.utility];
+    expect(cds.map((c) => c.name)).not.toContain('Potion of Recklessness');
+    expect(result.abilities.map((a) => a.name)).not.toContain(
+      'Potion of Recklessness',
     );
-    expect(potion).toMatchObject({
-      source: 'buff',
-      targetUses: 0,
-      possibleUses: 1,
-      missedUses: 1,
-      estLoss: null,
-    });
+    expect(result.buffs.map((b) => b.name)).not.toContain(
+      'Flask of the Magisters',
+    );
+    const slots = Object.fromEntries(
+      result.consumables.map((c) => [c.slot, c.flagged]),
+    );
+    expect(slots).toMatchObject({ flask: false, food: false, potion: true });
   });
 
   it('treats Voidform as offensive and Desperate Prayer as utility', () => {
