@@ -1,6 +1,6 @@
 {
-  "synced_at": "2026-04-27T03:20:28.706Z",
-  "patch": "12.0.5",
+  "synced_at": "2026-12-10T23:03:11.089Z",
+  "patch": "12.1.7",
   "by_id": {
     "85143": {
       "name": "Spellsteal",
@@ -26,7 +26,7 @@
       "tree": "class_talent",
       "hero_tree": null,
       "node_id": 62085,
-      "spell_id": 414659
+      "spell_id": 414658
     },
     "85145": {
       "name": "Permafrost Bauble",
@@ -673,7 +673,7 @@
       "tree": "class_talent",
       "hero_tree": null,
       "node_id": 71933,
-      "spell_id": 108370
+      "spell_id": 1311653
     },
     "96446": {
       "name": "Dark Pact",
@@ -3658,17 +3658,6 @@
       "node_id": 81021,
       "spell_id": 382030
     },
-    "106923": {
-      "name": "Calm Waters",
-      "class": "shaman",
-      "specs": [
-        "restoration"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81019,
-      "spell_id": 1252841
-    },
     "106925": {
       "name": "Living Stream",
       "class": "shaman",
@@ -3911,28 +3900,6 @@
       "node_id": 101928,
       "spell_id": 378457
     },
-    "107440": {
-      "name": "Focused Enmity",
-      "class": "paladin",
-      "specs": [
-        "protection"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81472,
-      "spell_id": 378845
-    },
-    "107441": {
-      "name": "Sanctuary",
-      "class": "paladin",
-      "specs": [
-        "protection"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81473,
-      "spell_id": 379021
-    },
     "107442": {
       "name": "Tyr's Enforcer",
       "class": "paladin",
@@ -3943,17 +3910,6 @@
       "hero_tree": null,
       "node_id": 81474,
       "spell_id": 378285
-    },
-    "107443": {
-      "name": "Hand of the Protector",
-      "class": "paladin",
-      "specs": [
-        "protection"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81475,
-      "spell_id": 315924
     },
     "107444": {
       "name": "Valiant Crusade",
@@ -4021,17 +3977,6 @@
       "node_id": 81482,
       "spell_id": 378762
     },
-    "107452": {
-      "name": "Sentinel",
-      "class": "paladin",
-      "specs": [
-        "protection"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81483,
-      "spell_id": 389539
-    },
     "107453": {
       "name": "Avenging Wrath",
       "class": "paladin",
@@ -4095,7 +4040,7 @@
       ],
       "tree": "spec_talent",
       "hero_tree": null,
-      "node_id": 81488,
+      "node_id": 101927,
       "spell_id": 1277162
     },
     "107460": {
@@ -4211,7 +4156,7 @@
       "spell_id": 375576
     },
     "107471": {
-      "name": "Empyrean Authority",
+      "name": "Sentinel",
       "class": "paladin",
       "specs": [
         "protection"
@@ -4219,7 +4164,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 81497,
-      "spell_id": 1246481
+      "spell_id": 389539
     },
     "107472": {
       "name": "Seal of Charity",
@@ -4242,17 +4187,6 @@
       "hero_tree": null,
       "node_id": 81499,
       "spell_id": 209389
-    },
-    "107474": {
-      "name": "Uther's Counsel",
-      "class": "paladin",
-      "specs": [
-        "protection"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81500,
-      "spell_id": 378425
     },
     "107475": {
       "name": "Searing Sunlight",
@@ -5210,17 +5144,6 @@
       "node_id": 81628,
       "spell_id": 469309
     },
-    "107626": {
-      "name": "Seal of Reprisal",
-      "class": "paladin",
-      "specs": [
-        "protection"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 81629,
-      "spell_id": 377053
-    },
     "107627": {
       "name": "Obduracy",
       "class": "paladin",
@@ -5351,7 +5274,7 @@
       "spell_id": 382550
     },
     "108108": {
-      "name": "Nature's Splendor",
+      "name": "Overgrowth",
       "class": "druid",
       "specs": [
         "restoration"
@@ -5359,7 +5282,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82051,
-      "spell_id": 392288
+      "spell_id": 203651
     },
     "108110": {
       "name": "Intensity",
@@ -5382,17 +5305,6 @@
       "hero_tree": null,
       "node_id": 82053,
       "spell_id": 197721
-    },
-    "108112": {
-      "name": "Inner Peace",
-      "class": "druid",
-      "specs": [
-        "restoration"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 82053,
-      "spell_id": 197073
     },
     "108113": {
       "name": "Tranquility",
@@ -5417,7 +5329,7 @@
       "spell_id": 158478
     },
     "108115": {
-      "name": "Cultivation",
+      "name": "Flash of Clarity",
       "class": "druid",
       "specs": [
         "restoration"
@@ -5425,7 +5337,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82056,
-      "spell_id": 200390
+      "spell_id": 392220
     },
     "108116": {
       "name": "Efflorescence",
@@ -5450,7 +5362,7 @@
       "spell_id": 404521
     },
     "108118": {
-      "name": "Verdancy",
+      "name": "Germination",
       "class": "druid",
       "specs": [
         "restoration"
@@ -5458,7 +5370,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82059,
-      "spell_id": 392325
+      "spell_id": 155675
     },
     "108119": {
       "name": "Renewing Surge",
@@ -5582,7 +5494,7 @@
       "spell_id": 392124
     },
     "108132": {
-      "name": "Germination",
+      "name": "Verdancy",
       "class": "druid",
       "specs": [
         "restoration"
@@ -5590,7 +5502,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82071,
-      "spell_id": 155675
+      "spell_id": 392325
     },
     "108133": {
       "name": "Nature's Bounty",
@@ -5657,28 +5569,6 @@
       "hero_tree": null,
       "node_id": 82077,
       "spell_id": 392256
-    },
-    "108141": {
-      "name": "Prosperity",
-      "class": "druid",
-      "specs": [
-        "restoration"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 82079,
-      "spell_id": 200383
-    },
-    "108142": {
-      "name": "Verdant Infusion",
-      "class": "druid",
-      "specs": [
-        "restoration"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 82079,
-      "spell_id": 392410
     },
     "108143": {
       "name": "Unstoppable Growth",
@@ -5857,7 +5747,7 @@
       "spell_id": 1244632
     },
     "108164": {
-      "name": "Merciless Claws",
+      "name": "Rampant Ferocity",
       "class": "druid",
       "specs": [
         "feral"
@@ -5865,7 +5755,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82098,
-      "spell_id": 231063
+      "spell_id": 391709
     },
     "108165": {
       "name": "Savage Fury",
@@ -5912,7 +5802,7 @@
       "spell_id": 202031
     },
     "108169": {
-      "name": "Panther's Guile",
+      "name": "Merciless Claws",
       "class": "druid",
       "specs": [
         "feral"
@@ -5920,7 +5810,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82103,
-      "spell_id": 1280316
+      "spell_id": 231063
     },
     "108170": {
       "name": "Taste for Blood",
@@ -6088,7 +5978,7 @@
       "spell_id": 61336
     },
     "108186": {
-      "name": "Rampant Ferocity",
+      "name": "Panther's Guile",
       "class": "druid",
       "specs": [
         "feral"
@@ -6096,7 +5986,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82117,
-      "spell_id": 391709
+      "spell_id": 1280316
     },
     "108187": {
       "name": "Dreadful Bleeding",
@@ -7236,7 +7126,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82567,
-      "spell_id": 1252215
+      "spell_id": 1252217
     },
     "108698": {
       "name": "Blaze of Light",
@@ -7613,7 +7503,7 @@
       "spell_id": 47515
     },
     "108738": {
-      "name": "Ultimate Serenity",
+      "name": "Holy Celerity",
       "class": "priest",
       "specs": [
         "holy"
@@ -7621,7 +7511,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 103900,
-      "spell_id": 1246517
+      "spell_id": 1215275
     },
     "108739": {
       "name": "Lightweaver",
@@ -7712,7 +7602,7 @@
       "spell_id": 390967
     },
     "108750": {
-      "name": "Holy Celerity",
+      "name": "Ultimate Serenity",
       "class": "priest",
       "specs": [
         "holy"
@@ -7720,7 +7610,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82612,
-      "spell_id": 1215275
+      "spell_id": 1246517
     },
     "108752": {
       "name": "Seraphic Crescendo",
@@ -8064,7 +7954,7 @@
       "spell_id": 391151
     },
     "108790": {
-      "name": "Phantom Menace",
+      "name": "Shadeburst",
       "class": "priest",
       "specs": [
         "shadow"
@@ -8072,7 +7962,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 82646,
-      "spell_id": 1242779
+      "spell_id": 73510
     },
     "108791": {
       "name": "Mind's Eye",
@@ -8963,7 +8853,7 @@
       "spell_id": 194223
     },
     "114855": {
-      "name": "Astral Communion",
+      "name": "Sculpt the Stars",
       "class": "druid",
       "specs": [
         "balance"
@@ -8971,7 +8861,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 88216,
-      "spell_id": 450598
+      "spell_id": 1240188
     },
     "114857": {
       "name": "Sundered Firmament",
@@ -9179,7 +9069,7 @@
       ],
       "tree": "spec_talent",
       "hero_tree": null,
-      "node_id": 90062,
+      "node_id": 110862,
       "spell_id": 204018
     },
     "116892": {
@@ -10546,7 +10436,7 @@
       "spell_id": 384036
     },
     "117512": {
-      "name": "Avulsion",
+      "name": "Blindside",
       "class": "rogue",
       "specs": [
         "assassination"
@@ -10554,7 +10444,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90622,
-      "spell_id": 1250358
+      "spell_id": 328085
     },
     "117514": {
       "name": "Lethal Dose",
@@ -11454,7 +11344,7 @@
       "spell_id": 382511
     },
     "117617": {
-      "name": "Deepening Shadows",
+      "name": "Goremaw's Bite",
       "class": "rogue",
       "specs": [
         "subtlety"
@@ -11462,7 +11352,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90724,
-      "spell_id": 185314
+      "spell_id": 426591
     },
     "117619": {
       "name": "Shadow Blades",
@@ -11564,7 +11454,7 @@
       "spell_id": 108209
     },
     "117630": {
-      "name": "The First Dance",
+      "name": "Deepening Shadows",
       "class": "rogue",
       "specs": [
         "subtlety"
@@ -11572,7 +11462,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90735,
-      "spell_id": 382505
+      "spell_id": 185314
     },
     "117632": {
       "name": "Weaponmaster",
@@ -11982,7 +11872,7 @@
       "spell_id": 385627
     },
     "117669": {
-      "name": "Systemic Failure",
+      "name": "Amplifying Poison",
       "class": "rogue",
       "specs": [
         "assassination"
@@ -11990,7 +11880,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90771,
-      "spell_id": 381652
+      "spell_id": 381664
     },
     "117670": {
       "name": "Fatal Concoction",
@@ -12004,7 +11894,7 @@
       "spell_id": 392384
     },
     "117672": {
-      "name": "Deadly Momentum",
+      "name": "Avulsion",
       "class": "rogue",
       "specs": [
         "assassination"
@@ -12012,7 +11902,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90774,
-      "spell_id": 1250271
+      "spell_id": 1250358
     },
     "117673": {
       "name": "Scent of Blood",
@@ -12037,7 +11927,7 @@
       "spell_id": 385478
     },
     "117675": {
-      "name": "Amplifying Poison",
+      "name": "Systemic Failure",
       "class": "rogue",
       "specs": [
         "assassination"
@@ -12045,7 +11935,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90777,
-      "spell_id": 381664
+      "spell_id": 381652
     },
     "117677": {
       "name": "Caustic Spatter",
@@ -12081,7 +11971,7 @@
       "spell_id": 2823
     },
     "117682": {
-      "name": "Dashing Scoundrel",
+      "name": "Unstable Toxin",
       "class": "rogue",
       "specs": [
         "assassination"
@@ -12089,7 +11979,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90784,
-      "spell_id": 381797
+      "spell_id": 1298812
     },
     "117683": {
       "name": "Zoldyck Recipe",
@@ -12103,7 +11993,7 @@
       "spell_id": 381798
     },
     "117684": {
-      "name": "Blindside",
+      "name": "Dashing Scoundrel",
       "class": "rogue",
       "specs": [
         "assassination"
@@ -12111,7 +12001,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90786,
-      "spell_id": 328085
+      "spell_id": 381797
     },
     "117828": {
       "name": "Scars of Suffering",
@@ -12530,7 +12420,7 @@
       "spell_id": 389724
     },
     "117872": {
-      "name": "Sigil of Chains",
+      "name": "Roaring Fire",
       "class": "demon hunter",
       "specs": [
         "vengeance"
@@ -12538,7 +12428,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90954,
-      "spell_id": 202138
+      "spell_id": 391178
     },
     "117873": {
       "name": "Fel Flame Fortification",
@@ -12673,7 +12563,7 @@
       "spell_id": 326853
     },
     "117886": {
-      "name": "Feed the Demon",
+      "name": "Sigil of Silence",
       "class": "demon hunter",
       "specs": [
         "vengeance"
@@ -12681,7 +12571,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90966,
-      "spell_id": 218612
+      "spell_id": 202137
     },
     "117887": {
       "name": "Calcified Spikes",
@@ -12914,19 +12804,8 @@
       "node_id": 90987,
       "spell_id": 390213
     },
-    "117909": {
-      "name": "Sigil of Silence",
-      "class": "demon hunter",
-      "specs": [
-        "vengeance"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 90988,
-      "spell_id": 202137
-    },
     "117910": {
-      "name": "Roaring Fire",
+      "name": "Feed the Demon",
       "class": "demon hunter",
       "specs": [
         "vengeance"
@@ -12934,7 +12813,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 90988,
-      "spell_id": 391178
+      "spell_id": 218612
     },
     "117911": {
       "name": "Quickened Sigils",
@@ -13245,7 +13124,7 @@
       "spell_id": 389688
     },
     "117952": {
-      "name": "Inner Demon",
+      "name": "Chaotic Transformation",
       "class": "demon hunter",
       "specs": [
         "havoc"
@@ -13253,7 +13132,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 91024,
-      "spell_id": 389693
+      "spell_id": 388112
     },
     "117953": {
       "name": "Furious Gaze",
@@ -13462,17 +13341,6 @@
       "node_id": 82695,
       "spell_id": 55676
     },
-    "119647": {
-      "name": "Improved Sweeping Strikes",
-      "class": "warrior",
-      "specs": [
-        "arms"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 92536,
-      "spell_id": 383155
-    },
     "119649": {
       "name": "Defensive Stance",
       "class": "warrior",
@@ -13588,7 +13456,7 @@
       "spell_id": 1261050
     },
     "119747": {
-      "name": "Battlelord",
+      "name": "Master Tactician",
       "class": "warrior",
       "specs": [
         "arms"
@@ -13596,7 +13464,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 92615,
-      "spell_id": 386630
+      "spell_id": 1261057
     },
     "119778": {
       "name": "Sudden Ambush",
@@ -13810,7 +13678,7 @@
       "spell_id": 393029
     },
     "120257": {
-      "name": "Dash of Chaos",
+      "name": "Never Say Die",
       "class": "demon hunter",
       "specs": [
         "havoc"
@@ -16280,7 +16148,7 @@
       "spell_id": 414073
     },
     "122112": {
-      "name": "Sculpt the Stars",
+      "name": "Astral Communion",
       "class": "druid",
       "specs": [
         "balance"
@@ -16288,7 +16156,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 88220,
-      "spell_id": 1240188
+      "spell_id": 450598
     },
     "122116": {
       "name": "Grove Guardians",
@@ -16501,7 +16369,7 @@
       "spell_id": 426594
     },
     "122181": {
-      "name": "Goremaw's Bite",
+      "name": "The First Dance",
       "class": "rogue",
       "specs": [
         "subtlety"
@@ -16509,7 +16377,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 94581,
-      "spell_id": 426591
+      "spell_id": 382505
     },
     "122182": {
       "name": "Silent Storm",
@@ -16542,8 +16410,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94585,
       "spell_id": 428655
     },
@@ -16556,8 +16424,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94586,
       "spell_id": 429539
     },
@@ -16570,8 +16438,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94586,
       "spell_id": 429540
     },
@@ -16584,8 +16452,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94587,
       "spell_id": 424113
     },
@@ -16598,8 +16466,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94588,
       "spell_id": 429530
     },
@@ -16612,8 +16480,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94590,
       "spell_id": 429523
     },
@@ -16626,8 +16494,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94591,
       "spell_id": 429215
     },
@@ -16640,8 +16508,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94592,
       "spell_id": 434220
     },
@@ -16654,8 +16522,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94593,
       "spell_id": 433748
     },
@@ -16668,8 +16536,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94595,
       "spell_id": 429420
     },
@@ -16682,8 +16550,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94595,
       "spell_id": 429402
     },
@@ -16696,8 +16564,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94596,
       "spell_id": 429668
     },
@@ -16710,8 +16578,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94597,
       "spell_id": 429538
     },
@@ -16724,8 +16592,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94598,
       "spell_id": 429520
     },
@@ -16738,8 +16606,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94599,
       "spell_id": 428544
     },
@@ -16752,8 +16620,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94600,
       "spell_id": 433831
     },
@@ -16766,8 +16634,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94601,
       "spell_id": 429433
     },
@@ -16780,8 +16648,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94602,
       "spell_id": 429399
     },
@@ -16794,8 +16662,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94604,
       "spell_id": 455797
     },
@@ -16808,8 +16676,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94605,
       "spell_id": 429227
     },
@@ -16822,8 +16690,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94605,
       "spell_id": 428859
     },
@@ -16836,8 +16704,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94606,
       "spell_id": 428731
     },
@@ -16850,8 +16718,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94607,
       "spell_id": 429532
     },
@@ -16864,8 +16732,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94608,
       "spell_id": 424058
     },
@@ -17384,8 +17252,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94643,
       "spell_id": 1260272
     },
@@ -17397,8 +17265,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94644,
       "spell_id": 451035
     },
@@ -17410,8 +17278,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94645,
       "spell_id": 449382
     },
@@ -17423,8 +17291,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94646,
       "spell_id": 449619
     },
@@ -17436,8 +17304,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94647,
       "spell_id": 448601
     },
@@ -17449,8 +17317,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94648,
       "spell_id": 449596
     },
@@ -17462,8 +17330,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94649,
       "spell_id": 449330
     },
@@ -17475,8 +17343,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94650,
       "spell_id": 449412
     },
@@ -17488,8 +17356,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94651,
       "spell_id": 449627
     },
@@ -17501,8 +17369,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94652,
       "spell_id": 448658
     },
@@ -17514,8 +17382,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94653,
       "spell_id": 449293
     },
@@ -17527,8 +17395,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94654,
       "spell_id": 443783
     },
@@ -17540,8 +17408,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94655,
       "spell_id": 444986
     },
@@ -17553,8 +17421,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94656,
       "spell_id": 444483
     },
@@ -17566,8 +17434,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94658,
       "spell_id": 444968
     },
@@ -17579,8 +17447,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94659,
       "spell_id": 444752
     },
@@ -17592,8 +17460,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94660,
       "spell_id": 444827
     },
@@ -17605,8 +17473,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94661,
       "spell_id": 444256
     },
@@ -17618,8 +17486,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94662,
       "spell_id": 1280165
     },
@@ -17631,8 +17499,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94663,
       "spell_id": 444719
     },
@@ -17644,8 +17512,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94664,
       "spell_id": 443739
     },
@@ -17657,8 +17525,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94668,
       "spell_id": 451840
     },
@@ -17670,8 +17538,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94669,
       "spell_id": 450612
     },
@@ -17683,8 +17551,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94670,
       "spell_id": 448278
     },
@@ -17696,8 +17564,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94673,
       "spell_id": 1246799
     },
@@ -17709,8 +17577,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94674,
       "spell_id": 440671
     },
@@ -17722,8 +17590,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94675,
       "spell_id": 440670
     },
@@ -17774,8 +17642,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94679,
       "spell_id": 440681
     },
@@ -17813,8 +17681,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94683,
       "spell_id": 1248423
     },
@@ -17865,8 +17733,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94687,
       "spell_id": 440742
     },
@@ -17891,8 +17759,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94689,
       "spell_id": 440738
     },
@@ -17904,8 +17772,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94690,
       "spell_id": 433905
     },
@@ -17917,8 +17785,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94691,
       "spell_id": 440766
     },
@@ -17930,8 +17798,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94692,
       "spell_id": 1266845
     },
@@ -17943,8 +17811,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94693,
       "spell_id": 451204
     },
@@ -17956,8 +17824,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94694,
       "spell_id": 448403
     },
@@ -17969,8 +17837,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94696,
       "spell_id": 451311
     },
@@ -17995,8 +17863,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94698,
       "spell_id": 440662
     },
@@ -18021,8 +17889,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94700,
       "spell_id": 1246802
     },
@@ -18047,8 +17915,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94703,
       "spell_id": 450405
     },
@@ -18060,8 +17928,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94784,
       "spell_id": 444771
     },
@@ -18086,8 +17954,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94786,
       "spell_id": 444778
     },
@@ -18099,8 +17967,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94787,
       "spell_id": 444773
     },
@@ -18112,8 +17980,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94788,
       "spell_id": 444769
     },
@@ -18125,8 +17993,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94789,
       "spell_id": 429639
     },
@@ -18151,8 +18019,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94793,
       "spell_id": 429636
     },
@@ -18164,8 +18032,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94794,
       "spell_id": 431548
     },
@@ -18177,8 +18045,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94795,
       "spell_id": 444776
     },
@@ -18190,8 +18058,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94796,
       "spell_id": 429647
     },
@@ -18229,8 +18097,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94799,
       "spell_id": 429637
     },
@@ -18255,8 +18123,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94801,
       "spell_id": 444779
     },
@@ -18294,8 +18162,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94806,
       "spell_id": 429642
     },
@@ -18333,8 +18201,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94809,
       "spell_id": 444775
     },
@@ -18346,8 +18214,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94810,
       "spell_id": 444772
     },
@@ -18359,8 +18227,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94811,
       "spell_id": 429641
     },
@@ -18372,8 +18240,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94812,
       "spell_id": 429638
     },
@@ -18385,8 +18253,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94813,
       "spell_id": 444770
     },
@@ -18398,8 +18266,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94814,
       "spell_id": 444767
     },
@@ -18411,8 +18279,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94815,
       "spell_id": 429644
     },
@@ -18450,8 +18318,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94818,
       "spell_id": 436358
     },
@@ -18463,8 +18331,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94819,
       "spell_id": 429634
     },
@@ -18476,8 +18344,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94820,
       "spell_id": 444780
     },
@@ -18489,8 +18357,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94821,
       "spell_id": 449631
     },
@@ -18502,8 +18370,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94822,
       "spell_id": 440057
     },
@@ -18515,8 +18383,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94823,
       "spell_id": 449704
     },
@@ -18528,8 +18396,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94824,
       "spell_id": 449707
     },
@@ -18541,8 +18409,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94825,
       "spell_id": 449620
     },
@@ -18567,8 +18435,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94829,
       "spell_id": 440055
     },
@@ -18606,8 +18474,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94832,
       "spell_id": 449629
     },
@@ -18632,8 +18500,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94834,
       "spell_id": 440046
     },
@@ -18645,8 +18513,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94835,
       "spell_id": 440065
     },
@@ -18671,8 +18539,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94837,
       "spell_id": 440043
     },
@@ -18684,8 +18552,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94838,
       "spell_id": 449637
     },
@@ -18697,8 +18565,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94840,
       "spell_id": 445468
     },
@@ -18710,8 +18578,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94842,
       "spell_id": 442726
     },
@@ -18736,8 +18604,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94844,
       "spell_id": 440045
     },
@@ -18749,8 +18617,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94845,
       "spell_id": 440040
     },
@@ -18762,8 +18630,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94846,
       "spell_id": 449634
     },
@@ -18775,8 +18643,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94847,
       "spell_id": 449624
     },
@@ -18814,8 +18682,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94850,
       "spell_id": 449701
     },
@@ -18827,8 +18695,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94851,
       "spell_id": 449614
     },
@@ -18853,8 +18721,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94853,
       "spell_id": 440044
     },
@@ -18866,8 +18734,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94854,
       "spell_id": 440048
     },
@@ -18905,8 +18773,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94857,
       "spell_id": 449638
     },
@@ -18918,8 +18786,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94858,
       "spell_id": 443442
     },
@@ -18944,8 +18812,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94860,
       "spell_id": 443448
     },
@@ -18957,8 +18825,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94861,
       "spell_id": 443425
     },
@@ -18970,8 +18838,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94862,
       "spell_id": 443449
     },
@@ -18983,8 +18851,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94863,
       "spell_id": 467778
     },
@@ -19009,8 +18877,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94867,
       "spell_id": 455129
     },
@@ -19022,8 +18890,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94868,
       "spell_id": 455123
     },
@@ -19035,8 +18903,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94869,
       "spell_id": 443418
     },
@@ -19048,8 +18916,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94870,
       "spell_id": 454919
     },
@@ -19087,8 +18955,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94873,
       "spell_id": 455088
     },
@@ -19113,8 +18981,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94875,
       "spell_id": 443446
     },
@@ -19152,8 +19020,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94880,
       "spell_id": 454027
     },
@@ -19191,8 +19059,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94883,
       "spell_id": 443447
     },
@@ -19204,8 +19072,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94884,
       "spell_id": 443444
     },
@@ -19217,8 +19085,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94885,
       "spell_id": 455096
     },
@@ -19230,8 +19098,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94886,
       "spell_id": 454391
     },
@@ -19243,8 +19111,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94887,
       "spell_id": 443451
     },
@@ -19256,8 +19124,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94888,
       "spell_id": 443450
     },
@@ -19269,8 +19137,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94889,
       "spell_id": 454026
     },
@@ -19308,8 +19176,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94892,
       "spell_id": 454009
     },
@@ -19321,8 +19189,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94893,
       "spell_id": 454021
     },
@@ -19334,8 +19202,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94894,
       "spell_id": 443454
     },
@@ -19347,8 +19215,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94895,
       "spell_id": 442492
     },
@@ -19360,8 +19228,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94896,
       "spell_id": 442714
     },
@@ -19373,8 +19241,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94897,
       "spell_id": 442806
     },
@@ -19386,8 +19254,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94910,
       "spell_id": 442497
     },
@@ -19399,8 +19267,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94899,
       "spell_id": 452406
     },
@@ -19412,8 +19280,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94901,
       "spell_id": 452415
     },
@@ -19425,8 +19293,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94902,
       "spell_id": 452412
     },
@@ -19438,8 +19306,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94903,
       "spell_id": 442679
     },
@@ -19451,8 +19319,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94904,
       "spell_id": 452411
     },
@@ -19464,8 +19332,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94905,
       "spell_id": 452408
     },
@@ -19477,8 +19345,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94906,
       "spell_id": 1272153
     },
@@ -19490,8 +19358,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94909,
       "spell_id": 452414
     },
@@ -19503,8 +19371,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94898,
       "spell_id": 442718
     },
@@ -19516,8 +19384,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94911,
       "spell_id": 444926
     },
@@ -19529,8 +19397,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94912,
       "spell_id": 452409
     },
@@ -19542,8 +19410,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94913,
       "spell_id": 452403
     },
@@ -19555,8 +19423,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94914,
       "spell_id": 442683
     },
@@ -19568,8 +19436,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94915,
       "spell_id": 442290
     },
@@ -19581,8 +19449,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94916,
       "spell_id": 452410
     },
@@ -19594,8 +19462,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94917,
       "spell_id": 452402
     },
@@ -19607,8 +19475,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94918,
       "spell_id": 452405
     },
@@ -19620,8 +19488,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94919,
       "spell_id": 442686
     },
@@ -19633,8 +19501,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94920,
       "spell_id": 445625
     },
@@ -19646,8 +19514,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94921,
       "spell_id": 441176
     },
@@ -19659,8 +19527,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94922,
       "spell_id": 444088
     },
@@ -19672,8 +19540,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94923,
       "spell_id": 1218447
     },
@@ -19698,8 +19566,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94928,
       "spell_id": 441212
     },
@@ -19724,8 +19592,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94931,
       "spell_id": 444322
     },
@@ -19750,8 +19618,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94933,
       "spell_id": 441180
     },
@@ -19763,8 +19631,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94934,
       "spell_id": 441246
     },
@@ -19789,8 +19657,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94936,
       "spell_id": 434300
     },
@@ -19802,8 +19670,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94937,
       "spell_id": 444849
     },
@@ -19815,8 +19683,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "class_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94939,
       "spell_id": 436335
     },
@@ -19828,8 +19696,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94941,
       "spell_id": 433871
     },
@@ -19854,8 +19722,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94943,
       "spell_id": 441253
     },
@@ -19867,8 +19735,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94944,
       "spell_id": 441245
     },
@@ -19880,8 +19748,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94945,
       "spell_id": 1264321
     },
@@ -19893,8 +19761,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94946,
       "spell_id": 444020
     },
@@ -19932,8 +19800,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94949,
       "spell_id": 444843
     },
@@ -19945,8 +19813,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94950,
       "spell_id": 1264269
     },
@@ -19971,8 +19839,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94952,
       "spell_id": 441705
     },
@@ -19984,8 +19852,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94953,
       "spell_id": 441206
     },
@@ -20023,8 +19891,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94956,
       "spell_id": 444016
     },
@@ -20036,8 +19904,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94957,
       "spell_id": 467902
     },
@@ -20062,8 +19930,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94960,
       "spell_id": 430712
     },
@@ -20075,8 +19943,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94961,
       "spell_id": 467749
     },
@@ -20088,8 +19956,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94962,
       "spell_id": 472357
     },
@@ -20114,8 +19982,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94966,
       "spell_id": 472741
     },
@@ -20127,8 +19995,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94967,
       "spell_id": 472707
     },
@@ -20140,8 +20008,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94968,
       "spell_id": 469638
     },
@@ -20153,8 +20021,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94969,
       "spell_id": 472660
     },
@@ -20192,8 +20060,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94972,
       "spell_id": 472476
     },
@@ -20218,8 +20086,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94974,
       "spell_id": 467911
     },
@@ -20257,8 +20125,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94979,
       "spell_id": 472719
     },
@@ -20296,8 +20164,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94984,
       "spell_id": 472550
     },
@@ -20309,8 +20177,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94985,
       "spell_id": 472358
     },
@@ -20322,8 +20190,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94986,
       "spell_id": 467897
     },
@@ -20348,8 +20216,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94988,
       "spell_id": 472639
     },
@@ -20387,8 +20255,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94991,
       "spell_id": 471876
     },
@@ -20400,8 +20268,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94992,
       "spell_id": 472352
     },
@@ -20413,8 +20281,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94993,
       "spell_id": 466990
     },
@@ -20426,8 +20294,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95032,
       "spell_id": 443560
     },
@@ -20439,8 +20307,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95033,
       "spell_id": 434143
     },
@@ -20452,8 +20320,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95034,
       "spell_id": 434905
     },
@@ -20465,8 +20333,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95035,
       "spell_id": 440476
     },
@@ -20478,8 +20346,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95036,
       "spell_id": 439851
     },
@@ -20504,8 +20372,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95040,
       "spell_id": 434151
     },
@@ -20543,8 +20411,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95043,
       "spell_id": 440031
     },
@@ -20569,8 +20437,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95045,
       "spell_id": 1280658
     },
@@ -20582,8 +20450,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95046,
       "spell_id": 434260
     },
@@ -20608,8 +20476,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95048,
       "spell_id": 434033
     },
@@ -20621,8 +20489,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95049,
       "spell_id": 437122
     },
@@ -20634,8 +20502,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95051,
       "spell_id": 433901
     },
@@ -20647,8 +20515,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95053,
       "spell_id": 434152
     },
@@ -20673,8 +20541,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95055,
       "spell_id": 434261
     },
@@ -20686,8 +20554,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95056,
       "spell_id": 434100
     },
@@ -20699,8 +20567,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95057,
       "spell_id": 436687
     },
@@ -20712,8 +20580,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95058,
       "spell_id": 441894
     },
@@ -20751,8 +20619,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95061,
       "spell_id": 437161
     },
@@ -20764,8 +20632,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95062,
       "spell_id": 439843
     },
@@ -20790,8 +20658,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95064,
       "spell_id": 433934
     },
@@ -20803,8 +20671,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95065,
       "spell_id": 434075
     },
@@ -20842,8 +20710,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95068,
       "spell_id": 441378
     },
@@ -20855,8 +20723,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95069,
       "spell_id": 439760
     },
@@ -20868,8 +20736,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95071,
       "spell_id": 445200
     },
@@ -20881,8 +20749,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95072,
       "spell_id": 431413
     },
@@ -20894,8 +20762,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95073,
       "spell_id": 431482
     },
@@ -20907,8 +20775,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95080,
       "spell_id": 431402
     },
@@ -20920,8 +20788,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95086,
       "spell_id": 431474
     },
@@ -20933,8 +20801,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95094,
       "spell_id": 1263782
     },
@@ -20946,8 +20814,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95095,
       "spell_id": 156322
     },
@@ -20959,8 +20827,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95098,
       "spell_id": 431423
     },
@@ -20972,8 +20840,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95099,
       "spell_id": 431377
     },
@@ -20985,8 +20853,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95105,
       "spell_id": 431425
     },
@@ -20998,8 +20866,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95106,
       "spell_id": 457022
     },
@@ -21011,8 +20879,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95107,
       "spell_id": 454419
     },
@@ -21024,8 +20892,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95108,
       "spell_id": 1248785
     },
@@ -21037,8 +20905,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95109,
       "spell_id": 457056
     },
@@ -21050,8 +20918,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95110,
       "spell_id": 1248793
     },
@@ -21076,8 +20944,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95114,
       "spell_id": 1249190
     },
@@ -21115,8 +20983,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95117,
       "spell_id": 457055
     },
@@ -21141,8 +21009,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95119,
       "spell_id": 1249194
     },
@@ -21154,8 +21022,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95120,
       "spell_id": 453457
     },
@@ -21180,8 +21048,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95122,
       "spell_id": 453428
     },
@@ -21193,8 +21061,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95123,
       "spell_id": 457057
     },
@@ -21206,8 +21074,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95125,
       "spell_id": 452536
     },
@@ -21219,8 +21087,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95127,
       "spell_id": 1248970
     },
@@ -21245,8 +21113,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95129,
       "spell_id": 1249204
     },
@@ -21258,8 +21126,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95130,
       "spell_id": 454432
     },
@@ -21271,8 +21139,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95131,
       "spell_id": 457067
     },
@@ -21284,8 +21152,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95132,
       "spell_id": 457054
     },
@@ -21323,8 +21191,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95135,
       "spell_id": 1248774
     },
@@ -21336,8 +21204,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95136,
       "spell_id": 457052
     },
@@ -21362,8 +21230,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95138,
       "spell_id": 1249201
     },
@@ -21375,8 +21243,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95139,
       "spell_id": 1249215
     },
@@ -21414,8 +21282,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95142,
       "spell_id": 457058
     },
@@ -21552,17 +21420,6 @@
       "node_id": 91012,
       "spell_id": 388106
     },
-    "122777": {
-      "name": "Chaotic Transformation",
-      "class": "demon hunter",
-      "specs": [
-        "havoc"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 91024,
-      "spell_id": 388112
-    },
     "122779": {
       "name": "Focused Ire",
       "class": "demon hunter",
@@ -21598,8 +21455,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94594,
       "spell_id": 429533
     },
@@ -21612,8 +21469,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94585,
       "spell_id": 429536
     },
@@ -21651,8 +21508,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95098,
       "spell_id": 431406
     },
@@ -21664,8 +21521,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95073,
       "spell_id": 431480
     },
@@ -21677,8 +21534,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 95071,
       "spell_id": 431407
     },
@@ -21885,8 +21742,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95228,
       "spell_id": 432802
     },
@@ -21898,8 +21755,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95229,
       "spell_id": 432919
     },
@@ -21911,8 +21768,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95230,
       "spell_id": 433011
     },
@@ -21924,8 +21781,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95231,
       "spell_id": 432804
     },
@@ -21937,8 +21794,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95231,
       "spell_id": 432964
     },
@@ -21950,8 +21807,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95232,
       "spell_id": 469701
     },
@@ -21963,8 +21820,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95232,
       "spell_id": 469886
     },
@@ -21976,8 +21833,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95233,
       "spell_id": 433583
     },
@@ -21989,8 +21846,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95233,
       "spell_id": 433568
     },
@@ -22015,8 +21872,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95235,
       "spell_id": 433015
     },
@@ -22028,8 +21885,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95235,
       "spell_id": 433106
     },
@@ -22041,8 +21898,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95236,
       "spell_id": 432866
     },
@@ -22054,8 +21911,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95237,
       "spell_id": 432821
     },
@@ -22067,8 +21924,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 95238,
       "spell_id": 1271466
     },
@@ -22080,8 +21937,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95056,
       "spell_id": 434136
     },
@@ -22093,8 +21950,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95064,
       "spell_id": 434028
     },
@@ -22106,8 +21963,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95055,
       "spell_id": 434263
     },
@@ -22120,8 +21977,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94592,
       "spell_id": 434249
     },
@@ -22134,8 +21991,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 94591,
       "spell_id": 428937
     },
@@ -22286,8 +22143,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94675,
       "spell_id": 440669
     },
@@ -22327,8 +22184,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94799,
       "spell_id": 440995
     },
@@ -22340,8 +22197,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94815,
       "spell_id": 440993
     },
@@ -22353,8 +22210,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 94789,
       "spell_id": 440992
     },
@@ -22366,8 +22223,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94943,
       "spell_id": 441257
     },
@@ -22379,8 +22236,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94928,
       "spell_id": 441219
     },
@@ -22392,8 +22249,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 94933,
       "spell_id": 441181
     },
@@ -22470,8 +22327,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94910,
       "spell_id": 444997
     },
@@ -22483,8 +22340,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94896,
       "spell_id": 442736
     },
@@ -22496,8 +22353,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 94911,
       "spell_id": 444931
     },
@@ -22532,8 +22389,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 94597,
       "spell_id": 443046
     },
@@ -22545,8 +22402,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94835,
       "spell_id": 440070
     },
@@ -22558,8 +22415,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94822,
       "spell_id": 440059
     },
@@ -22571,8 +22428,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 94854,
       "spell_id": 440051
     },
@@ -22584,8 +22441,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94937,
       "spell_id": 445074
     },
@@ -22597,8 +22454,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94931,
       "spell_id": 445958
     },
@@ -22610,8 +22467,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94795,
       "spell_id": 444777
     },
@@ -22623,8 +22480,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94786,
       "spell_id": 446085
     },
@@ -22675,8 +22532,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 99857,
       "spell_id": 1264365
     },
@@ -22688,8 +22545,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94660,
       "spell_id": 444784
     },
@@ -22701,8 +22558,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94659,
       "spell_id": 444756
     },
@@ -22714,8 +22571,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95035,
       "spell_id": 440282
     },
@@ -22727,8 +22584,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94884,
       "spell_id": 443445
     },
@@ -22740,8 +22597,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94858,
       "spell_id": 443441
     },
@@ -22753,8 +22610,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 94862,
       "spell_id": 443423
     },
@@ -22766,8 +22623,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 94787,
       "spell_id": 444774
     },
@@ -22779,8 +22636,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94959,
       "spell_id": 430709
     },
@@ -22792,8 +22649,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94979,
       "spell_id": 1268705
     },
@@ -22875,8 +22732,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94824,
       "spell_id": 389623
     },
@@ -22888,8 +22745,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94823,
       "spell_id": 449706
     },
@@ -22901,8 +22758,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 94850,
       "spell_id": 449703
     },
@@ -22914,8 +22771,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 100212,
       "spell_id": 451234
     },
@@ -22927,8 +22784,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94695,
       "spell_id": 450138
     },
@@ -22940,8 +22797,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94696,
       "spell_id": 451569
     },
@@ -22953,8 +22810,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94693,
       "spell_id": 451018
     },
@@ -22966,8 +22823,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94650,
       "spell_id": 449349
     },
@@ -23006,8 +22863,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94902,
       "spell_id": 452413
     },
@@ -23019,8 +22876,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94899,
       "spell_id": 452407
     },
@@ -23032,8 +22889,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 94913,
       "spell_id": 452404
     },
@@ -25555,8 +25412,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101220,
       "spell_id": 451024
     },
@@ -25568,8 +25425,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101221,
       "spell_id": 451043
     },
@@ -25581,8 +25438,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101221,
       "spell_id": 451041
     },
@@ -25594,8 +25451,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101222,
       "spell_id": 450875
     },
@@ -25607,8 +25464,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101223,
       "spell_id": 450508
     },
@@ -25620,8 +25477,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101224,
       "spell_id": 450870
     },
@@ -25633,8 +25490,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101224,
       "spell_id": 450867
     },
@@ -25646,8 +25503,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101225,
       "spell_id": 450892
     },
@@ -25659,8 +25516,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101226,
       "spell_id": 450965
     },
@@ -25672,8 +25529,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101226,
       "spell_id": 450912
     },
@@ -25685,8 +25542,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101227,
       "spell_id": 450529
     },
@@ -25698,8 +25555,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101228,
       "spell_id": 451017
     },
@@ -25711,8 +25568,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101229,
       "spell_id": 451029
     },
@@ -25724,8 +25581,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101229,
       "spell_id": 451036
     },
@@ -25737,8 +25594,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 101230,
       "spell_id": 450889
     },
@@ -25919,8 +25776,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101244,
       "spell_id": 450993
     },
@@ -25932,8 +25789,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101245,
       "spell_id": 450992
     },
@@ -25945,8 +25802,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101245,
       "spell_id": 450991
     },
@@ -25958,8 +25815,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101246,
       "spell_id": 450990
     },
@@ -25971,8 +25828,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101247,
       "spell_id": 450982
     },
@@ -25984,8 +25841,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101247,
       "spell_id": 450979
     },
@@ -25997,8 +25854,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101248,
       "spell_id": 450615
     },
@@ -26010,8 +25867,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101249,
       "spell_id": 450987
     },
@@ -26023,8 +25880,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101250,
       "spell_id": 450988
     },
@@ -26036,8 +25893,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101251,
       "spell_id": 450989
     },
@@ -26049,8 +25906,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101252,
       "spell_id": 1272821
     },
@@ -26062,8 +25919,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101253,
       "spell_id": 450986
     },
@@ -26075,8 +25932,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101254,
       "spell_id": 1272849
     },
@@ -26088,8 +25945,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 101254,
       "spell_id": 1272844
     },
@@ -26127,8 +25984,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95138,
       "spell_id": 454286
     },
@@ -26140,8 +25997,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95114,
       "spell_id": 454435
     },
@@ -26153,8 +26010,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 95130,
       "spell_id": 454433
     },
@@ -26229,8 +26086,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94880,
       "spell_id": 454372
     },
@@ -26628,8 +26485,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 94695,
       "spell_id": 449912
     },
@@ -26722,8 +26579,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95123,
       "spell_id": 457063
     },
@@ -26735,8 +26592,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95131,
       "spell_id": 457068
     },
@@ -26748,8 +26605,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95106,
       "spell_id": 457034
     },
@@ -26761,8 +26618,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 95109,
       "spell_id": 457062
     },
@@ -26798,8 +26655,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 94690,
       "spell_id": 458718
     },
@@ -26905,7 +26762,7 @@
       "spell_id": 431484
     },
     "131137": {
-      "name": "Flamefang Pitch",
+      "name": "Bombardier",
       "class": "hunter",
       "specs": [
         "survival"
@@ -26913,7 +26770,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 102252,
-      "spell_id": 1251592
+      "spell_id": 1311963
     },
     "131140": {
       "name": "Kill Command",
@@ -27110,19 +26967,8 @@
       ],
       "tree": "spec_talent",
       "hero_tree": null,
-      "node_id": 102339,
+      "node_id": 110692,
       "spell_id": 407412
-    },
-    "131227": {
-      "name": "Wild Instincts",
-      "class": "hunter",
-      "specs": [
-        "beast mastery"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 102339,
-      "spell_id": 378442
     },
     "131228": {
       "name": "Bestial Wrath",
@@ -27312,7 +27158,7 @@
       "spell_id": 424558
     },
     "131248": {
-      "name": "Heart of the Pack",
+      "name": "Razor Sharp",
       "class": "hunter",
       "specs": [
         "beast mastery"
@@ -28138,17 +27984,6 @@
       "hero_tree": null,
       "node_id": 102472,
       "spell_id": 461248
-    },
-    "131369": {
-      "name": "Amplification",
-      "class": "mage",
-      "specs": [
-        "arcane"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 102473,
-      "spell_id": 236628
     },
     "131370": {
       "name": "Orb Barrage",
@@ -29077,8 +28912,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94960,
       "spell_id": 467741
     },
@@ -29123,8 +28958,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94873,
       "spell_id": 455110
     },
@@ -29136,8 +28971,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 94863,
       "spell_id": 454022
     },
@@ -29182,8 +29017,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95049,
       "spell_id": 439948
     },
@@ -29206,8 +29041,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94983,
       "spell_id": 1264291
     },
@@ -29544,8 +29379,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 95057,
       "spell_id": 469870
     },
@@ -29557,8 +29392,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 94657,
       "spell_id": 470021
     },
@@ -29596,7 +29431,7 @@
       "spell_id": 207383
     },
     "133085": {
-      "name": "Sanctified Wrath",
+      "name": "Empyrean Authority",
       "class": "paladin",
       "specs": [
         "protection"
@@ -29604,7 +29439,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 103877,
-      "spell_id": 53376
+      "spell_id": 1246481
     },
     "133116": {
       "name": "Selfless Healer",
@@ -29693,8 +29528,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 94972,
       "spell_id": 472524
     },
@@ -29851,28 +29686,6 @@
       "hero_tree": null,
       "node_id": 103966,
       "spell_id": 471366
-    },
-    "133200": {
-      "name": "Headshot",
-      "class": "hunter",
-      "specs": [
-        "marksmanship"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 103972,
-      "spell_id": 471363
-    },
-    "133201": {
-      "name": "Eagle's Accuracy",
-      "class": "hunter",
-      "specs": [
-        "marksmanship"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 103973,
-      "spell_id": 473369
     },
     "133202": {
       "name": "Master Marksman",
@@ -30216,7 +30029,7 @@
       "spell_id": 1214467
     },
     "133412": {
-      "name": "Unload",
+      "name": "Blood Fletching",
       "class": "hunter",
       "specs": [
         "marksmanship"
@@ -30224,7 +30037,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 104095,
-      "spell_id": 1277548
+      "spell_id": 1319011
     },
     "133414": {
       "name": "Divinity",
@@ -30344,8 +30157,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 94956,
       "spell_id": 444845
     },
@@ -30368,7 +30181,7 @@
       ],
       "tree": "spec_talent",
       "hero_tree": null,
-      "node_id": 103972,
+      "node_id": 110688,
       "spell_id": 321460
     },
     "133518": {
@@ -30493,7 +30306,7 @@
       "spell_id": 474738
     },
     "136996": {
-      "name": "Incendiary Ammunition",
+      "name": "Accuracy By Volume",
       "class": "hunter",
       "specs": [
         "marksmanship"
@@ -30731,8 +30544,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94982,
       "spell_id": 1235397
     },
@@ -31741,8 +31554,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94651,
       "spell_id": 1246030
     },
@@ -32589,7 +32402,7 @@
       "spell_id": 1253176
     },
     "140252": {
-      "name": "Shower of Blood",
+      "name": "Razor Edge",
       "class": "hunter",
       "specs": [
         "survival"
@@ -32908,9 +32721,7 @@
       "name": "Rend",
       "class": "warrior",
       "specs": [
-        "arms",
-        "fury",
-        "protection"
+        "arms"
       ],
       "tree": "class_talent",
       "hero_tree": null,
@@ -32925,8 +32736,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 94649,
       "spell_id": 1255166
     },
@@ -33158,8 +32969,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109448,
       "spell_id": 1253402
     },
@@ -33171,8 +32982,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109442,
       "spell_id": 1256353
     },
@@ -33184,8 +32995,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109443,
       "spell_id": 1253817
     },
@@ -33197,8 +33008,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109444,
       "spell_id": 1256307
     },
@@ -33210,8 +33021,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109445,
       "spell_id": 1253805
     },
@@ -33223,8 +33034,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109446,
       "spell_id": 1253391
     },
@@ -33236,8 +33047,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109447,
       "spell_id": 1256295
     },
@@ -33249,8 +33060,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109448,
       "spell_id": 1253399
     },
@@ -33262,8 +33073,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109449,
       "spell_id": 1253304
     },
@@ -33275,8 +33086,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109450,
       "spell_id": 1253676
     },
@@ -33288,8 +33099,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109451,
       "spell_id": 1253415
     },
@@ -33301,8 +33112,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109452,
       "spell_id": 1256245
     },
@@ -33314,8 +33125,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109453,
       "spell_id": 1253769
     },
@@ -33327,8 +33138,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109454,
       "spell_id": 1253668
     },
@@ -33340,13 +33151,13 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109455,
       "spell_id": 1253377
     },
     "140432": {
-      "name": "Reanimation",
+      "name": "Lord of the Dead",
       "class": "death knight",
       "specs": [
         "unholy"
@@ -33713,8 +33524,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 109667,
       "spell_id": 1261082
     },
@@ -33726,8 +33537,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 109668,
       "spell_id": 1261080
     },
@@ -33739,8 +33550,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 109669,
       "spell_id": 1261106
     },
@@ -33791,8 +33602,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 109673,
       "spell_id": 1260616
     },
@@ -33804,8 +33615,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 109674,
       "spell_id": 1260673
     },
@@ -33817,8 +33628,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "sunfury",
       "node_id": 109675,
       "spell_id": 449394
     },
@@ -33834,7 +33645,7 @@
       "spell_id": 202316
     },
     "140688": {
-      "name": "Master Tactician",
+      "name": "Battlelord",
       "class": "warrior",
       "specs": [
         "arms"
@@ -33842,7 +33653,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 109679,
-      "spell_id": 1261057
+      "spell_id": 386630
     },
     "140689": {
       "name": "Martial Prowess",
@@ -33973,8 +33784,8 @@
         "fire",
         "frost"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "spellslinger",
       "node_id": 109669,
       "spell_id": 444675
     },
@@ -33986,8 +33797,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 109694,
       "spell_id": 1270958
     },
@@ -33999,8 +33810,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 109695,
       "spell_id": 1271048
     },
@@ -34012,8 +33823,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "master-of-harmony",
       "node_id": 109696,
       "spell_id": 1271105
     },
@@ -34025,8 +33836,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 109697,
       "spell_id": 1262612
     },
@@ -34038,8 +33849,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 109698,
       "spell_id": 1262603
     },
@@ -34051,8 +33862,8 @@
         "windwalker",
         "mistweaver"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "shado-pan",
       "node_id": 109699,
       "spell_id": 1262610
     },
@@ -34091,8 +33902,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 109712,
       "spell_id": 1264899
     },
@@ -34105,8 +33916,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 109713,
       "spell_id": 1264776
     },
@@ -34119,8 +33930,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "keeper-of-the-grove",
       "node_id": 109714,
       "spell_id": 1264614
     },
@@ -34175,8 +33986,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 109718,
       "spell_id": 1271305
     },
@@ -34189,8 +34000,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 109719,
       "spell_id": 1271261
     },
@@ -34203,8 +34014,8 @@
         "guardian",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "elune's-chosen",
       "node_id": 109720,
       "spell_id": 1271206
     },
@@ -34297,8 +34108,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 109727,
       "spell_id": 1264688
     },
@@ -34310,8 +34121,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 109728,
       "spell_id": 1264691
     },
@@ -34323,8 +34134,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "stormbringer",
       "node_id": 109729,
       "spell_id": 1264762
     },
@@ -34336,8 +34147,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 109730,
       "spell_id": 1270450
     },
@@ -34349,8 +34160,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 109731,
       "spell_id": 1270447
     },
@@ -34362,8 +34173,8 @@
         "enhancement",
         "restoration"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "farseer",
       "node_id": 109732,
       "spell_id": 1270446
     },
@@ -34375,8 +34186,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 109733,
       "spell_id": 1265855
     },
@@ -34388,8 +34199,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 109734,
       "spell_id": 1265932
     },
@@ -34401,8 +34212,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathbringer",
       "node_id": 109735,
       "spell_id": 1265859
     },
@@ -34414,8 +34225,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 109736,
       "spell_id": 1265574
     },
@@ -34427,8 +34238,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 109737,
       "spell_id": 1265547
     },
@@ -34440,8 +34251,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 109738,
       "spell_id": 434157
     },
@@ -34492,8 +34303,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 109742,
       "spell_id": 1271387
     },
@@ -34505,8 +34316,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 109743,
       "spell_id": 433718
     },
@@ -34518,8 +34329,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 109744,
       "spell_id": 1271553
     },
@@ -34570,8 +34381,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 109748,
       "spell_id": 1263787
     },
@@ -34583,8 +34394,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 109749,
       "spell_id": 1263920
     },
@@ -34596,8 +34407,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "herald-of-the-sun",
       "node_id": 109750,
       "spell_id": 431404
     },
@@ -34609,8 +34420,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 109760,
       "spell_id": 1273035
     },
@@ -34622,8 +34433,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 109761,
       "spell_id": 1273017
     },
@@ -34635,8 +34446,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "deathstalker",
       "node_id": 109762,
       "spell_id": 1272989
     },
@@ -34687,8 +34498,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 109766,
       "spell_id": 1276809
     },
@@ -34700,8 +34511,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 109767,
       "spell_id": 1277030
     },
@@ -34713,8 +34524,8 @@
         "outlaw",
         "subtlety"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fatebound",
       "node_id": 109768,
       "spell_id": 1276816
     },
@@ -34726,8 +34537,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 109769,
       "spell_id": 442502
     },
@@ -34739,8 +34550,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 109770,
       "spell_id": 1272138
     },
@@ -34752,8 +34563,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "aldrachi-reaver",
       "node_id": 109771,
       "spell_id": 1272143
     },
@@ -34765,8 +34576,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 109772,
       "spell_id": 1272453
     },
@@ -34778,8 +34589,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 109773,
       "spell_id": 1272364
     },
@@ -34791,8 +34602,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "fel-scarred",
       "node_id": 109774,
       "spell_id": 1272405
     },
@@ -34843,8 +34654,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 109778,
       "spell_id": 1266883
     },
@@ -34856,8 +34667,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 109779,
       "spell_id": 1266856
     },
@@ -34869,8 +34680,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 109780,
       "spell_id": 449880
     },
@@ -34882,8 +34693,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 109781,
       "spell_id": 1272363
     },
@@ -34895,8 +34706,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 109782,
       "spell_id": 1272352
     },
@@ -34908,8 +34719,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "oracle",
       "node_id": 109783,
       "spell_id": 1272359
     },
@@ -34921,8 +34732,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 109793,
       "spell_id": 1261452
     },
@@ -34934,8 +34745,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 109794,
       "spell_id": 1261448
     },
@@ -34947,8 +34758,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "scalecommander",
       "node_id": 109795,
       "spell_id": 1260745
     },
@@ -34960,8 +34771,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 109796,
       "spell_id": 1265992
     },
@@ -34973,8 +34784,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 109797,
       "spell_id": 1265993
     },
@@ -34986,8 +34797,8 @@
         "preservation",
         "augmentation"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "flameshaper",
       "node_id": 109798,
       "spell_id": 1265979
     },
@@ -34999,8 +34810,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 109799,
       "spell_id": 1264690
     },
@@ -35012,8 +34823,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 109800,
       "spell_id": 1264290
     },
@@ -35025,8 +34836,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 109801,
       "spell_id": 1264289
     },
@@ -35038,8 +34849,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 109802,
       "spell_id": 1264775
     },
@@ -35051,8 +34862,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 109803,
       "spell_id": 1264781
     },
@@ -35064,8 +34875,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 109804,
       "spell_id": 1264797
     },
@@ -35153,8 +34964,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 109812,
       "spell_id": 1270710
     },
@@ -35166,8 +34977,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 109813,
       "spell_id": 1270709
     },
@@ -35179,8 +34990,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "colossus",
       "node_id": 109814,
       "spell_id": 1270704
     },
@@ -35192,8 +35003,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 109815,
       "spell_id": 386628
     },
@@ -35205,8 +35016,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 109816,
       "spell_id": 1270718
     },
@@ -35218,8 +35029,8 @@
         "fury",
         "protection"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "slayer",
       "node_id": 109817,
       "spell_id": 1270717
     },
@@ -35292,8 +35103,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 109834,
       "spell_id": 1266803
     },
@@ -35305,8 +35116,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 109835,
       "spell_id": 1266805
     },
@@ -35318,8 +35129,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "hellcaller",
       "node_id": 109836,
       "spell_id": 1266799
     },
@@ -35331,8 +35142,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 109837,
       "spell_id": 1268903
     },
@@ -35344,8 +35155,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 109838,
       "spell_id": 1268889
     },
@@ -35357,8 +35168,8 @@
         "demonology",
         "destruction"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "soul-harvester",
       "node_id": 109839,
       "spell_id": 1268884
     },
@@ -35502,7 +35313,7 @@
       "spell_id": 386986
     },
     "140866": {
-      "name": "Nocturnal Yield",
+      "name": "Impetuous Wrath",
       "class": "warlock",
       "specs": [
         "affliction"
@@ -35510,7 +35321,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 109851,
-      "spell_id": 1260271
+      "spell_id": 1312998
     },
     "140867": {
       "name": "Fatal Echoes",
@@ -35524,7 +35335,7 @@
       "spell_id": 1260229
     },
     "140868": {
-      "name": "Patient Zero",
+      "name": "Hedonic Gorging",
       "class": "warlock",
       "specs": [
         "affliction"
@@ -35532,7 +35343,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 109853,
-      "spell_id": 1260285
+      "spell_id": 1311969
     },
     "140869": {
       "name": "Sow the Seeds",
@@ -35889,21 +35700,10 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94957,
       "spell_id": 467644
-    },
-    "141005": {
-      "name": "Double Tap",
-      "class": "hunter",
-      "specs": [
-        "marksmanship"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 109938,
-      "spell_id": 473370
     },
     "141009": {
       "name": "Wyvern's Gaze",
@@ -35913,8 +35713,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "pack-leader",
       "node_id": 109804,
       "spell_id": 1264792
     },
@@ -35939,8 +35739,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 109961,
       "spell_id": 466930
     },
@@ -36125,8 +35925,8 @@
         "holy",
         "shadow"
       ],
-      "tree": "class_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "voidweaver",
       "node_id": 110008,
       "spell_id": 447444
     },
@@ -36794,8 +36594,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110109,
       "spell_id": 452411
     },
@@ -36807,8 +36607,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110105,
       "spell_id": 1272364
     },
@@ -36820,8 +36620,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110104,
       "spell_id": 452414
     },
@@ -36833,8 +36633,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110108,
       "spell_id": 1272405
     },
@@ -36846,8 +36646,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110111,
       "spell_id": 452408
     },
@@ -36859,8 +36659,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110110,
       "spell_id": 1272453
     },
@@ -36872,8 +36672,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110113,
       "spell_id": 452405
     },
@@ -36885,8 +36685,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110112,
       "spell_id": 452402
     },
@@ -36898,8 +36698,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110107,
       "spell_id": 452413
     },
@@ -36911,8 +36711,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110106,
       "spell_id": 452410
     },
@@ -36924,8 +36724,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110107,
       "spell_id": 452412
     },
@@ -36937,8 +36737,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110116,
       "spell_id": 452415
     },
@@ -36950,8 +36750,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110117,
       "spell_id": 452407
     },
@@ -36963,8 +36763,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110114,
       "spell_id": 452404
     },
@@ -36976,8 +36776,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110117,
       "spell_id": 452406
     },
@@ -36989,8 +36789,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110114,
       "spell_id": 452403
     },
@@ -37002,8 +36802,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "void-scarred",
       "node_id": 110115,
       "spell_id": 452409
     },
@@ -37403,17 +37203,6 @@
       "node_id": 110174,
       "spell_id": 1244220
     },
-    "141472": {
-      "name": "Mass Execution",
-      "class": "warrior",
-      "specs": [
-        "arms"
-      ],
-      "tree": "spec_talent",
-      "hero_tree": null,
-      "node_id": 110175,
-      "spell_id": 1273075
-    },
     "141473": {
       "name": "Ignore Pain",
       "class": "warrior",
@@ -37655,8 +37444,8 @@
         "marksmanship",
         "survival"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "dark-ranger",
       "node_id": 94986,
       "spell_id": 1277565
     },
@@ -37733,8 +37522,8 @@
         "protection",
         "retribution"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "lightsmith",
       "node_id": 110257,
       "spell_id": 432459
     },
@@ -37812,8 +37601,8 @@
         "vengeance",
         "devourer"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "annihilator",
       "node_id": 109450,
       "spell_id": 1279247
     },
@@ -37946,8 +37735,8 @@
         "frost",
         "unholy"
       ],
-      "tree": "spec_talent",
-      "hero_tree": null,
+      "tree": "hero_talent",
+      "hero_tree": "san'layn",
       "node_id": 95048,
       "spell_id": 1234559
     },
@@ -38310,7 +38099,7 @@
       "spell_id": 1261113
     },
     "141791": {
-      "name": "Touch of the Archmage",
+      "name": "Prismatic Bolt",
       "class": "mage",
       "specs": [
         "arcane"
@@ -38318,7 +38107,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 110420,
-      "spell_id": 1257942
+      "spell_id": 1295923
     },
     "141794": {
       "name": "Ascendant Eclipses",
@@ -38530,7 +38319,7 @@
       "spell_id": 473385
     },
     "142136": {
-      "name": "Shrapnel Shot",
+      "name": "Tactical Reload",
       "class": "hunter",
       "specs": [
         "marksmanship"
@@ -38538,7 +38327,7 @@
       "tree": "spec_talent",
       "hero_tree": null,
       "node_id": 110573,
-      "spell_id": 473520
+      "spell_id": 1301406
     },
     "142137": {
       "name": "Precision Detonation",
@@ -38585,6 +38374,263 @@
       "hero_tree": null,
       "node_id": 110576,
       "spell_id": 1293135
+    },
+    "142170": {
+      "name": "Improved Warding",
+      "class": "mage",
+      "specs": [
+        "arcane",
+        "fire",
+        "frost"
+      ],
+      "tree": "class_talent",
+      "hero_tree": null,
+      "node_id": 110597,
+      "spell_id": 1297073
+    },
+    "142223": {
+      "name": "Grim Deliverance",
+      "class": "priest",
+      "specs": [
+        "discipline"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110648,
+      "spell_id": 1298779
+    },
+    "142224": {
+      "name": "Thistle Tea",
+      "class": "rogue",
+      "specs": [
+        "assassination",
+        "outlaw",
+        "subtlety"
+      ],
+      "tree": "class_talent",
+      "hero_tree": null,
+      "node_id": 90756,
+      "spell_id": 1298826
+    },
+    "142231": {
+      "name": "Blood and Thunder",
+      "class": "warrior",
+      "specs": [
+        "protection"
+      ],
+      "tree": "class_talent",
+      "hero_tree": null,
+      "node_id": 110653,
+      "spell_id": 384277
+    },
+    "142232": {
+      "name": "Storm of Blood",
+      "class": "warrior",
+      "specs": [
+        "fury"
+      ],
+      "tree": "class_talent",
+      "hero_tree": null,
+      "node_id": 110654,
+      "spell_id": 1299025
+    },
+    "142233": {
+      "name": "Mass Execution",
+      "class": "warrior",
+      "specs": [
+        "arms"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 92614,
+      "spell_id": 1273075
+    },
+    "142234": {
+      "name": "Vital Expenditure",
+      "class": "monk",
+      "specs": [
+        "mistweaver"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 101112,
+      "spell_id": 1299572
+    },
+    "142247": {
+      "name": "Carving Blades",
+      "class": "warrior",
+      "specs": [
+        "fury"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 109967,
+      "spell_id": 1300463
+    },
+    "142265": {
+      "name": "Blessed Word",
+      "class": "paladin",
+      "specs": [
+        "protection"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 81476,
+      "spell_id": 1301732
+    },
+    "142266": {
+      "name": "Eagle's Accuracy",
+      "class": "hunter",
+      "specs": [
+        "marksmanship"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110691,
+      "spell_id": 473369
+    },
+    "142267": {
+      "name": "Prosperity",
+      "class": "druid",
+      "specs": [
+        "restoration"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 82079,
+      "spell_id": 200383
+    },
+    "142268": {
+      "name": "Verdant Infusion",
+      "class": "druid",
+      "specs": [
+        "restoration"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 82079,
+      "spell_id": 392410
+    },
+    "142270": {
+      "name": "Cultivation",
+      "class": "druid",
+      "specs": [
+        "restoration"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110694,
+      "spell_id": 200390
+    },
+    "142392": {
+      "name": "Unstable Trigger",
+      "class": "hunter",
+      "specs": [
+        "marksmanship"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110573,
+      "spell_id": 473520
+    },
+    "142581": {
+      "name": "Inner Demon",
+      "class": "demon hunter",
+      "specs": [
+        "havoc"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 91035,
+      "spell_id": 389693
+    },
+    "142595": {
+      "name": "Amplification",
+      "class": "mage",
+      "specs": [
+        "arcane"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110849,
+      "spell_id": 236628
+    },
+    "142596": {
+      "name": "Refractive Images",
+      "class": "mage",
+      "specs": [
+        "arcane"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110850,
+      "spell_id": 1309497
+    },
+    "142608": {
+      "name": "Hand of the Protector",
+      "class": "paladin",
+      "specs": [
+        "protection"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 81501,
+      "spell_id": 315924
+    },
+    "142609": {
+      "name": "Seal of Reprisal",
+      "class": "paladin",
+      "specs": [
+        "protection"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 90062,
+      "spell_id": 377053
+    },
+    "142610": {
+      "name": "Focused Enmity",
+      "class": "paladin",
+      "specs": [
+        "protection"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 101928,
+      "spell_id": 378845
+    },
+    "142611": {
+      "name": "Uther's Counsel",
+      "class": "paladin",
+      "specs": [
+        "protection"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 110862,
+      "spell_id": 378425
+    },
+    "142612": {
+      "name": "Sanctuary",
+      "class": "paladin",
+      "specs": [
+        "protection"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 81488,
+      "spell_id": 379021
+    },
+    "145345": {
+      "name": "Swelling Tides",
+      "class": "shaman",
+      "specs": [
+        "restoration"
+      ],
+      "tree": "spec_talent",
+      "hero_tree": null,
+      "node_id": 113376,
+      "spell_id": 1312843
     }
   }
 }

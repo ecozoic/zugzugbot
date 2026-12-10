@@ -113,16 +113,23 @@ export async function walkCatalog(opts: WalkOptions): Promise<WalkResult> {
         continue;
       }
 
-      walkNodes(catalog, talents, tree.class_talent_nodes, {
-        className,
-        specName,
-        sourceType: 'class_talent',
-      });
-      walkNodes(catalog, talents, tree.spec_talent_nodes, {
-        className,
-        specName,
-        sourceType: 'spec_talent',
-      });
+      // Blizzard repeats hero-tree nodes inside class_talent_nodes and
+      // spec_talent_nodes. Walking them there first would register them
+      // as class/spec talents with no hero tree, so they are left to
+      // the hero-tree walk.
+      const heroNodeIds = heroTreeNodeIds(tree.hero_talent_trees);
+      walkNodes(
+        catalog,
+        talents,
+        withoutNodes(tree.class_talent_nodes, heroNodeIds),
+        { className, specName, sourceType: 'class_talent' },
+      );
+      walkNodes(
+        catalog,
+        talents,
+        withoutNodes(tree.spec_talent_nodes, heroNodeIds),
+        { className, specName, sourceType: 'spec_talent' },
+      );
       walkHeroTrees(
         catalog,
         talents,
@@ -133,6 +140,23 @@ export async function walkCatalog(opts: WalkOptions): Promise<WalkResult> {
     }
   }
   return { catalog, talents };
+}
+
+export function heroTreeNodeIds(
+  heroTrees: HeroTalentTree[] | undefined,
+): Set<number> {
+  const ids = new Set<number>();
+  for (const hero of heroTrees ?? []) {
+    for (const node of hero.hero_talent_nodes ?? []) ids.add(node.id);
+  }
+  return ids;
+}
+
+export function withoutNodes(
+  nodes: TalentNode[] | undefined,
+  exclude: Set<number>,
+): TalentNode[] | undefined {
+  return nodes?.filter((n) => !exclude.has(n.id));
 }
 
 function parseTalentTreeIdFromHref(
@@ -241,16 +265,25 @@ const SOURCE_TYPE_PRIORITY: Record<SourceType, number> = {
 /**
  * Idempotent insert into the talent map. Multi-rank talents fire
  * walkNodes once per rank — we keep the first occurrence and merge
- * specs across spec-walks of the same class.
+ * specs across spec-walks of the same class. A hero-tree sighting
+ * always wins over a class/spec one, so a node that one spec's tree
+ * lists outside its hero trees still ends up tagged with its hero tree.
  */
-function registerTalent(talents: Map<number, TalentRef>, ref: TalentRef): void {
+export function registerTalent(
+  talents: Map<number, TalentRef>,
+  ref: TalentRef,
+): void {
   const existing = talents.get(ref.talentId);
   if (!existing) {
     talents.set(ref.talentId, ref);
     return;
   }
   const mergedSpecs = Array.from(new Set([...existing.specs, ...ref.specs]));
-  talents.set(ref.talentId, { ...existing, specs: mergedSpecs });
+  const base =
+    ref.tree === 'hero_talent' && existing.tree !== 'hero_talent'
+      ? ref
+      : existing;
+  talents.set(ref.talentId, { ...base, specs: mergedSpecs });
 }
 
 /**
