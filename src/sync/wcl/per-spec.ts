@@ -162,8 +162,14 @@ export async function syncPerSpec(args: PerSpecArgs): Promise<PerSpecResult> {
     samplesFetched: players.length,
     representativeEncounterId: representative.encounterId,
   };
-  if (players.length === 0) {
-    result.warning = `[${args.spec.classSlug}-${args.spec.specSlug}-${args.contentType}] no CombatantInfo samples available`;
+  // Empty rankings used to read as "no CombatantInfo" (2026-04 DK/DH/BM
+  // runs, when SPECS had "Death Knight" with a space and WCL returned no
+  // rows), which pointed the debugging at the wrong query.
+  const label = `[${args.spec.classSlug}-${args.spec.specSlug}-${args.contentType}]`;
+  if (top.length === 0) {
+    result.warning = `${label} no rankings returned for ${args.spec.className}/${args.spec.specName} on encounter ${representative.encounterId}`;
+  } else if (players.length === 0) {
+    result.warning = `${label} no CombatantInfo samples available (0 of ${top.length} ranked parses loaded)`;
   }
   return result;
 }
