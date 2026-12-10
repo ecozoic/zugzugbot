@@ -10,11 +10,29 @@ import { renderReport } from '../src/parse/render.js';
 import { clampTop } from '../src/parse/resolve.js';
 import { parseReportUrl } from '../src/parse/url.js';
 import { loadTalentIndex } from '../src/sync/wcl/talent-index.js';
+import {
+  ANALYSIS_MAX_TOKENS,
+  ANALYSIS_MODEL,
+  completeWithUsage,
+  type Completion,
+} from '../src/llm/anthropic.js';
+import {
+  buildParseAnalysisPrompt,
+  splitAnalysis,
+  SUMMARY_DELIMITER,
+  SUMMARY_MAX_CHARS,
+} from '../src/parse/prompt.js';
 
 const USAGE =
-  'Usage: npm run parse -- <wcl-report-url> <player-name> [--top N] [--page-cap N] [--ilvl-bracket] [--no-llm] [--refresh]';
+  'Usage: npm run parse -- <wcl-report-url> <player-name> [--top N] [--page-cap N] [--ilvl-bracket] [--no-llm] [--model <id>] [--refresh]';
 
 const REPORT_DIR = 'tmp/parse-reports';
+
+// USD per million tokens (input, output), for the cost line only.
+const PRICES: Record<string, [number, number]> = {
+  'claude-opus-5-5': [4, 20],
+  'claude-sonnet-5-5': [2, 10],
+};
 
 interface Args {
   url: string;
@@ -23,6 +41,8 @@ interface Args {
   pageCap: number;
   ilvlBracket: boolean;
   noLlm: boolean;
+  /** Set only by --model; otherwise ANALYSIS_MODEL. */
+  model: string | null;
   refresh: boolean;
 }
 
@@ -39,6 +59,7 @@ function parseArgs(): Args {
   let pageCap = DEFAULT_PAGE_CAP;
   let ilvlBracket = false;
   let noLlm = false;
+  let model: string | null = null;
   let refresh = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -58,6 +79,10 @@ function parseArgs(): Args {
       refresh = true;
     } else if (a === '--no-llm') {
       noLlm = true;
+    } else if (a === '--model') {
+      const next = argv[++i];
+      if (!next || next.startsWith('--')) fail('--model requires a model id');
+      model = next;
     } else if (a.startsWith('--')) {
       fail(`Unknown flag: ${a}`);
     } else {
@@ -66,7 +91,34 @@ function parseArgs(): Args {
   }
   const [url, player] = positional;
   if (!url || !player || positional.length > 2) fail('Expected <url> <player>');
-  return { url, player, top, pageCap, ilvlBracket, noLlm, refresh };
+  return { url, player, top, pageCap, ilvlBracket, noLlm, model, refresh };
+}
+
+function costLine(c: Completion): string {
+  const tokens = `${c.inputTokens} in / ${c.outputTokens} out tokens`;
+  const price = PRICES[c.model];
+  if (!price) return `Anthropic: ${c.model}, ${tokens}`;
+  const usd = (c.inputTokens * price[0] + c.outputTokens * price[1]) / 1e6;
+  return `Anthropic: ${c.model}, ${tokens}, ~$${usd.toFixed(3)}`;
+}
+
+function analysisMarkdown(c: Completion, tables: string): string {
+  const { summary, breakdown } = splitAnalysis(c.text);
+  return [
+    `# Parse analysis (${c.model})`,
+    '',
+    '## Summary',
+    '',
+    summary,
+    '',
+    SUMMARY_DELIMITER,
+    '',
+    breakdown || '_(no full breakdown returned)_',
+    '',
+    '---',
+    '',
+    tables,
+  ].join('\n');
 }
 
 async function rateLimitOrNull(): Promise<RateLimit | null> {
@@ -125,26 +177,59 @@ async function main(): Promise<void> {
       set.target.profile,
     ),
   });
-  const markdown = renderReport(result, {
+  const renderCtx = {
     className: set.spec.className,
     specName: set.spec.specName,
     bossName: set.fight.name,
     difficulty: set.fight.difficulty ?? 0,
     kill: set.fight.kill === true,
     metric: set.spec.metric,
-  });
+  };
+  const tables = renderReport(result, renderCtx);
 
-  console.log(markdown);
-  if (!args.noLlm) {
-    console.log(
-      '_LLM analysis (5d-3) is not implemented yet; showing the numeric comparison only._',
-    );
+  let markdown = tables;
+  if (args.noLlm) {
+    console.log(tables);
+  } else {
+    const prompt = buildParseAnalysisPrompt(result, {
+      ...renderCtx,
+      requestedTop: args.top,
+    });
+    const model = args.model ?? ANALYSIS_MODEL;
+    console.error(`Running analysis with ${model}...`);
+    const completion = await completeWithUsage(prompt.system, prompt.user, {
+      model,
+      maxTokens: ANALYSIS_MAX_TOKENS,
+    });
+    if (completion.stopReason === 'max_tokens') {
+      console.error('WARNING: analysis hit max_tokens and is truncated');
+    }
+    const { summary, breakdown } = splitAnalysis(completion.text);
+    if (breakdown === '') {
+      console.error('WARNING: no summary delimiter in the analysis output');
+    }
+    if (summary.length > SUMMARY_MAX_CHARS) {
+      console.error(
+        `WARNING: summary is ${summary.length} chars (target ≤ ${SUMMARY_MAX_CHARS})`,
+      );
+    }
+    console.log(summary);
+    console.error(costLine(completion));
+    markdown = analysisMarkdown(completion, tables);
   }
 
   await mkdir(REPORT_DIR, { recursive: true });
+  const base = reportFileName(
+    report.code,
+    set.fight.id,
+    set.target.profile.player,
+  );
+  // --model runs get their own file so model outputs can be compared side by side.
   const path = join(
     REPORT_DIR,
-    reportFileName(report.code, set.fight.id, set.target.profile.player),
+    args.model && !args.noLlm
+      ? base.replace(/\.md$/, `-${args.model}.md`)
+      : base,
   );
   await writeFile(path, markdown);
   console.error(`\nReport written to ${path}`);
