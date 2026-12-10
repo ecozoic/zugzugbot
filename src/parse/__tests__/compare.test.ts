@@ -1,0 +1,352 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { TalentIndex } from '../../sync/wcl/talent-index.js';
+import {
+  classifyCooldown,
+  compare,
+  heroAbilityTrees,
+  spread,
+  type CompareInput,
+  type ComparisonResult,
+} from '../compare.js';
+import {
+  applyCooldowns,
+  buildProfile,
+  detectCooldowns,
+  type ParseProfile,
+} from '../profile.js';
+import { fakeProfile, loadFixture, realTalentIndex } from './helpers.js';
+
+// Celna: Voidweaver Shadow Priest, Heroic Nek'zali (VwnQy1WM7pAbKzg4#1).
+const celnaFx = loadFixture('celna-nekzali-h.json');
+// Blevota: #1 Heroic Nek'zali Shadow parse, Archon (hYCAmBbP4nk8zKFM#2).
+const blevotaFx = loadFixture('blevota-nekzali-h.json');
+
+let index: TalentIndex;
+let celna: ParseProfile;
+let blevota: ParseProfile;
+
+beforeAll(async () => {
+  index = await realTalentIndex();
+  celna = buildProfile(celnaFx.ref, celnaFx.raw, index);
+  blevota = buildProfile(blevotaFx.ref, blevotaFx.raw, index);
+});
+
+function withCooldowns(target: ParseProfile, tops: ParseProfile[]) {
+  const cds = detectCooldowns(tops);
+  return {
+    target: applyCooldowns(target, cds),
+    tops: tops.map((t) => applyCooldowns(t, cds)),
+  };
+}
+
+function input(overrides: Partial<CompareInput>): CompareInput {
+  return {
+    target: fakeProfile(),
+    tops: [fakeProfile()],
+    setKind: 'same-tree',
+    scan: { scanned: 10, sameTreeFound: 10, scanCap: 50 },
+    buildChoice: [],
+    heroAbilityTrees: {},
+    ...overrides,
+  };
+}
+
+describe('heroAbilityTrees', () => {
+  it('maps hero talents of the class to their tree', () => {
+    const trees = heroAbilityTrees(index, 'priest');
+    expect(trees['Halo']).toBe('archon');
+    expect(trees['Void Torrent']).toBe('voidweaver');
+    expect(heroAbilityTrees(index, 'death-knight')['Halo']).toBeUndefined();
+  });
+});
+
+describe('spread', () => {
+  it('reports median, range and delta', () => {
+    expect(spread(80, [100, 90, 110])).toEqual({
+      target: 80,
+      median: 100,
+      min: 90,
+      max: 110,
+      delta: -20,
+      deltaPct: -20,
+    });
+    expect(spread(5, []).deltaPct).toBeNull();
+  });
+});
+
+describe('compare: Voidweaver target vs Archon tops (mixed)', () => {
+  let result: ComparisonResult;
+
+  beforeAll(() => {
+    const { target, tops } = withCooldowns(celna, [blevota]);
+    result = compare(
+      input({
+        target,
+        tops,
+        setKind: 'mixed',
+        setNote: 'no voidweaver parses',
+        scan: { scanned: 50, sameTreeFound: 0, scanCap: 50 },
+        buildChoice: [
+          {
+            player: 'Blevota',
+            amount: 307_511,
+            heroTree: 'archon',
+            heroTalents: ['Halo', 'Power Surge'],
+          },
+        ],
+        heroAbilityTrees: heroAbilityTrees(index, 'priest'),
+      }),
+    );
+  });
+
+  it('never reports Halo as a missed cast or cooldown', () => {
+    expect(blevota.abilities.some((a) => a.name === 'Halo')).toBe(true);
+    expect(result.abilities.map((a) => a.name)).not.toContain('Halo');
+    const cds = [...result.cooldowns.offensive, ...result.cooldowns.utility];
+    expect(cds.map((c) => c.name)).not.toContain('Halo');
+    expect(result.impacts.map((i) => i.label).join()).not.toMatch(/Halo/);
+  });
+
+  it('lists Halo under build choice instead', () => {
+    expect(result.buildChoice.excludedAbilities).toContainEqual({
+      name: 'Halo',
+      heroTree: 'archon',
+    });
+    expect(result.buildChoice.trees).toEqual([
+      {
+        heroTree: 'archon',
+        count: 1,
+        medianAmount: 307_511,
+        commonTalents: ['Halo', 'Power Surge'],
+      },
+    ]);
+  });
+
+  it('labels the set as mixed and carries the scan numbers', () => {
+    expect(result.set).toMatchObject({
+      kind: 'mixed',
+      note: 'no voidweaver parses',
+      scanned: 50,
+      sameTreeFound: 0,
+      size: 1,
+    });
+    expect(result.target.heroTree).toBe('voidweaver');
+  });
+
+  it('keeps kill time out of execution', () => {
+    expect(result.killTime.targetMs).toBe(329_775);
+    expect(result.killTime.medianMs).toBe(blevota.durationMs);
+    expect(result.impacts.map((i) => i.category)).not.toContain('kill-time');
+  });
+
+  it('flags Potion of Recklessness as a missed offensive buff cooldown', () => {
+    const potion = result.cooldowns.offensive.find(
+      (c) => c.name === 'Potion of Recklessness',
+    );
+    expect(potion).toMatchObject({
+      source: 'buff',
+      targetUses: 0,
+      possibleUses: 1,
+      missedUses: 1,
+      estLoss: null,
+    });
+  });
+
+  it('treats Voidform as offensive and Desperate Prayer as utility', () => {
+    expect(
+      result.cooldowns.offensive.find((c) => c.name === 'Voidform')?.source,
+    ).toBe('buff');
+    expect(result.cooldowns.utility.map((c) => c.name)).toContain(
+      'Desperate Prayer',
+    );
+  });
+
+  it('caveats missed-ability impacts in a mixed set', () => {
+    const missed = result.abilities.filter((a) => a.flag === 'missed');
+    expect(missed.length).toBeGreaterThan(0);
+    const caveated = result.impacts.filter((i) => i.caveat);
+    expect(caveated.length).toBeGreaterThan(0);
+  });
+
+  it('leaves hero talents out of the talent diff', () => {
+    const names = [
+      ...result.talents.missing.map((t) => t.name),
+      ...result.talents.extra.map((t) => t.name),
+    ];
+    expect(names).not.toContain('Halo');
+    expect(names).not.toContain('Void Torrent');
+  });
+});
+
+describe('compare: same-tree set', () => {
+  // Stand-in Voidweaver tops: Celna's own parse under other names, a
+  // bit shorter and with better active time. No Voidweaver parse exists
+  // in the top 150 Heroic Nek'zali rankings to use as a real fixture.
+  function top(name: string, scale: number): ParseProfile {
+    return {
+      ...celna,
+      player: name,
+      amount: celna.amount * scale,
+      activeTimePct: 97,
+      durationMs: 300_000,
+    };
+  }
+
+  it('compares output against the median and keeps the tree', () => {
+    const tops = [top('A', 1.2), top('B', 1.1), top('C', 1.3)];
+    const { target, tops: withCds } = withCooldowns(celna, tops);
+    const r = compare(
+      input({
+        target,
+        tops: withCds,
+        heroAbilityTrees: heroAbilityTrees(index, 'priest'),
+      }),
+    );
+    expect(r.set.kind).toBe('same-tree');
+    expect(r.output.amount.median).toBeCloseTo(celna.amount * 1.2, 6);
+    expect(r.output.amount.deltaPct).toBeCloseTo((1 / 1.2 - 1) * 100, 6);
+    expect(r.killTime.deltaMs).toBe(29_775);
+    // Void Torrent is a Voidweaver hero talent; same tree, so it stays.
+    expect(r.abilities.map((a) => a.name)).toContain('Void Torrent');
+    const active = r.impacts.find((i) => i.category === 'active-time');
+    expect(active?.estLoss).toBeCloseTo(
+      ((97 - celna.activeTimePct) / 100) * celna.amount,
+      6,
+    );
+  });
+});
+
+describe('classifyCooldown', () => {
+  const buffTop = (firstUseMs: number) =>
+    fakeProfile({
+      abilities: [{ name: 'Burst', id: 7, castTimesMs: [firstUseMs, 120_000] }],
+      buffUptimes: [{ id: 7, name: 'Burst', uptimePct: 15 }],
+    });
+
+  it('damage when the ability deals damage itself', () => {
+    const tops = [
+      fakeProfile({
+        abilities: [{ name: 'Nuke', castTimesMs: [60_000], amount: 1000 }],
+      }),
+    ];
+    expect(classifyCooldown('Nuke', 1, tops)).toBe('damage');
+  });
+
+  it('buff when it puts an aura on the caster and tops use it in the opener', () => {
+    expect(classifyCooldown('Burst', 7, [buffTop(3_000), buffTop(8_000)])).toBe(
+      'buff',
+    );
+  });
+
+  it('utility when the self-buff is not an opener button', () => {
+    expect(
+      classifyCooldown('Burst', 7, [buffTop(60_000), buffTop(90_000)]),
+    ).toBe('none');
+  });
+
+  it('utility when there is no aura and no damage', () => {
+    const tops = [
+      fakeProfile({ abilities: [{ name: 'Feather', castTimesMs: [2_000] }] }),
+    ];
+    expect(classifyCooldown('Feather', 1, tops)).toBe('none');
+  });
+});
+
+describe('compare: cooldowns, deaths, talents, build choice', () => {
+  const nukeTimes = [0, 60_000, 120_000, 180_000, 240_000];
+
+  it('scores missed damage cooldown uses by per-use damage', () => {
+    const tops = [0, 1, 2].map(() =>
+      fakeProfile({
+        abilities: [{ name: 'Nuke', castTimesMs: nukeTimes, amount: 500_000 }],
+      }),
+    );
+    const target = fakeProfile({
+      abilities: [{ name: 'Nuke', castTimesMs: [0, 120_000], amount: 200_000 }],
+    });
+    const { target: t, tops: ts } = withCooldowns(target, tops);
+    const r = compare(input({ target: t, tops: ts }));
+    const nuke = r.cooldowns.offensive[0]!;
+    expect(nuke).toMatchObject({
+      name: 'Nuke',
+      source: 'damage',
+      cooldownMs: 60_000,
+      targetUses: 2,
+      possibleUses: 6,
+      missedUses: 4,
+      targetDriftMs: 60_000,
+      medianDriftMs: 0,
+    });
+    // 4 missed × 100k per use over 300s
+    expect(nuke.estLoss).toBeCloseTo((4 * 100_000) / 300, 6);
+  });
+
+  it('reports time lost to a death', () => {
+    const target = fakeProfile({
+      abilities: [{ name: 'Nuke', amount: 300_000 }],
+      deaths: [{ atMs: 200_000, killingAbility: 'Caustic Waves' }],
+    });
+    const r = compare(input({ target }));
+    expect(r.deaths).toEqual([
+      { atMs: 200_000, killingAbility: 'Caustic Waves', timeLostMs: 100_000 },
+    ]);
+    const death = r.impacts.find((i) => i.category === 'death');
+    // 1000 dps over 200s alive → 500 dps lost to 100s dead
+    expect(death?.estLoss).toBeCloseTo(500, 6);
+  });
+
+  it('lists non-hero talents the tops agree on, by name', () => {
+    const talents = (names: string[]) =>
+      names.map((name, i) => ({ id: i + 1, name, rank: 1 }));
+    const tops = [
+      fakeProfile({ talents: talents(['A', 'B', 'C']) }),
+      fakeProfile({ talents: talents(['A', 'B']) }),
+      fakeProfile({ talents: talents(['A', 'C']) }),
+    ];
+    const target = fakeProfile({
+      // Same name under a different id must not show as missing + extra.
+      talents: [
+        { id: 99, name: 'A', rank: 1 },
+        { id: 50, name: 'Z', rank: 1 },
+        { id: 51, name: 'Halo', rank: 1, heroTree: 'archon' },
+      ],
+    });
+    const r = compare(input({ target, tops }));
+    expect(r.talents.missing).toEqual([
+      { name: 'B', topsPct: (2 / 3) * 100 },
+      { name: 'C', topsPct: (2 / 3) * 100 },
+    ]);
+    expect(r.talents.extra).toEqual([{ name: 'Z', topsPct: 0 }]);
+  });
+
+  it('splits the overall top N by hero tree', () => {
+    const r = compare(
+      input({
+        target: fakeProfile({ heroTree: 'voidweaver' }),
+        buildChoice: [
+          {
+            player: 'a',
+            amount: 300,
+            heroTree: 'archon',
+            heroTalents: ['Halo'],
+          },
+          {
+            player: 'b',
+            amount: 280,
+            heroTree: 'archon',
+            heroTalents: ['Halo'],
+          },
+          { player: 'c', amount: 250, heroTree: 'voidweaver', heroTalents: [] },
+          { player: 'd', amount: 260, heroTree: null, heroTalents: [] },
+        ],
+      }),
+    );
+    const b = r.buildChoice;
+    expect(b.trees.map((t) => [t.heroTree, t.count, t.medianAmount])).toEqual([
+      ['archon', 2, 290],
+      ['voidweaver', 1, 250],
+    ]);
+    expect(b.unknownTree).toBe(1);
+    expect(b.targetTreeVsBestPct).toBeCloseTo(((250 - 290) / 290) * 100, 6);
+  });
+});

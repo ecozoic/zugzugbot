@@ -1,0 +1,793 @@
+import type { TalentIndex } from '../sync/wcl/talent-index.js';
+import {
+  distinctUses,
+  median,
+  type ParseProfile,
+  type ProfileTalent,
+} from './profile.js';
+
+export type SetKind = 'same-tree' | 'mixed';
+
+/** One parse from the overall top N, for the build-choice section. */
+export interface BuildChoiceEntry {
+  player: string;
+  /** WCL ranking amount (dps/hps). */
+  amount: number;
+  heroTree: string | null;
+  /** Names of the hero talents this parse took. */
+  heroTalents: string[];
+}
+
+export interface CompareInput {
+  target: ParseProfile;
+  /** The execution comparison set: same hero tree, or mixed (see `setKind`). */
+  tops: ParseProfile[];
+  setKind: SetKind;
+  /** Why the set is mixed, when it is. */
+  setNote?: string;
+  scan: { scanned: number; sameTreeFound: number; scanCap: number };
+  /** Overall top N with their hero trees. */
+  buildChoice: BuildChoiceEntry[];
+  /** Hero-talent name → hero tree, for the target's class. */
+  heroAbilityTrees: Record<string, string>;
+}
+
+export interface Spread {
+  target: number;
+  median: number;
+  min: number;
+  max: number;
+  delta: number;
+  /** Relative to the median; null when the median is 0. */
+  deltaPct: number | null;
+}
+
+export interface AbilityRow {
+  name: string;
+  targetCpm: number;
+  medianCpm: number;
+  targetSharePct: number;
+  medianSharePct: number;
+  /** Damage/healing per second from this ability. */
+  targetAmount: number;
+  medianAmount: number;
+  /** How many of the tops cast it or got damage from it. */
+  usedByTops: number;
+  /** Heuristic dps/hps lost from casting it less often; null for uncast procs. */
+  estLoss: number | null;
+  flag?: 'missed' | 'extra';
+}
+
+export type CooldownSource = 'damage' | 'buff' | 'none';
+
+export interface OffensiveCooldownRow {
+  name: string;
+  /** Why it counts as offensive (see `classifyCooldown`). */
+  source: Exclude<CooldownSource, 'none'>;
+  /** Estimated cooldown, from the tops' shortest gaps. */
+  cooldownMs: number;
+  targetUses: number;
+  possibleUses: number;
+  missedUses: number;
+  targetUsesPerMin: number;
+  medianUsesPerMin: number;
+  targetFirstUseMs: number | null;
+  medianFirstUseMs: number | null;
+  /** Mean delay past the cooldown between consecutive uses. */
+  targetDriftMs: number | null;
+  medianDriftMs: number | null;
+  /** Heuristic dps/hps lost from missed uses; null for buff cooldowns. */
+  estLoss: number | null;
+}
+
+export interface UtilityCooldownRow {
+  name: string;
+  targetUses: number;
+  medianUses: number;
+}
+
+export interface BuffRow {
+  name: string;
+  targetUptimePct: number;
+  medianUptimePct: number;
+  delta: number;
+  flagged: boolean;
+}
+
+export interface TalentDiff {
+  name: string;
+  /** Share of tops (with talent data) that took it. */
+  topsPct: number;
+}
+
+export interface HeroTreeSplit {
+  heroTree: string;
+  count: number;
+  medianAmount: number;
+  /** Hero talents at least half of this tree's parses took. */
+  commonTalents: string[];
+}
+
+export interface BuildChoiceResult {
+  sampleSize: number;
+  targetTree: string | null;
+  trees: HeroTreeSplit[];
+  unknownTree: number;
+  overallMedianAmount: number;
+  /** Target tree's median vs the best tree's median in the overall top N. */
+  targetTreeVsBestPct: number | null;
+  /** Median of the same-tree execution set vs the overall top-N median. */
+  sameTreeSetVsOverallPct: number | null;
+  /** Other-tree abilities seen in the execution set and left out of it. */
+  excludedAbilities: Array<{ name: string; heroTree: string }>;
+}
+
+export type ImpactCategory = 'ability' | 'active-time' | 'cooldown' | 'death';
+
+export interface Impact {
+  category: ImpactCategory;
+  label: string;
+  /** Heuristic dps/hps lost. */
+  estLoss: number;
+  /** Share of the gap to the set median; null when there is no gap. */
+  pctOfGap: number | null;
+  caveat?: string;
+}
+
+export interface ComparisonResult {
+  target: {
+    player: string;
+    reportCode: string;
+    fightId: number;
+    heroTree: string | null;
+    amount: number;
+    durationMs: number;
+  };
+  set: {
+    kind: SetKind;
+    note?: string;
+    size: number;
+    scanned: number;
+    sameTreeFound: number;
+    scanCap: number;
+    players: Array<{ player: string; amount: number; heroTree: string | null }>;
+  };
+  output: { amount: Spread; activeTimePct: Spread; cpm: Spread };
+  /** Kept apart from execution: a longer kill lowers dps without any player error. */
+  killTime: {
+    targetMs: number;
+    medianMs: number;
+    deltaMs: number;
+    deltaPct: number | null;
+  };
+  buildChoice: BuildChoiceResult;
+  abilities: AbilityRow[];
+  cooldowns: {
+    offensive: OffensiveCooldownRow[];
+    utility: UtilityCooldownRow[];
+  };
+  buffs: BuffRow[];
+  talents: {
+    sampleSize: number;
+    missing: TalentDiff[];
+    extra: TalentDiff[];
+  };
+  gear: {
+    itemLevel: Spread | null;
+    primary: Spread | null;
+    secondaries: Array<{
+      stat: 'crit' | 'haste' | 'mastery' | 'vers';
+      target: number;
+      median: number;
+      targetSharePct: number;
+      medianSharePct: number;
+    }>;
+  };
+  deaths: Array<{
+    atMs: number;
+    killingAbility?: string;
+    timeLostMs: number;
+  }>;
+  impacts: Impact[];
+}
+
+// "≥ half the tops" (plan 2.5.2) for missed/extra abilities and buffs.
+const MAJORITY = 0.5;
+// Talent differences only count when the tops broadly agree (plan 2.5.5).
+const TALENT_AGREEMENT = 0.6;
+const BUFF_FLAG_PP = 10;
+// See classifyCooldown.
+const OPENER_WINDOW_MS = 20_000;
+
+/**
+ * Hero-talent names for a class, mapped to their tree. Used to keep
+ * tree-exclusive abilities (Archon's Halo for a Voidweaver) out of the
+ * execution comparison.
+ */
+export function heroAbilityTrees(
+  index: TalentIndex,
+  classSlug: string,
+): Record<string, string> {
+  const wanted = normalizeClass(classSlug);
+  const out: Record<string, string> = {};
+  for (const entry of Object.values(index.file.by_id)) {
+    if (entry.tree !== 'hero_talent' || !entry.hero_tree) continue;
+    if (normalizeClass(entry.class) !== wanted) continue;
+    out[entry.name] = entry.hero_tree;
+  }
+  return out;
+}
+
+function normalizeClass(name: string): string {
+  return name.replace(/[^a-z]/gi, '').toLowerCase();
+}
+
+export function spread(target: number, values: number[]): Spread {
+  const med = median(values);
+  return {
+    target,
+    median: med,
+    min: values.length > 0 ? Math.min(...values) : 0,
+    max: values.length > 0 ? Math.max(...values) : 0,
+    delta: target - med,
+    deltaPct: med !== 0 ? ((target - med) / med) * 100 : null,
+  };
+}
+
+/**
+ * Offensive vs utility, from what the tops do with the button:
+ * - `damage`: the ability deals damage/healing itself.
+ * - `buff`: it puts a same-named (or same-id) aura on the caster AND
+ *   the tops press it within the first 20s of the pull. We don't pull
+ *   a damage timeline (WCL points), so "used in the opener" stands in
+ *   for "damage rises during the buff": burst cooldowns are lined up
+ *   on pull, defensives and movement buttons aren't.
+ * - `none`: utility — listed, never scored.
+ */
+export function classifyCooldown(
+  name: string,
+  id: number,
+  tops: ParseProfile[],
+): CooldownSource {
+  const users = tops.filter((p) => abilityByName(p, name)?.casts);
+  if (users.length === 0) return 'none';
+  const amounts = users.map((p) => abilityByName(p, name)?.amount ?? 0);
+  if (median(amounts) > 0) return 'damage';
+  const withAura = users.filter((p) =>
+    p.buffUptimes.some((b) => b.name === name || b.id === id),
+  );
+  if (withAura.length < users.length * MAJORITY) return 'none';
+  const firstUses = users
+    .map((p) => abilityByName(p, name)?.castTimesMs[0])
+    .filter((t): t is number => t !== undefined);
+  return firstUses.length > 0 && median(firstUses) <= OPENER_WINDOW_MS
+    ? 'buff'
+    : 'none';
+}
+
+export function compare(input: CompareInput): ComparisonResult {
+  const { target, tops } = input;
+  if (tops.length === 0) {
+    throw new Error('compare needs at least one top parse');
+  }
+  const targetTree = target.heroTree;
+  const excluded = excludedNames(input);
+
+  const output = {
+    amount: spread(
+      target.amount,
+      tops.map((p) => p.amount),
+    ),
+    activeTimePct: spread(
+      target.activeTimePct,
+      tops.map((p) => p.activeTimePct),
+    ),
+    cpm: spread(
+      target.cpm,
+      tops.map((p) => p.cpm),
+    ),
+  };
+  const medianDurationMs = median(tops.map((p) => p.durationMs));
+  const killTime = {
+    targetMs: target.durationMs,
+    medianMs: medianDurationMs,
+    deltaMs: target.durationMs - medianDurationMs,
+    deltaPct:
+      medianDurationMs > 0
+        ? ((target.durationMs - medianDurationMs) / medianDurationMs) * 100
+        : null,
+  };
+
+  const abilities = compareAbilities(target, tops, excluded.names);
+  const cooldowns = compareCooldowns(target, tops, excluded.names);
+  const buffs = compareBuffs(target, tops, excluded.names);
+  const talents = compareTalents(target, tops);
+  const gear = compareGear(target, tops);
+  const deaths = target.deaths.map((d) => ({
+    ...d,
+    timeLostMs: Math.max(0, target.durationMs - d.atMs),
+  }));
+
+  const gap = output.amount.median - target.amount;
+  const impacts: Array<Omit<Impact, 'pctOfGap'>> = [];
+  for (const a of abilities) {
+    if (a.estLoss !== null && a.estLoss > 0) {
+      impacts.push({
+        category: 'ability',
+        label: `${a.name}: ${fmt1(a.targetCpm)} vs ${fmt1(a.medianCpm)} CPM`,
+        estLoss: a.estLoss,
+        ...(input.setKind === 'mixed' && a.flag === 'missed'
+          ? { caveat: 'mixed set: may be a talent or hero-tree difference' }
+          : {}),
+      });
+    }
+  }
+  const activeDelta = output.activeTimePct.median - target.activeTimePct;
+  if (activeDelta > 0) {
+    impacts.push({
+      category: 'active-time',
+      label: `Active time ${fmt1(target.activeTimePct)}% vs ${fmt1(output.activeTimePct.median)}%`,
+      estLoss: (activeDelta / 100) * target.amount,
+    });
+  }
+  for (const c of cooldowns.offensive) {
+    if (c.missedUses > 0) {
+      impacts.push({
+        category: 'cooldown',
+        label: `${c.name}: ${c.targetUses}/${c.possibleUses} uses`,
+        estLoss: c.estLoss ?? 0,
+      });
+    }
+  }
+  const firstDeath = deaths[0];
+  if (firstDeath && firstDeath.timeLostMs > 0) {
+    const alive = target.durationMs - firstDeath.timeLostMs;
+    impacts.push({
+      category: 'death',
+      label: `Died at ${fmtClock(firstDeath.atMs)}`,
+      estLoss:
+        alive > 0
+          ? (target.amount * firstDeath.timeLostMs) / alive
+          : target.amount,
+    });
+  }
+
+  return {
+    target: {
+      player: target.player,
+      reportCode: target.reportCode,
+      fightId: target.fightId,
+      heroTree: targetTree,
+      amount: target.amount,
+      durationMs: target.durationMs,
+    },
+    set: {
+      kind: input.setKind,
+      ...(input.setNote !== undefined ? { note: input.setNote } : {}),
+      size: tops.length,
+      scanned: input.scan.scanned,
+      sameTreeFound: input.scan.sameTreeFound,
+      scanCap: input.scan.scanCap,
+      players: tops.map((p) => ({
+        player: p.player,
+        amount: p.amount,
+        heroTree: p.heroTree,
+      })),
+    },
+    output,
+    killTime,
+    buildChoice: buildChoiceResult(input, excluded.seen),
+    abilities,
+    cooldowns,
+    buffs,
+    talents,
+    gear,
+    deaths,
+    impacts: impacts
+      .map((i) => ({
+        ...i,
+        pctOfGap: gap > 0 ? (i.estLoss / gap) * 100 : null,
+      }))
+      .sort((a, b) => b.estLoss - a.estLoss),
+  };
+}
+
+function fmt1(n: number): string {
+  return n.toFixed(1);
+}
+
+/**
+ * Abilities, buffs and cooldowns tied to a hero tree other than the
+ * target's. Anything the target itself used stays in: they evidently
+ * had access to it, so a name clash isn't a reason to hide it.
+ */
+function excludedNames(input: CompareInput): {
+  names: Set<string>;
+  seen: Array<{ name: string; heroTree: string }>;
+} {
+  const names = new Set<string>();
+  const seen: Array<{ name: string; heroTree: string }> = [];
+  const targetTree = input.target.heroTree;
+  if (targetTree === null) return { names, seen };
+  const targetUsed = new Set([
+    ...input.target.abilities.map((a) => a.name),
+    ...input.target.buffUptimes.map((b) => b.name),
+  ]);
+  for (const [name, tree] of Object.entries(input.heroAbilityTrees)) {
+    if (tree === targetTree || targetUsed.has(name)) continue;
+    names.add(name);
+    const inSet = input.tops.some(
+      (p) =>
+        p.abilities.some((a) => a.name === name) ||
+        p.buffUptimes.some((b) => b.name === name),
+    );
+    if (inSet) seen.push({ name, heroTree: tree });
+  }
+  seen.sort((a, b) => a.name.localeCompare(b.name));
+  return { names, seen };
+}
+
+function abilityByName(p: ParseProfile, name: string) {
+  return p.abilities.find((a) => a.name === name);
+}
+
+function compareAbilities(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+): AbilityRow[] {
+  const names = new Set<string>();
+  for (const a of target.abilities) names.add(a.name);
+  const counts = new Map<string, number>();
+  for (const p of tops) {
+    for (const a of p.abilities) {
+      if (a.casts > 0 || a.amount > 0) {
+        counts.set(a.name, (counts.get(a.name) ?? 0) + 1);
+      }
+    }
+  }
+  for (const [name, n] of counts) {
+    if (n >= tops.length * MAJORITY) names.add(name);
+  }
+
+  const rows: AbilityRow[] = [];
+  for (const name of names) {
+    if (excluded.has(name)) continue;
+    const t = abilityByName(target, name);
+    const perTop = tops.map((p) => abilityByName(p, name));
+    const cpms = perTop.map((a) => a?.cpm ?? 0);
+    const shares = perTop.map((a) => a?.sharePct ?? 0);
+    const amounts = tops.map(
+      (p, i) => (perTop[i]?.amount ?? 0) / (p.durationMs / 1000),
+    );
+    const usedByTops = counts.get(name) ?? 0;
+    const targetCpm = t?.cpm ?? 0;
+    const medianCpm = median(cpms);
+    const castByTops = perTop.filter((a) => a && a.casts > 0);
+
+    const targetAmount = (t?.amount ?? 0) / (target.durationMs / 1000);
+    const medianAmount = median(amounts);
+    let estLoss: number | null = null;
+    if ((t?.casts ?? 0) > 0 || castByTops.length > 0) {
+      const perCast =
+        t && t.casts > 0
+          ? t.amount / t.casts
+          : median(castByTops.map((a) => a!.amount / a!.casts));
+      // Capped at the ability's own dps gap: DoTs that are refreshed by
+      // other spells (few hard casts, huge damage per cast) would
+      // otherwise dwarf everything else.
+      estLoss = Math.min(
+        (Math.max(0, medianCpm - targetCpm) * perCast) / 60,
+        Math.max(0, medianAmount - targetAmount),
+      );
+    }
+
+    const targetUsed = (t?.casts ?? 0) > 0 || (t?.amount ?? 0) > 0;
+    const row: AbilityRow = {
+      name,
+      targetCpm,
+      medianCpm,
+      targetSharePct: t?.sharePct ?? 0,
+      medianSharePct: median(shares),
+      targetAmount,
+      medianAmount,
+      usedByTops,
+      estLoss,
+    };
+    if (!targetUsed && usedByTops >= tops.length * MAJORITY) {
+      row.flag = 'missed';
+    } else if (targetUsed && usedByTops < tops.length * MAJORITY) {
+      row.flag = 'extra';
+    }
+    rows.push(row);
+  }
+  return rows.sort(
+    (a, b) =>
+      (b.estLoss ?? 0) - (a.estLoss ?? 0) ||
+      b.medianSharePct - a.medianSharePct,
+  );
+}
+
+function compareCooldowns(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+): ComparisonResult['cooldowns'] {
+  const offensive: OffensiveCooldownRow[] = [];
+  const utility: UtilityCooldownRow[] = [];
+  const minutes = target.durationMs / 60_000;
+
+  for (const cd of target.cooldowns) {
+    if (excluded.has(cd.name)) continue;
+    const targetUses = cd.useTimesMs;
+    const topUses = tops.map((p) =>
+      distinctUses(abilityByName(p, cd.name)?.castTimesMs ?? []),
+    );
+    const source = classifyCooldown(cd.name, cd.id, tops);
+    if (source === 'none') {
+      utility.push({
+        name: cd.name,
+        targetUses: targetUses.length,
+        medianUses: median(topUses.map((u) => u.length)),
+      });
+      continue;
+    }
+
+    const estimated = estimateCooldownMs(topUses);
+    const cooldownMs = estimated ?? median(tops.map((p) => p.durationMs));
+    // No top used it twice: treat it as once per fight (potions).
+    const possibleUses =
+      estimated === null
+        ? Math.max(...topUses.map((u) => u.length))
+        : Math.floor(target.durationMs / cooldownMs) + 1;
+    const missedUses = Math.max(0, possibleUses - targetUses.length);
+    const perUse = median(
+      tops
+        .map((p, i) => {
+          const a = abilityByName(p, cd.name);
+          const uses = topUses[i]!.length;
+          return a && uses > 0 ? a.amount / uses : null;
+        })
+        .filter((v): v is number => v !== null),
+    );
+    const usedTops = topUses.filter((u) => u.length > 0);
+    const topDrifts = usedTops
+      .map((u) => driftMs(u, cooldownMs))
+      .filter((d): d is number => d !== null);
+
+    offensive.push({
+      name: cd.name,
+      source,
+      cooldownMs,
+      targetUses: targetUses.length,
+      possibleUses,
+      missedUses,
+      targetUsesPerMin: targetUses.length / minutes,
+      medianUsesPerMin: median(
+        topUses.map((u, i) => u.length / (tops[i]!.durationMs / 60_000)),
+      ),
+      targetFirstUseMs: targetUses[0] ?? null,
+      medianFirstUseMs:
+        usedTops.length > 0 ? median(usedTops.map((u) => u[0]!)) : null,
+      targetDriftMs: driftMs(targetUses, cooldownMs),
+      medianDriftMs: topDrifts.length > 0 ? median(topDrifts) : null,
+      estLoss:
+        source === 'damage'
+          ? (missedUses * perUse) / (target.durationMs / 1000)
+          : null,
+    });
+  }
+  return { offensive, utility };
+}
+
+/**
+ * The cooldown's length: median over tops of each top's shortest gap
+ * between uses. Tops rarely sit on a cooldown, so their shortest gap
+ * is close to the real cooldown; the median shrugs off a rare reset.
+ * Null when no top used it twice.
+ */
+function estimateCooldownMs(topUses: number[][]): number | null {
+  const shortest = topUses
+    .map((u) => {
+      if (u.length < 2) return null;
+      let min = Infinity;
+      for (let i = 1; i < u.length; i++) min = Math.min(min, u[i]! - u[i - 1]!);
+      return min;
+    })
+    .filter((v): v is number => v !== null);
+  return shortest.length > 0 ? median(shortest) : null;
+}
+
+function driftMs(uses: number[], cooldownMs: number): number | null {
+  if (uses.length < 2) return null;
+  let total = 0;
+  for (let i = 1; i < uses.length; i++) {
+    total += Math.max(0, uses[i]! - uses[i - 1]! - cooldownMs);
+  }
+  return total / (uses.length - 1);
+}
+
+function compareBuffs(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+): BuffRow[] {
+  const counts = new Map<string, number>();
+  for (const p of tops) {
+    for (const b of p.buffUptimes) {
+      counts.set(b.name, (counts.get(b.name) ?? 0) + 1);
+    }
+  }
+  const rows: BuffRow[] = [];
+  for (const [name, n] of counts) {
+    if (n < tops.length * MAJORITY || excluded.has(name)) continue;
+    const med = median(
+      tops.map(
+        (p) => p.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0,
+      ),
+    );
+    const t = target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0;
+    rows.push({
+      name,
+      targetUptimePct: t,
+      medianUptimePct: med,
+      delta: t - med,
+      flagged: med - t >= BUFF_FLAG_PP,
+    });
+  }
+  return rows.sort((a, b) => a.delta - b.delta);
+}
+
+function nonHeroTalents(p: ParseProfile): ProfileTalent[] | null {
+  return p.talents ? p.talents.filter((t) => !t.heroTree) : null;
+}
+
+// By name: the same talent can carry different entry ids across
+// builds (e.g. a node shared between specs), which would list it as
+// both missing and extra.
+function talentKey(t: ProfileTalent): string {
+  return t.name ?? `talent ${t.id}`;
+}
+
+function compareTalents(
+  target: ParseProfile,
+  tops: ParseProfile[],
+): ComparisonResult['talents'] {
+  const targetTalents = nonHeroTalents(target);
+  const topTalents = tops
+    .map(nonHeroTalents)
+    .filter((t): t is ProfileTalent[] => t !== null);
+  if (!targetTalents || topTalents.length === 0) {
+    return { sampleSize: topTalents.length, missing: [], extra: [] };
+  }
+  const counts = new Map<string, number>();
+  for (const talents of topTalents) {
+    for (const name of new Set(talents.map(talentKey))) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  const pct = (name: string) =>
+    ((counts.get(name) ?? 0) / topTalents.length) * 100;
+  const has = new Set(targetTalents.map(talentKey));
+  const missing: TalentDiff[] = [];
+  for (const [name] of counts) {
+    if (!has.has(name) && pct(name) >= TALENT_AGREEMENT * 100) {
+      missing.push({ name, topsPct: pct(name) });
+    }
+  }
+  const extra: TalentDiff[] = [...has]
+    .filter((name) => pct(name) <= (1 - TALENT_AGREEMENT) * 100)
+    .map((name) => ({ name, topsPct: pct(name) }));
+  const byPct = (a: TalentDiff, b: TalentDiff) =>
+    b.topsPct - a.topsPct || a.name.localeCompare(b.name);
+  return {
+    sampleSize: topTalents.length,
+    missing: missing.sort(byPct),
+    extra: extra.sort((a, b) => a.topsPct - b.topsPct),
+  };
+}
+
+const SECONDARIES = ['crit', 'haste', 'mastery', 'vers'] as const;
+
+function compareGear(
+  target: ParseProfile,
+  tops: ParseProfile[],
+): ComparisonResult['gear'] {
+  const ilvls = tops
+    .map((p) => p.itemLevel)
+    .filter((v): v is number => v !== undefined);
+  const withStats = tops.filter((p) => p.stats);
+  const ts = target.stats;
+  const share = (s: NonNullable<ParseProfile['stats']>, k: string) => {
+    const total = s.crit + s.haste + s.mastery + s.vers;
+    return total > 0 ? (s[k as (typeof SECONDARIES)[number]] / total) * 100 : 0;
+  };
+  return {
+    itemLevel:
+      target.itemLevel !== undefined && ilvls.length > 0
+        ? spread(target.itemLevel, ilvls)
+        : null,
+    primary:
+      ts && withStats.length > 0
+        ? spread(
+            ts.primary,
+            withStats.map((p) => p.stats!.primary),
+          )
+        : null,
+    secondaries:
+      ts && withStats.length > 0
+        ? SECONDARIES.map((stat) => ({
+            stat,
+            target: ts[stat],
+            median: median(withStats.map((p) => p.stats![stat])),
+            targetSharePct: share(ts, stat),
+            medianSharePct: median(withStats.map((p) => share(p.stats!, stat))),
+          }))
+        : [],
+  };
+}
+
+function buildChoiceResult(
+  input: CompareInput,
+  excludedSeen: Array<{ name: string; heroTree: string }>,
+): BuildChoiceResult {
+  const entries = input.buildChoice;
+  const byTree = new Map<string, BuildChoiceEntry[]>();
+  let unknownTree = 0;
+  for (const e of entries) {
+    if (e.heroTree === null) {
+      unknownTree++;
+      continue;
+    }
+    byTree.set(e.heroTree, [...(byTree.get(e.heroTree) ?? []), e]);
+  }
+  const trees: HeroTreeSplit[] = [...byTree.entries()]
+    .map(([heroTree, list]) => {
+      const talentCounts = new Map<string, number>();
+      for (const e of list) {
+        for (const t of new Set(e.heroTalents)) {
+          talentCounts.set(t, (talentCounts.get(t) ?? 0) + 1);
+        }
+      }
+      return {
+        heroTree,
+        count: list.length,
+        medianAmount: median(list.map((e) => e.amount)),
+        commonTalents: [...talentCounts.entries()]
+          .filter(([, n]) => n >= list.length * MAJORITY)
+          .map(([name]) => name)
+          .sort(),
+      };
+    })
+    .sort((a, b) => b.count - a.count || b.medianAmount - a.medianAmount);
+
+  const overallMedianAmount = median(entries.map((e) => e.amount));
+  const targetTree = input.target.heroTree;
+  const own = trees.find((t) => t.heroTree === targetTree);
+  const best = trees.reduce<HeroTreeSplit | null>(
+    (acc, t) => (acc === null || t.medianAmount > acc.medianAmount ? t : acc),
+    null,
+  );
+  const setMedian = median(input.tops.map((p) => p.amount));
+  return {
+    sampleSize: entries.length,
+    targetTree,
+    trees,
+    unknownTree,
+    overallMedianAmount,
+    targetTreeVsBestPct:
+      own && best && best.medianAmount > 0
+        ? ((own.medianAmount - best.medianAmount) / best.medianAmount) * 100
+        : null,
+    sameTreeSetVsOverallPct:
+      input.setKind === 'same-tree' && overallMedianAmount > 0
+        ? ((setMedian - overallMedianAmount) / overallMedianAmount) * 100
+        : null,
+    excludedAbilities: excludedSeen,
+  };
+}
+
+function fmtClock(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
