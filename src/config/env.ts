@@ -1,7 +1,8 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { wclEnvSchema } from './wcl-env.js';
 
-const schema = z.object({
+const schema = wclEnvSchema.extend({
   BOT_TOKEN: z.string().min(1),
   DISCORD_CLIENT_ID: z.string().min(1),
   DISCORD_GUILD_ID: z.string().optional(), // dev: register guild-scoped commands for instant updates
@@ -10,8 +11,6 @@ const schema = z.object({
   VOYAGE_API_KEY: z.string().min(1).startsWith('pa-'),
   BLIZZARD_CLIENT_ID: z.string().min(1).optional(),
   BLIZZARD_CLIENT_SECRET: z.string().min(1).optional(),
-  WCL_CLIENT_ID: z.string().min(1).optional(),
-  WCL_CLIENT_SECRET: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof schema>;

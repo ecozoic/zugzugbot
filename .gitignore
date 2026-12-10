@@ -3,6 +3,7 @@ dist/
 .env
 .env.local
 data/vectra.json
+data/wcl-cache/
 kb/.obsidian/
 .claude/settings.local.json
 .claude/worktrees/

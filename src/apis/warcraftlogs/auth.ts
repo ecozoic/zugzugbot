@@ -1,4 +1,4 @@
-import { env } from '../../config/env.js';
+import { wclEnv } from '../../config/wcl-env.js';
 
 interface AccessToken {
   token: string;
@@ -14,8 +14,8 @@ export async function getAccessToken(): Promise<string> {
   if (cached && Date.now() < cached.expiresAt - SAFETY_WINDOW_MS) {
     return cached.token;
   }
-  const clientId = env.WCL_CLIENT_ID;
-  const clientSecret = env.WCL_CLIENT_SECRET;
+  const clientId = wclEnv.WCL_CLIENT_ID;
+  const clientSecret = wclEnv.WCL_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
     throw new Error(
       'WCL_CLIENT_ID and WCL_CLIENT_SECRET must be set to call the Warcraft Logs API',
