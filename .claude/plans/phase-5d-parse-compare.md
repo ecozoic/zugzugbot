@@ -21,7 +21,7 @@ locally, **then** wire it into Discord as `/zzparse`.
 ### CLI (5d-1 → 5d-3)
 
 ```
-npm run parse -- <wcl-report-url> <player-name> [--top 10] [--ilvl-bracket] [--no-llm] [--refresh]
+npm run parse -- <wcl-report-url> <player-name> [--top 10] [--page-cap 10] [--ilvl-bracket] [--no-llm] [--refresh]
 ```
 
 - `<wcl-report-url>` — e.g. `https://www.warcraftlogs.com/reports/AbC123xYz?fight=14`.
@@ -132,7 +132,7 @@ different rates:
 |---------------------------|-------------------------------------------------------|-------------|--------------------------------|
 | per-parse data (2.3)      | `parse:<code>:<fight>:<sourceID>`                     | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
 | report metadata (2.1)     | `report:<code>`                                       | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
-| rankings list (2.2)       | `rankings:<encounter>:<diff>:<class>:<spec>:<metric>:<bracket>` | 24 hours | `WCL_CACHE_TTL_RANKINGS_HOURS` |
+| rankings page (2.2, 2.5a) | `rankings:<encounter>:<diff>:<class>:<spec>:<metric>:<bracket>:talents:p<page>` | 24 hours | `WCL_CACHE_TTL_RANKINGS_HOURS` |
 
 Rationale: an uploaded fight barely changes (only while a report is
 still being live-logged), so parses can live long. Top-N rankings move
@@ -190,7 +190,11 @@ target's delta (absolute + %). Dimensions:
    target never cast but ≥ half the tops did, and vice versa.
 3. **Cooldowns:** uses vs. possible uses, first-use time (pre-pull/opener),
    average drift between uses.
-4. **Buff uptimes:** per buff, flag ≥ 10pp below median.
+4. **Buff uptimes:** per buff, flag ≥ 10pp below median. Buffs others
+   cast on the player (HoTs, absorbs, raid buffs) are listed, not
+   scored: a documented list in `src/parse/buffs.ts` plus any buff named
+   after another class's talent (unless the target cast it). The Buffs
+   table has no aura source, so this is name-based.
 5. **Talents:** nodes the target differs from the top-set majority on
    (≥ 60% of tops agree). Lists differences, doesn't judge them.
 6. **Gear/stats:** ilvl delta, secondary-stat distribution vs. median.
@@ -216,17 +220,48 @@ Archon.
   talent index's `hero_tree` field (same approach as
   `summarizeHeroTrees` in `src/sync/wcl/aggregate.ts`; reuse it).
   `null` when CombatantInfo is missing.
+- **Talent index prerequisite** (fixed 2026-12-10): Blizzard's
+  talent-tree response repeats hero-tree nodes inside
+  `class_talent_nodes`/`spec_talent_nodes` and lists every hero tree of
+  the class. The sync now skips hero nodes in the class/spec walk, lets
+  a hero sighting win in `registerTalent`, and walks only the spec's own
+  hero trees (`playable-specialization.hero_talent_trees`). Every class
+  has all its hero trees, each listing its two specs.
 - **Comparison is split in two:**
-  1. **Execution (same tree):** the comparison set is the top N parses
-     *on the target's hero tree*. Rankings have no hero-tree filter, so
-     walk ranking pages, load CombatantInfo (cached), keep same-tree
-     parses until N are found or a scan cap is hit (default 50 parses
-     scanned). Fewer than 5 found → say so and fall back to mixed with
-     the caveats below.
-  2. **Build choice (cross tree):** from the overall top N, report the
-     hero-tree split (e.g. "9/10 Archon") and median amount per tree,
-     so "your tree is behind on this boss by ~X%" is its own finding,
-     separate from execution.
+  1. **Execution (same tree, like with like):** the comparison set is
+     the best N parses *on the target's hero tree*, at whatever overall
+     rank they appear. `characterRankings(includeCombatantInfo: true)`
+     returns every row's `talents` (`{talentID, points}`, talent
+     *entry* ids) in the same request as the page, so there is no
+     per-candidate scan:
+     - `src/parse/hero-tree.ts`: entry ids can't be looked up in the
+       node-keyed index, so the target's own CombatantInfo (entry id +
+       node id) gives its hero tree's entry ids. A row sharing any one
+       of them is on the target's tree (hero talents are tree-exclusive).
+       A row with talents but none of them is the spec's other tree
+       (each spec has exactly two; flagged as inferred).
+     - Walk rankings pages (100 rows, 1 request, ~1 WCL point each)
+       until N same-tree parses are loaded or `--page-cap` (default 10
+       pages = top 1000) is hit. Only kept parses get the full
+       per-parse load; one that fails to load is skipped and the walk
+       continues. Rankings pages are cached per page
+       (`rankings:…:talents:p<N>`, gear dropped) with the rankings TTL.
+     - Any same-tree parse found → same-tree set; fewer than N is
+       labelled a small sample. Mixed fallback (overall top N, caveats
+       below) only when none is found within the page cap, or the
+       target's tree is unknown.
+     - Report shows the overall rank range of the execution set.
+     - Server-side filtering was tried: the `filter` arg accepts
+       `abilities.<spellId>` (e.g. `abilities.263165`, Void Torrent,
+       matches Voidweaver rows; other keys are size/ilvl/duration/date/
+       role counts/items/`<classId>.<specId>.<count>`), but it filters
+       each 100-row page after the fact (page 5 filtered still covers
+       ranks 401–500), so it saves no requests. Not used.
+  2. **Build choice (quick, tree-independent):** from the overall top N
+     (page 1, same response), report the hero-tree split (e.g. "10/10
+     Archon") and median amount per tree, so "your tree is behind on
+     this boss by ~X%" is its own finding, separate from execution. No
+     deeper cross-tree breakdown.
 - **Tree-exclusive abilities** (ability's `hero_tree` set and ≠ target
   tree) are never reported as missed casts / missed cooldowns. They are
   listed under the build-choice section instead.
