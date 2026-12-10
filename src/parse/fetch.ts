@@ -226,6 +226,52 @@ export async function loadParseData(
   );
 }
 
+const COMBATANT_INFO_QUERY = `
+  query CombatantInfo($code: String!, $fight: Int!, $source: Int!) {
+    reportData {
+      report(code: $code) {
+        events(dataType: CombatantInfo, fightIDs: [$fight], sourceID: $source) {
+          data
+        }
+      }
+    }
+  }
+`;
+
+interface CombatantInfoResponse {
+  reportData: {
+    report: { events: { data: CombatantInfoData[] } | null } | null;
+  };
+}
+
+/**
+ * Just one player's CombatantInfo — a fraction of a full parse load.
+ * Used to read a ranked parse's hero tree before deciding whether to
+ * load the whole parse.
+ */
+export async function loadCombatantInfo(
+  ctx: WclFetchContext,
+  args: { code: string; fightId: number; sourceId: number },
+): Promise<CombatantInfoData | null> {
+  const { code, fightId, sourceId } = args;
+  return ctx.cache.cached(
+    `combatant:${code}:${fightId}:${sourceId}`,
+    ctx.parseTtlMs,
+    async () => {
+      const res = await graphql<CombatantInfoResponse>(COMBATANT_INFO_QUERY, {
+        code,
+        fight: fightId,
+        source: sourceId,
+      });
+      const report = res.reportData.report;
+      if (!report) {
+        throw new Error(`Report ${code} not found (private or deleted?)`);
+      }
+      return report.events?.data[0] ?? null;
+    },
+  );
+}
+
 export interface LoadRankingsArgs {
   encounterId: number;
   difficulty: number;
@@ -233,13 +279,16 @@ export interface LoadRankingsArgs {
   specName: string;
   metric: WclMetric;
   bracket?: number;
+  /** 1-based; defaults to 1. */
+  page?: number;
 }
 
-/** First page (100) of rankings; callers slice the top N. */
+/** One page (100) of rankings, best first. */
 export async function loadRankings(
   ctx: WclFetchContext,
   args: LoadRankingsArgs,
 ): Promise<CharacterRanking[]> {
+  const page = args.page ?? 1;
   const key = [
     'rankings',
     args.encounterId,
@@ -248,6 +297,8 @@ export async function loadRankings(
     args.specName,
     args.metric,
     args.bracket ?? 'all',
+    // Page 1 keeps the pre-pagination key so existing entries stay valid.
+    ...(page > 1 ? [`p${page}`] : []),
   ].join(':');
   return ctx.cache.cached(key, ctx.rankingsTtlMs, async () => {
     const blob = await fetchEncounterRankings({
@@ -256,6 +307,7 @@ export async function loadRankings(
       specName: args.specName,
       difficulty: args.difficulty,
       metric: args.metric,
+      page,
       ...(args.bracket !== undefined ? { bracket: args.bracket } : {}),
     });
     if (!blob) {
@@ -265,6 +317,25 @@ export async function loadRankings(
     }
     return blob.rankings ?? [];
   });
+}
+
+const RATE_LIMIT_QUERY = `
+  query RateLimit {
+    rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn }
+  }
+`;
+
+export interface RateLimit {
+  limitPerHour: number;
+  pointsSpentThisHour: number;
+  /** Seconds until the hourly window resets. */
+  pointsResetIn: number;
+}
+
+/** Live (never cached): the CLI reads it before and after a run to report points spent. */
+export async function loadRateLimit(): Promise<RateLimit> {
+  const res = await graphql<{ rateLimitData: RateLimit }>(RATE_LIMIT_QUERY);
+  return res.rateLimitData;
 }
 
 const ZONE_BRACKETS_QUERY = `
