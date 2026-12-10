@@ -1,12 +1,18 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildTalentIndex } from '../../sync/wcl/talent-index.js';
+import {
+  buildTalentIndex,
+  loadTalentIndex,
+} from '../../sync/wcl/talent-index.js';
 import {
   activeTimePct,
   applyCooldowns,
   averageItemLevel,
   buildProfile,
   detectCooldowns,
+  detectHeroTree,
+  distinctUses,
   median,
   type ParseProfile,
   type ParseRef,
@@ -234,6 +240,7 @@ function fakeProfile(
     cooldowns: [],
     buffUptimes: [],
     deaths: [],
+    heroTree: null,
   };
 }
 
@@ -277,6 +284,48 @@ describe('detectCooldowns', () => {
 
   it('returns [] with no tops', () => {
     expect(detectCooldowns([])).toEqual([]);
+  });
+
+  it('treats back-to-back casts (self + ally Power Infusion) as one use', () => {
+    const twin = [5_000, 5_100, 125_000, 125_100, 245_000, 245_100];
+    const tops = [0, 1, 2].map(() =>
+      fakeProfile(300_000, [{ id: 10060, name: 'PI', castTimesMs: twin }]),
+    );
+    expect(detectCooldowns(tops)).toEqual([{ id: 10060, name: 'PI' }]);
+    expect(distinctUses(twin)).toEqual([5_000, 125_000, 245_000]);
+  });
+});
+
+describe('hero tree detection', () => {
+  const realIndex = () =>
+    loadTalentIndex(
+      fileURLToPath(
+        new URL('../../../data/blizz/talent-index.json', import.meta.url),
+      ),
+    );
+
+  it('reads the hero tree from talent node ids', async () => {
+    const index = await realIndex();
+    expect(buildProfile(celna.ref, celna.raw, index).heroTree).toBe(
+      'voidweaver',
+    );
+    expect(buildProfile(blevota.ref, blevota.raw, index).heroTree).toBe(
+      'archon',
+    );
+    expect(detectHeroTree(celna.raw.combatantInfo, index)).toBe('voidweaver');
+  });
+
+  it('marks hero talents with their tree', async () => {
+    const index = await realIndex();
+    const talents = buildProfile(celna.ref, celna.raw, index).talents ?? [];
+    const hero = talents.filter((t) => t.heroTree);
+    expect(hero.length).toBeGreaterThan(0);
+    expect(hero.every((t) => t.heroTree === 'voidweaver')).toBe(true);
+  });
+
+  it('is null without CombatantInfo or a talent index', () => {
+    expect(buildProfile(celna.ref, celna.raw).heroTree).toBeNull();
+    expect(detectHeroTree(null, undefined)).toBeNull();
   });
 });
 

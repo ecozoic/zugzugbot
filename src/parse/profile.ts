@@ -6,6 +6,7 @@ import type {
   CombatantInfoGearItem,
   DeathsTable,
 } from '../apis/warcraftlogs/index.js';
+import { summarizeHeroTrees } from '../sync/wcl/aggregate.js';
 import { extractLoadout } from '../sync/wcl/loadouts.js';
 import type { WclMetric } from '../sync/wcl/specs.js';
 import {
@@ -70,7 +71,18 @@ export interface ParseProfile {
     vers: number;
     primary: number;
   };
-  talents?: Array<{ id: number; nodeId?: number; name?: string; rank: number }>;
+  talents?: ProfileTalent[];
+  /** Hero talent tree slug (e.g. `voidweaver`); null without CombatantInfo or a talent index. */
+  heroTree: string | null;
+}
+
+export interface ProfileTalent {
+  id: number;
+  nodeId?: number;
+  name?: string;
+  rank: number;
+  /** Set only for hero-tree talents. */
+  heroTree?: string;
 }
 
 // Fixed, un-hasted GCD. Every cast "covers" this much time; with haste
@@ -132,6 +144,7 @@ export function buildProfile(
       if (d.killingBlow?.name) death.killingAbility = d.killingBlow.name;
       return death;
     }),
+    heroTree: detectHeroTree(raw.combatantInfo, talentIndex),
   };
 
   if (raw.combatantInfo) {
@@ -153,18 +166,16 @@ export function buildProfile(
     };
     if (loadout.talents.length > 0) {
       profile.talents = loadout.talents.map((t) => {
-        const talent: {
-          id: number;
-          nodeId?: number;
-          name?: string;
-          rank: number;
-        } = { id: t.id, rank: t.rank };
+        const talent: ProfileTalent = { id: t.id, rank: t.rank };
         if (t.nodeID !== undefined) {
           talent.nodeId = t.nodeID;
-          const name = talentIndex
-            ? lookupTalentByNode(talentIndex, t.nodeID)?.name
+          const meta = talentIndex
+            ? lookupTalentByNode(talentIndex, t.nodeID)
             : undefined;
-          if (name) talent.name = name;
+          if (meta?.name) talent.name = meta.name;
+          if (meta?.tree === 'hero_talent' && meta.hero_tree) {
+            talent.heroTree = meta.hero_tree;
+          }
         }
         return talent;
       });
@@ -172,6 +183,16 @@ export function buildProfile(
   }
 
   return profile;
+}
+
+/** The hero tree the player took the most talents from, via `summarizeHeroTrees`. */
+export function detectHeroTree(
+  combatantInfo: CombatantInfoData | null,
+  talentIndex: TalentIndex | undefined,
+): string | null {
+  if (!combatantInfo || !talentIndex) return null;
+  return summarizeHeroTrees([extractLoadout(combatantInfo)], talentIndex)
+    .dominant;
 }
 
 /**
@@ -341,8 +362,8 @@ export function averageItemLevel(
 /**
  * Data-driven cooldown list: an ability is a cooldown when its typical
  * spacing across the top parses is ≥ 45s. Per parse, spacing is the
- * median gap between casts, or the fight length when it was cast only
- * once. Only abilities a majority of the tops cast count, so a
+ * median gap between distinct uses, or the fight length when it was
+ * used only once. Only abilities a majority of the tops cast count, so a
  * minority's utility button (e.g. shields on a few players) doesn't
  * make the list.
  */
@@ -354,8 +375,7 @@ export function detectCooldowns(
   for (const p of tops) {
     for (const a of p.abilities) {
       if (a.castTimesMs.length === 0) continue;
-      const spacing =
-        a.castTimesMs.length === 1 ? p.durationMs : median(gaps(a.castTimesMs));
+      const spacing = castSpacingMs(a.castTimesMs, p.durationMs);
       const entry = spacings.get(a.name) ?? { id: a.id, values: [] };
       entry.values.push(spacing);
       spacings.set(a.name, entry);
@@ -379,10 +399,35 @@ export function applyCooldowns(
     cooldowns: cooldowns.map(({ id, name }) => ({
       id,
       name,
-      useTimesMs:
+      useTimesMs: distinctUses(
         profile.abilities.find((a) => a.name === name)?.castTimesMs ?? [],
+      ),
     })),
   };
+}
+
+// Casts this close together are one use: Power Infusion is often cast
+// on self and an ally back to back, which would otherwise read as a
+// 0s spacing and hide the cooldown.
+const SAME_USE_MS = 1000;
+
+/** Distinct uses: casts within 1s of the previous kept cast are merged. */
+export function distinctUses(sortedTimesMs: number[]): number[] {
+  const out: number[] = [];
+  for (const t of sortedTimesMs) {
+    const last = out[out.length - 1];
+    if (last === undefined || t - last > SAME_USE_MS) out.push(t);
+  }
+  return out;
+}
+
+/** Median gap between uses, or the fight length for a single use. */
+export function castSpacingMs(
+  sortedTimesMs: number[],
+  durationMs: number,
+): number {
+  const uses = distinctUses(sortedTimesMs);
+  return uses.length <= 1 ? durationMs : median(gaps(uses));
 }
 
 function gaps(sorted: number[]): number[] {
