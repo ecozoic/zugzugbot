@@ -49,6 +49,7 @@ function renderHeader(r: ComparisonResult, ctx: RenderContext): string {
     lines.push(
       `Execution set: **${s.size} ${treeName(t.heroTree)} parses** (${s.scanned} ranked parses scanned, cap ${s.scanCap}).`,
     );
+    if (s.note) lines.push('', `> **Note:** ${s.note}`);
   } else {
     lines.push(
       `Execution set: **mixed**, ${s.size} parses (${s.sameTreeFound} ${treeName(t.heroTree)} in ${s.scanned} scanned).`,

@@ -23,7 +23,7 @@ export interface CompareInput {
   /** The execution comparison set: same hero tree, or mixed (see `setKind`). */
   tops: ParseProfile[];
   setKind: SetKind;
-  /** Why the set is mixed, when it is. */
+  /** Why the set is mixed, or that a same-tree set is a small sample. */
   setNote?: string;
   scan: { scanned: number; sameTreeFound: number; scanCap: number };
   /** Overall top N with their hero trees. */

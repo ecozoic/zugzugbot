@@ -125,9 +125,35 @@ describe('renderReport (same tree, no data gaps)', () => {
       'Execution set: **5 Voidweaver parses** (37 ranked parses scanned, cap 50).',
     );
     expect(md).toContain('## Execution (vs Voidweaver parses)');
+    expect(md).not.toContain('Small sample');
     expect(section(md, 'Deaths')).toContain('None.');
     expect(section(md, 'Talents')).toContain('Talent data unavailable.');
     expect(section(md, 'Gear')).toContain('Gear data unavailable.');
+  });
+});
+
+describe('renderReport (same tree, small sample)', () => {
+  it('shows the small-sample note under the set line', () => {
+    const p = () =>
+      fakeProfile({
+        heroTree: 'voidweaver',
+        abilities: [{ name: 'Nuke', castTimesMs: [0], amount: 100_000 }],
+      });
+    const md = renderReport(
+      compare({
+        target: p(),
+        tops: [p(), p(), p(), p(), p(), p()],
+        setKind: 'same-tree',
+        setNote:
+          'Small sample (6 parses): only 6 voidweaver parses in the top 50 scanned (scan cap 50).',
+        scan: { scanned: 50, sameTreeFound: 6, scanCap: 50 },
+        buildChoice: [],
+        heroAbilityTrees: {},
+      }),
+      ctx,
+    );
+    expect(md).toContain('Execution set: **6 Voidweaver parses**');
+    expect(md).toContain('> **Note:** Small sample (6 parses)');
   });
 });
 

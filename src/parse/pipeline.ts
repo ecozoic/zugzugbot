@@ -57,7 +57,7 @@ export interface ComparisonSet {
   /** The execution comparison set (same hero tree unless `setKind` is mixed). */
   tops: LoadedTop[];
   setKind: SetKind;
-  /** Why the set is mixed, when it is. */
+  /** Why the set is mixed, or that a same-tree set is a small sample. */
   setNote?: string;
   scan: { scanned: number; sameTreeFound: number; scanCap: number };
   /** Overall top N with hero trees, for the build-choice section. */
@@ -107,7 +107,7 @@ export async function loadComparisonSet(
 ): Promise<ComparisonSet> {
   const log = args.log ?? (() => undefined);
   const { code } = args.report;
-  const scanCap = Math.max(args.scanCap, args.top);
+  const scanCap = args.scanCap;
 
   const meta = await loadReportMeta(ctx, code);
   const { fight, warnings } = selectFight(meta.fights, args.report.fightId);
@@ -214,6 +214,10 @@ export async function loadComparisonSet(
   if (targetTree !== null && sameTree.length >= MIN_SAME_TREE) {
     tops = sameTree;
     setKind = 'same-tree';
+    if (sameTree.length < args.top) {
+      setNote = `Small sample (${sameTree.length} parses): only ${sameTree.length} ${targetTree} parses in the top ${scanned} scanned (scan cap ${scanCap}).`;
+      warnings.push(setNote);
+    }
   } else {
     setKind = 'mixed';
     setNote =
