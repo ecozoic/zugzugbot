@@ -203,6 +203,37 @@ Estimated impact (heuristic, so Claude has something to rank by):
 
 These are rough on purpose. The LLM gets the raw deltas too.
 
+### 2.5a Hero talent tree (first-class dimension)
+
+Requested 2026-12-10. Hero tree is a build choice that changes the
+ability set itself (e.g. Shadow: Archon has Halo, Voidweaver has
+Void Blast / Entropic Rift). Comparing across trees without accounting
+for it produces false "you never cast X" findings — the first Celna
+run flagged missing Halo, but Celna is Voidweaver and the tops are
+Archon.
+
+- `ParseProfile.heroTree` — detected from `talentTree` nodeIDs via the
+  talent index's `hero_tree` field (same approach as
+  `summarizeHeroTrees` in `src/sync/wcl/aggregate.ts`; reuse it).
+  `null` when CombatantInfo is missing.
+- **Comparison is split in two:**
+  1. **Execution (same tree):** the comparison set is the top N parses
+     *on the target's hero tree*. Rankings have no hero-tree filter, so
+     walk ranking pages, load CombatantInfo (cached), keep same-tree
+     parses until N are found or a scan cap is hit (default 50 parses
+     scanned). Fewer than 5 found → say so and fall back to mixed with
+     the caveats below.
+  2. **Build choice (cross tree):** from the overall top N, report the
+     hero-tree split (e.g. "9/10 Archon") and median amount per tree,
+     so "your tree is behind on this boss by ~X%" is its own finding,
+     separate from execution.
+- **Tree-exclusive abilities** (ability's `hero_tree` set and ≠ target
+  tree) are never reported as missed casts / missed cooldowns. They are
+  listed under the build-choice section instead.
+- The LLM prompt gets both sections explicitly labelled, and the
+  system prompt says to attribute gaps to tree choice vs execution
+  separately.
+
 ### 2.6 LLM analysis
 
 `buildParseAnalysisPrompt(comparison, spec, boss)` — pure, tested.
