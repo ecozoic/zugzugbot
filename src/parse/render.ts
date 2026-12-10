@@ -45,19 +45,30 @@ function renderHeader(r: ComparisonResult, ctx: RenderContext): string {
     `Report \`${t.reportCode}\` fight ${t.fightId}. Hero tree: **${treeName(t.heroTree)}**.`,
   ];
   const s = r.set;
+  const scanned = `${s.rowsScanned} ranked parses on ${s.pagesScanned} rankings page(s) scanned, cap ${s.pageCap}`;
   if (s.kind === 'same-tree') {
     lines.push(
-      `Execution set: **${s.size} ${treeName(t.heroTree)} parses** (${s.scanned} ranked parses scanned, cap ${s.scanCap}).`,
+      `Execution set: **${s.size} ${treeName(t.heroTree)} parses**${rankRange(s.players)} (${scanned}).`,
     );
     if (s.note) lines.push('', `> **Note:** ${s.note}`);
   } else {
     lines.push(
-      `Execution set: **mixed**, ${s.size} parses (${s.sameTreeFound} ${treeName(t.heroTree)} in ${s.scanned} scanned).`,
+      `Execution set: **mixed**, ${s.size} parses${rankRange(s.players)} (${s.sameTreeFound} ${treeName(t.heroTree)} found in ${scanned}).`,
       '',
       `> **Warning:** ${s.note ?? 'mixed comparison set'}`,
     );
   }
   return lines.join('\n');
+}
+
+function rankRange(players: ComparisonResult['set']['players']): string {
+  const ranks = players
+    .map((p) => p.rank)
+    .filter((n): n is number => n !== null);
+  if (ranks.length === 0) return '';
+  const lo = Math.min(...ranks);
+  const hi = Math.max(...ranks);
+  return lo === hi ? `, overall rank ${lo}` : `, overall ranks ${lo} to ${hi}`;
 }
 
 function renderSummary(r: ComparisonResult, ctx: RenderContext): string {
@@ -120,16 +131,21 @@ function renderBuildChoice(r: ComparisonResult, ctx: RenderContext): string {
     `Overall top ${b.sampleSize}: ${split}${b.unknownTree > 0 ? `, ${b.unknownTree} unknown` : ''}.`,
     '',
     table(
-      ['Hero tree', 'Parses', `Median ${m}`, 'Common hero talents'],
+      ['Hero tree', 'Parses', `Median ${m}`],
       b.trees.map((t) => [
         treeName(t.heroTree) + (t.heroTree === b.targetTree ? ' (you)' : ''),
         String(t.count),
         fmtInt(t.medianAmount),
-        t.commonTalents.join(', ') || '-',
       ]),
     ),
   );
   const notes: string[] = [];
+  const inferred = b.trees.reduce((n, t) => n + t.inferred, 0);
+  if (inferred > 0) {
+    notes.push(
+      `Trees are read from each ranking's talents; ${inferred} parse(s) with no hero talent in common with yours are counted as the spec's other tree.`,
+    );
+  }
   if (b.targetTreeVsBestPct !== null && b.targetTreeVsBestPct < 0) {
     notes.push(
       `${treeName(b.targetTree)} median is ${signedPct(b.targetTreeVsBestPct)} vs the best tree in the overall top ${b.sampleSize}.`,
@@ -144,12 +160,21 @@ function renderBuildChoice(r: ComparisonResult, ctx: RenderContext): string {
   }
   if (r.set.sameTreeFound === 0 && b.targetTree !== null) {
     notes.push(
-      `No ${treeName(b.targetTree)} parse in the top ${r.set.scanned} ranked parses: at the top of this boss the tree is rarely played, which is itself a build-choice signal.`,
+      `No ${treeName(b.targetTree)} parse in the top ${r.set.rowsScanned} ranked parses: at the top of this boss the tree is rarely played, which is itself a build-choice signal.`,
     );
   } else if (r.set.kind === 'mixed') {
     notes.push(
-      `Only ${r.set.sameTreeFound} ${treeName(b.targetTree)} parse(s) in the top ${r.set.scanned} ranked parses.`,
+      `Only ${r.set.sameTreeFound} ${treeName(b.targetTree)} parse(s) in the top ${r.set.rowsScanned} ranked parses.`,
     );
+  } else if (b.targetTree !== null) {
+    const ranks = r.set.players
+      .map((p) => p.rank)
+      .filter((n): n is number => n !== null);
+    if (ranks.length > 0 && Math.min(...ranks) > b.sampleSize) {
+      notes.push(
+        `The highest-ranked ${treeName(b.targetTree)} parse in the execution set is #${Math.min(...ranks)} overall.`,
+      );
+    }
   }
   if (b.sameTreeSetVsOverallPct !== null) {
     notes.push(

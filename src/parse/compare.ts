@@ -14,8 +14,20 @@ export interface BuildChoiceEntry {
   /** WCL ranking amount (dps/hps). */
   amount: number;
   heroTree: string | null;
-  /** Names of the hero talents this parse took. */
-  heroTalents: string[];
+  /** True when the tree was inferred as the spec's other tree (see classifyRankingTree). */
+  heroTreeInferred: boolean;
+}
+
+/** How the rankings were walked to find the execution set. */
+export interface ScanInfo {
+  pagesScanned: number;
+  pageCap: number;
+  /** Ranking rows looked at (excluding the target's own parse). */
+  rowsScanned: number;
+  /** Rows on the target's hero tree among those scanned. */
+  sameTreeFound: number;
+  /** Overall rank (1-based) of each parse in `tops`, same order. */
+  keptRanks: number[];
 }
 
 export interface CompareInput {
@@ -25,7 +37,7 @@ export interface CompareInput {
   setKind: SetKind;
   /** Why the set is mixed, or that a same-tree set is a small sample. */
   setNote?: string;
-  scan: { scanned: number; sameTreeFound: number; scanCap: number };
+  scan: ScanInfo;
   /** Overall top N with their hero trees. */
   buildChoice: BuildChoiceEntry[];
   /** Hero-talent name → hero tree, for the target's class. */
@@ -104,8 +116,8 @@ export interface HeroTreeSplit {
   heroTree: string;
   count: number;
   medianAmount: number;
-  /** Hero talents at least half of this tree's parses took. */
-  commonTalents: string[];
+  /** Parses counted here by inference (no hero talent shared with the target). */
+  inferred: number;
 }
 
 export interface BuildChoiceResult {
@@ -147,10 +159,17 @@ export interface ComparisonResult {
     kind: SetKind;
     note?: string;
     size: number;
-    scanned: number;
+    pagesScanned: number;
+    pageCap: number;
+    rowsScanned: number;
     sameTreeFound: number;
-    scanCap: number;
-    players: Array<{ player: string; amount: number; heroTree: string | null }>;
+    players: Array<{
+      player: string;
+      amount: number;
+      heroTree: string | null;
+      /** Overall rank on the rankings, when known. */
+      rank: number | null;
+    }>;
   };
   output: { amount: Spread; activeTimePct: Spread; cpm: Spread };
   /** Kept apart from execution: a longer kill lowers dps without any player error. */
@@ -365,13 +384,15 @@ export function compare(input: CompareInput): ComparisonResult {
       kind: input.setKind,
       ...(input.setNote !== undefined ? { note: input.setNote } : {}),
       size: tops.length,
-      scanned: input.scan.scanned,
+      pagesScanned: input.scan.pagesScanned,
+      pageCap: input.scan.pageCap,
+      rowsScanned: input.scan.rowsScanned,
       sameTreeFound: input.scan.sameTreeFound,
-      scanCap: input.scan.scanCap,
-      players: tops.map((p) => ({
+      players: tops.map((p, i) => ({
         player: p.player,
         amount: p.amount,
         heroTree: p.heroTree,
+        rank: input.scan.keptRanks[i] ?? null,
       })),
     },
     output,
@@ -742,23 +763,12 @@ function buildChoiceResult(
     byTree.set(e.heroTree, [...(byTree.get(e.heroTree) ?? []), e]);
   }
   const trees: HeroTreeSplit[] = [...byTree.entries()]
-    .map(([heroTree, list]) => {
-      const talentCounts = new Map<string, number>();
-      for (const e of list) {
-        for (const t of new Set(e.heroTalents)) {
-          talentCounts.set(t, (talentCounts.get(t) ?? 0) + 1);
-        }
-      }
-      return {
-        heroTree,
-        count: list.length,
-        medianAmount: median(list.map((e) => e.amount)),
-        commonTalents: [...talentCounts.entries()]
-          .filter(([, n]) => n >= list.length * MAJORITY)
-          .map(([name]) => name)
-          .sort(),
-      };
-    })
+    .map(([heroTree, list]) => ({
+      heroTree,
+      count: list.length,
+      medianAmount: median(list.map((e) => e.amount)),
+      inferred: list.filter((e) => e.heroTreeInferred).length,
+    }))
     .sort((a, b) => b.count - a.count || b.medianAmount - a.medianAmount);
 
   const overallMedianAmount = median(entries.map((e) => e.amount));

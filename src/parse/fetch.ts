@@ -226,52 +226,6 @@ export async function loadParseData(
   );
 }
 
-const COMBATANT_INFO_QUERY = `
-  query CombatantInfo($code: String!, $fight: Int!, $source: Int!) {
-    reportData {
-      report(code: $code) {
-        events(dataType: CombatantInfo, fightIDs: [$fight], sourceID: $source) {
-          data
-        }
-      }
-    }
-  }
-`;
-
-interface CombatantInfoResponse {
-  reportData: {
-    report: { events: { data: CombatantInfoData[] } | null } | null;
-  };
-}
-
-/**
- * Just one player's CombatantInfo — a fraction of a full parse load.
- * Used to read a ranked parse's hero tree before deciding whether to
- * load the whole parse.
- */
-export async function loadCombatantInfo(
-  ctx: WclFetchContext,
-  args: { code: string; fightId: number; sourceId: number },
-): Promise<CombatantInfoData | null> {
-  const { code, fightId, sourceId } = args;
-  return ctx.cache.cached(
-    `combatant:${code}:${fightId}:${sourceId}`,
-    ctx.parseTtlMs,
-    async () => {
-      const res = await graphql<CombatantInfoResponse>(COMBATANT_INFO_QUERY, {
-        code,
-        fight: fightId,
-        source: sourceId,
-      });
-      const report = res.reportData.report;
-      if (!report) {
-        throw new Error(`Report ${code} not found (private or deleted?)`);
-      }
-      return report.events?.data[0] ?? null;
-    },
-  );
-}
-
 export interface LoadRankingsArgs {
   encounterId: number;
   difficulty: number;
@@ -283,7 +237,11 @@ export interface LoadRankingsArgs {
   page?: number;
 }
 
-/** One page (100) of rankings, best first. */
+/**
+ * One page (100) of rankings, best first, with each row's talents
+ * (`includeCombatantInfo`) so hero trees can be read without loading
+ * any report. Gear is dropped before caching; nothing reads it.
+ */
 export async function loadRankings(
   ctx: WclFetchContext,
   args: LoadRankingsArgs,
@@ -297,8 +255,8 @@ export async function loadRankings(
     args.specName,
     args.metric,
     args.bracket ?? 'all',
-    // Page 1 keeps the pre-pagination key so existing entries stay valid.
-    ...(page > 1 ? [`p${page}`] : []),
+    'talents',
+    `p${page}`,
   ].join(':');
   return ctx.cache.cached(key, ctx.rankingsTtlMs, async () => {
     const blob = await fetchEncounterRankings({
@@ -308,6 +266,7 @@ export async function loadRankings(
       difficulty: args.difficulty,
       metric: args.metric,
       page,
+      includeCombatantInfo: true,
       ...(args.bracket !== undefined ? { bracket: args.bracket } : {}),
     });
     if (!blob) {
@@ -315,7 +274,11 @@ export async function loadRankings(
         `No rankings for encounter ${args.encounterId} ${args.className}/${args.specName}`,
       );
     }
-    return blob.rankings ?? [];
+    return (blob.rankings ?? []).map((row) => {
+      const copy: CharacterRanking & { gear?: unknown } = { ...row };
+      delete copy.gear;
+      return copy;
+    });
   });
 }
 

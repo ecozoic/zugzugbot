@@ -1,17 +1,11 @@
 import type {
   CharacterRanking,
-  ReportActor,
   ReportFight,
 } from '../apis/warcraftlogs/index.js';
-import { extractLoadout } from '../sync/wcl/loadouts.js';
 import type { SpecEntry } from '../sync/wcl/specs.js';
+import type { TalentIndex } from '../sync/wcl/talent-index.js';
+import type { BuildChoiceEntry, ScanInfo, SetKind } from './compare.js';
 import {
-  lookupTalentByNode,
-  type TalentIndex,
-} from '../sync/wcl/talent-index.js';
-import type { BuildChoiceEntry, SetKind } from './compare.js';
-import {
-  loadCombatantInfo,
   loadFightPlayers,
   loadParseData,
   loadRankings,
@@ -21,10 +15,15 @@ import {
   type WclFetchContext,
 } from './fetch.js';
 import {
+  classifyRankingTree,
+  heroTreeKey,
+  specHeroTrees,
+  type RankingTree,
+} from './hero-tree.js';
+import {
   applyCooldowns,
   buildProfile,
   detectCooldowns,
-  detectHeroTree,
   type ParseProfile,
 } from './profile.js';
 import {
@@ -43,6 +42,8 @@ export interface LoadedParse {
 
 export interface LoadedTop extends LoadedParse {
   ranking: CharacterRanking;
+  /** Overall rank (1-based) on the rankings. */
+  rank: number;
 }
 
 export interface SkippedTop {
@@ -59,7 +60,7 @@ export interface ComparisonSet {
   setKind: SetKind;
   /** Why the set is mixed, or that a same-tree set is a small sample. */
   setNote?: string;
-  scan: { scanned: number; sameTreeFound: number; scanCap: number };
+  scan: ScanInfo;
   /** Overall top N with hero trees, for the build-choice section. */
   buildChoice: BuildChoiceEntry[];
   skipped: SkippedTop[];
@@ -73,33 +74,38 @@ export interface LoadComparisonSetArgs {
   player: string;
   top: number;
   ilvlBracket: boolean;
-  /** Max ranked parses whose hero tree is checked while looking for same-tree parses. */
-  scanCap: number;
+  /** Max rankings pages (100 rows each) walked looking for same-tree parses. */
+  pageCap: number;
   talentIndex?: TalentIndex;
   /** Progress lines for the CLI. */
   log?: (message: string) => void;
 }
 
-/** Below this many same-tree parses, execution falls back to a mixed set (plan 2.5a). */
-export const MIN_SAME_TREE = 5;
+/**
+ * Execution is compared like with like: any same-tree parse found
+ * within the page cap beats a mixed set (plan 2.5a). Fewer than `top`
+ * is flagged as a small sample instead.
+ */
+export const MIN_SAME_TREE = 1;
+export const DEFAULT_PAGE_CAP = 10;
 const RANKINGS_PAGE_SIZE = 100;
 
-interface Candidate {
+interface RankedRow {
   ranking: CharacterRanking;
-  fight: ReportFight;
-  actor: ReportActor;
-  heroTree: string | null;
-  heroTalents: string[];
+  rank: number;
+  tree: RankingTree;
 }
 
 /**
- * URL + player → target profile, an execution set of top parses on the
- * target's hero tree, and the overall top N's hero-tree split.
+ * URL + player → target profile, an execution set of the best parses on
+ * the target's hero tree, and the overall top N's hero-tree split.
  *
- * Ranked parses are walked best-first. Each one's hero tree is read
- * from CombatantInfo alone (cheap, cached); only parses that end up in
- * the execution set get the full per-parse load. Parses that fail to
- * load (private report, player not found) are reported in `skipped`.
+ * Rankings pages carry each row's talents inline, so hero trees are read
+ * straight off the page (see `classifyRankingTree`); pages are walked
+ * until N same-tree parses are loaded or the page cap is hit. Only the
+ * kept parses get the full per-parse load. Parses that fail to load
+ * (private report, player not found) are reported in `skipped` and the
+ * walk moves on to the next one.
  */
 export async function loadComparisonSet(
   ctx: WclFetchContext,
@@ -107,7 +113,7 @@ export async function loadComparisonSet(
 ): Promise<ComparisonSet> {
   const log = args.log ?? (() => undefined);
   const { code } = args.report;
-  const scanCap = args.scanCap;
+  const { pageCap, talentIndex } = args;
 
   const meta = await loadReportMeta(ctx, code);
   const { fight, warnings } = selectFight(meta.fights, args.report.fightId);
@@ -133,9 +139,13 @@ export async function loadComparisonSet(
       fightEndMs: fight.endTime,
     },
     targetRaw,
-    args.talentIndex,
+    talentIndex,
   );
   const targetTree = targetProfile.heroTree;
+  const treeKey = heroTreeKey(targetRaw.combatantInfo, targetTree, talentIndex);
+  const specTrees = talentIndex
+    ? specHeroTrees(talentIndex, spec.classSlug, spec.specSlug)
+    : [];
   log(
     `Target: ${player.name} (${spec.specName} ${spec.className}, ${targetTree ?? 'unknown hero tree'}) on ${fight.name}, fight ${fight.id}, difficulty ${fight.difficulty}`,
   );
@@ -153,87 +163,87 @@ export async function loadComparisonSet(
     log(`Item-level bracket ${bracket} (ilvl ${ilvl})`);
   }
 
-  const rankingAt = rankingWalker(
-    ctx,
-    {
-      encounterId: fight.encounterID,
-      difficulty: fight.difficulty,
-      className: spec.className,
-      specName: spec.specName,
-      metric: spec.metric,
-      ...(bracket !== undefined ? { bracket } : {}),
-    },
-    (r) =>
-      !(
-        r.report.code === code &&
-        r.report.fightID === fight.id &&
-        r.name.toLowerCase() === player.name.toLowerCase()
-      ),
-  );
+  const rankingsArgs: LoadRankingsArgs = {
+    encounterId: fight.encounterID,
+    difficulty: fight.difficulty,
+    className: spec.className,
+    specName: spec.specName,
+    metric: spec.metric,
+    ...(bracket !== undefined ? { bracket } : {}),
+  };
+  const isTarget = (r: CharacterRanking) =>
+    r.report.code === code &&
+    r.report.fightID === fight.id &&
+    r.name.toLowerCase() === player.name.toLowerCase();
 
-  const buildChoice: Candidate[] = [];
+  const buildChoice: RankedRow[] = [];
   const sameTree: LoadedTop[] = [];
   const skipped: SkippedTop[] = [];
-  let scanned = 0;
-  const done = () =>
-    buildChoice.length >= args.top &&
-    (targetTree === null || sameTree.length >= args.top);
+  let pagesScanned = 0;
+  let rowsScanned = 0;
+  let sameTreeFound = 0;
 
-  while (!done() && scanned < scanCap) {
-    const ranking = await rankingAt(scanned);
-    if (!ranking) break;
-    scanned++;
-    const label = `[${scanned}/${scanCap}] ${ranking.name} ${Math.round(ranking.amount)} (${ranking.report.code}#${ranking.report.fightID})`;
-    let candidate: Candidate;
-    try {
-      candidate = await loadCandidate(ctx, ranking, args.talentIndex);
-    } catch (err) {
-      const reason = (err as Error).message;
-      log(`${label} skipped: ${reason}`);
-      skipped.push({ ranking, reason });
-      continue;
-    }
-    if (buildChoice.length < args.top) buildChoice.push(candidate);
-    const keep =
-      targetTree !== null &&
-      candidate.heroTree === targetTree &&
-      sameTree.length < args.top;
-    log(`${label} ${candidate.heroTree ?? '?'}${keep ? ' -> kept' : ''}`);
-    if (keep) {
+  for (let page = 1; page <= pageCap; page++) {
+    const rows = await loadRankings(ctx, { ...rankingsArgs, page });
+    pagesScanned++;
+    let onPage = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const ranking = rows[i]!;
+      if (!ranking?.report?.code || isTarget(ranking)) continue;
+      const rank = (page - 1) * RANKINGS_PAGE_SIZE + i + 1;
+      rowsScanned++;
+      const tree = classifyRankingTree(ranking.talents, treeKey, specTrees);
+      if (buildChoice.length < args.top) {
+        buildChoice.push({ ranking, rank, tree });
+      }
+      if (treeKey === null || tree.heroTree !== targetTree) continue;
+      sameTreeFound++;
+      onPage++;
+      if (sameTree.length >= args.top) continue;
       try {
-        sameTree.push(await loadTop(ctx, candidate, spec, args.talentIndex));
+        sameTree.push(await loadTop(ctx, ranking, rank, spec, talentIndex));
+        log(`  #${rank} ${ranking.name} ${Math.round(ranking.amount)} -> kept`);
       } catch (err) {
-        skipped.push({ ranking, reason: (err as Error).message });
+        const reason = (err as Error).message;
+        log(`  #${rank} ${ranking.name} skipped: ${reason}`);
+        skipped.push({ ranking, reason });
       }
     }
+    log(
+      `Rankings page ${page}/${pageCap}: ${rows.length} rows, ${onPage} ${targetTree ?? '?'}`,
+    );
+    // Without a target tree only page 1 (the build-choice sample) is useful.
+    if (treeKey === null || sameTree.length >= args.top) break;
+    if (rows.length < RANKINGS_PAGE_SIZE) break;
   }
 
   let tops: LoadedTop[];
   let setKind: SetKind;
   let setNote: string | undefined;
-  if (targetTree !== null && sameTree.length >= MIN_SAME_TREE) {
+  const scanned = `the top ${rowsScanned} ranked parses (${pagesScanned} page(s), cap ${pageCap})`;
+  if (treeKey !== null && sameTree.length >= MIN_SAME_TREE) {
     tops = sameTree;
     setKind = 'same-tree';
     if (sameTree.length < args.top) {
-      setNote = `Small sample (${sameTree.length} parses): only ${sameTree.length} ${targetTree} parses in the top ${scanned} scanned (scan cap ${scanCap}).`;
+      setNote = `Small sample (${sameTree.length} parse(s)): only ${sameTree.length} ${targetTree} parse(s) loaded from ${scanned}. Medians over so few parses are noisy; raise --page-cap to look further down the rankings.`;
       warnings.push(setNote);
     }
   } else {
     setKind = 'mixed';
     setNote =
-      targetTree === null
+      treeKey === null
         ? 'Target hero tree unknown (no CombatantInfo); comparing against the overall top parses.'
-        : `Only ${sameTree.length} ${targetTree} parse(s) in the top ${scanned} scanned (need ${MIN_SAME_TREE}); comparing against a mixed set. Tree-exclusive abilities are left out, but rotation differences between trees remain.`;
+        : `No ${targetTree} parse could be loaded from ${scanned}; comparing against the overall top parses (mixed). Tree-exclusive abilities are left out, but rotation differences between trees remain.`;
     warnings.push(setNote);
     tops = [...sameTree];
     const have = new Set(tops.map((t) => rankingKey(t.ranking)));
-    for (const c of buildChoice) {
+    for (const row of buildChoice) {
       if (tops.length >= args.top) break;
-      if (have.has(rankingKey(c.ranking))) continue;
+      if (have.has(rankingKey(row.ranking))) continue;
       try {
-        tops.push(await loadTop(ctx, c, spec, args.talentIndex));
+        tops.push(await loadTop(ctx, row.ranking, row.rank, spec, talentIndex));
       } catch (err) {
-        skipped.push({ ranking: c.ranking, reason: (err as Error).message });
+        skipped.push({ ranking: row.ranking, reason: (err as Error).message });
       }
     }
   }
@@ -254,12 +264,18 @@ export async function loadComparisonSet(
     })),
     setKind,
     ...(setNote !== undefined ? { setNote } : {}),
-    scan: { scanned, sameTreeFound: sameTree.length, scanCap },
-    buildChoice: buildChoice.map((c) => ({
-      player: c.ranking.name,
-      amount: c.ranking.amount,
-      heroTree: c.heroTree,
-      heroTalents: c.heroTalents,
+    scan: {
+      pagesScanned,
+      pageCap,
+      rowsScanned,
+      sameTreeFound,
+      keptRanks: tops.map((t) => t.rank),
+    },
+    buildChoice: buildChoice.map((row) => ({
+      player: row.ranking.name,
+      amount: row.ranking.amount,
+      heroTree: row.tree.heroTree,
+      heroTreeInferred: row.tree.inferred,
     })),
     skipped,
     ...(bracket !== undefined ? { bracket } : {}),
@@ -271,71 +287,21 @@ function rankingKey(r: CharacterRanking): string {
   return `${r.report.code}#${r.report.fightID}:${r.name}`;
 }
 
-/** Index → ranking (best first), fetching further pages only when needed. */
-function rankingWalker(
-  ctx: WclFetchContext,
-  args: LoadRankingsArgs,
-  include: (r: CharacterRanking) => boolean,
-): (i: number) => Promise<CharacterRanking | undefined> {
-  const seen: CharacterRanking[] = [];
-  let page = 0;
-  let exhausted = false;
-  return async (i) => {
-    while (seen.length <= i && !exhausted) {
-      page++;
-      const rows = await loadRankings(ctx, { ...args, page });
-      seen.push(...rows.filter((r) => r?.report?.code).filter(include));
-      if (rows.length < RANKINGS_PAGE_SIZE) exhausted = true;
-    }
-    return seen[i];
-  };
-}
-
-async function loadCandidate(
+async function loadTop(
   ctx: WclFetchContext,
   ranking: CharacterRanking,
+  rank: number,
+  spec: SpecEntry,
   talentIndex: TalentIndex | undefined,
-): Promise<Candidate> {
+): Promise<LoadedTop> {
   const { code, fightID } = ranking.report;
   const meta = await loadReportMeta(ctx, code);
   const fight = meta.fights.find((f) => f.id === fightID);
   if (!fight) throw new Error(`fight ${fightID} not in report ${code}`);
   const actor = findRankedActor(meta.actors, fight, ranking);
   if (!actor) throw new Error(`${ranking.name} not in report ${code} actors`);
-  const info = await loadCombatantInfo(ctx, {
-    code,
-    fightId: fightID,
-    sourceId: actor.id,
-  });
-  const heroTalents =
-    info && talentIndex
-      ? extractLoadout(info)
-          .talents.map((t) =>
-            t.nodeID !== undefined
-              ? lookupTalentByNode(talentIndex, t.nodeID)
-              : undefined,
-          )
-          .filter((m) => m?.tree === 'hero_talent')
-          .map((m) => m!.name)
-      : [];
-  return {
-    ranking,
-    fight,
-    actor,
-    heroTree: detectHeroTree(info, talentIndex),
-    heroTalents,
-  };
-}
-
-async function loadTop(
-  ctx: WclFetchContext,
-  candidate: Candidate,
-  spec: SpecEntry,
-  talentIndex: TalentIndex | undefined,
-): Promise<LoadedTop> {
-  const { ranking, fight, actor } = candidate;
   const raw = await loadParseData(ctx, {
-    code: ranking.report.code,
+    code,
     fight,
     sourceId: actor.id,
     metric: spec.metric,
@@ -343,7 +309,7 @@ async function loadTop(
   const profile = buildProfile(
     {
       player: ranking.name,
-      reportCode: ranking.report.code,
+      reportCode: code,
       fightId: fight.id,
       fightStartMs: fight.startTime,
       fightEndMs: fight.endTime,
@@ -351,5 +317,10 @@ async function loadTop(
     raw,
     talentIndex,
   );
-  return { ranking, profile, combatantInfoMissing: raw.combatantInfo === null };
+  return {
+    ranking,
+    rank,
+    profile,
+    combatantInfoMissing: raw.combatantInfo === null,
+  };
 }

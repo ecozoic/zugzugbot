@@ -4,23 +4,22 @@ import { wclEnv } from '../src/config/wcl-env.js';
 import { createCache, hoursToMs } from '../src/parse/cache.js';
 import { compare, heroAbilityTrees } from '../src/parse/compare.js';
 import { loadRateLimit, type RateLimit } from '../src/parse/fetch.js';
-import { loadComparisonSet } from '../src/parse/pipeline.js';
+import { DEFAULT_PAGE_CAP, loadComparisonSet } from '../src/parse/pipeline.js';
 import { renderReport } from '../src/parse/render.js';
 import { clampTop } from '../src/parse/resolve.js';
 import { parseReportUrl } from '../src/parse/url.js';
 import { loadTalentIndex } from '../src/sync/wcl/talent-index.js';
 
 const USAGE =
-  'Usage: npm run parse -- <wcl-report-url> <player-name> [--top N] [--scan-cap N] [--ilvl-bracket] [--no-llm] [--refresh]';
+  'Usage: npm run parse -- <wcl-report-url> <player-name> [--top N] [--page-cap N] [--ilvl-bracket] [--no-llm] [--refresh]';
 
-const DEFAULT_SCAN_CAP = 50;
 const REPORT_DIR = 'tmp/parse-reports';
 
 interface Args {
   url: string;
   player: string;
   top: number;
-  scanCap: number;
+  pageCap: number;
   ilvlBracket: boolean;
   noLlm: boolean;
   refresh: boolean;
@@ -36,7 +35,7 @@ function parseArgs(): Args {
   const argv = process.argv.slice(2);
   const positional: string[] = [];
   let top = 10;
-  let scanCap = DEFAULT_SCAN_CAP;
+  let pageCap = DEFAULT_PAGE_CAP;
   let ilvlBracket = false;
   let noLlm = false;
   let refresh = false;
@@ -46,12 +45,12 @@ function parseArgs(): Args {
       const next = Number(argv[++i]);
       if (!Number.isFinite(next)) fail('--top requires a number');
       top = clampTop(next);
-    } else if (a === '--scan-cap') {
+    } else if (a === '--page-cap') {
       const next = Number(argv[++i]);
       if (!Number.isInteger(next) || next < 1) {
-        fail('--scan-cap requires a positive integer');
+        fail('--page-cap requires a positive integer');
       }
-      scanCap = next;
+      pageCap = next;
     } else if (a === '--ilvl-bracket') {
       ilvlBracket = true;
     } else if (a === '--refresh') {
@@ -66,7 +65,7 @@ function parseArgs(): Args {
   }
   const [url, player] = positional;
   if (!url || !player || positional.length > 2) fail('Expected <url> <player>');
-  return { url, player, top, scanCap, ilvlBracket, noLlm, refresh };
+  return { url, player, top, pageCap, ilvlBracket, noLlm, refresh };
 }
 
 async function rateLimitOrNull(): Promise<RateLimit | null> {
@@ -99,7 +98,7 @@ async function main(): Promise<void> {
     report,
     player: args.player,
     top: args.top,
-    scanCap: args.scanCap,
+    pageCap: args.pageCap,
     ilvlBracket: args.ilvlBracket,
     talentIndex,
     log: (m) => console.error(m),

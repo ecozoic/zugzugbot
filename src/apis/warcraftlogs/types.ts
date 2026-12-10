@@ -35,6 +35,13 @@ export interface CharacterRanking {
   report: { code: string; fightID: number; startTime: number };
   /** Item level for raid rankings (the value the ilvl bracket is cut on). */
   bracketData?: number;
+  /** Only with `includeCombatantInfo: true`. Talent *entry* ids (CombatantInfo `talentTree[].id`), not node ids. */
+  talents?: RankingTalent[];
+}
+
+export interface RankingTalent {
+  talentID: number;
+  points: number;
 }
 
 /** `zone.brackets` — item-level buckets for raid rankings. */

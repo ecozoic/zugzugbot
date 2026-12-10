@@ -40,13 +40,19 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
       tops: [applyCooldowns(blevota, cds)],
       setKind: 'mixed',
       setNote: 'Only 0 voidweaver parse(s) in the top 50 scanned.',
-      scan: { scanned: 50, sameTreeFound: 0, scanCap: 50 },
+      scan: {
+        pagesScanned: 10,
+        pageCap: 10,
+        rowsScanned: 1000,
+        sameTreeFound: 0,
+        keptRanks: [1],
+      },
       buildChoice: [
         {
           player: 'Blevota',
           amount: 307_511,
           heroTree: 'archon',
-          heroTalents: ['Halo'],
+          heroTreeInferred: true,
         },
       ],
       heroAbilityTrees: heroAbilityTrees(index, 'priest'),
@@ -81,6 +87,9 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
     const build = section(md, 'Build choice');
     expect(build).toContain('Overall top 1: 1/1 Archon.');
     expect(build).toContain('Halo (Archon)');
+    expect(build).toContain(
+      "1 parse(s) with no hero talent in common with yours are counted as the spec's other tree",
+    );
     expect(section(md, 'Execution')).not.toMatch(/\| Halo \|/);
     expect(section(md, 'Cooldowns')).not.toMatch(/Halo/);
   });
@@ -115,14 +124,20 @@ describe('renderReport (same tree, no data gaps)', () => {
         target,
         tops,
         setKind: 'same-tree',
-        scan: { scanned: 37, sameTreeFound: 5, scanCap: 50 },
+        scan: {
+          pagesScanned: 5,
+          pageCap: 10,
+          rowsScanned: 437,
+          sameTreeFound: 5,
+          keptRanks: [120, 200, 310, 400, 437],
+        },
         buildChoice: [],
         heroAbilityTrees: {},
       }),
       ctx,
     );
     expect(md).toContain(
-      'Execution set: **5 Voidweaver parses** (37 ranked parses scanned, cap 50).',
+      'Execution set: **5 Voidweaver parses**, overall ranks 120 to 437 (437 ranked parses on 5 rankings page(s) scanned, cap 10).',
     );
     expect(md).toContain('## Execution (vs Voidweaver parses)');
     expect(md).not.toContain('Small sample');
@@ -146,7 +161,13 @@ describe('renderReport (same tree, small sample)', () => {
         setKind: 'same-tree',
         setNote:
           'Small sample (6 parses): only 6 voidweaver parses in the top 50 scanned (scan cap 50).',
-        scan: { scanned: 50, sameTreeFound: 6, scanCap: 50 },
+        scan: {
+          pagesScanned: 10,
+          pageCap: 10,
+          rowsScanned: 1000,
+          sameTreeFound: 6,
+          keptRanks: [],
+        },
         buildChoice: [],
         heroAbilityTrees: {},
       }),

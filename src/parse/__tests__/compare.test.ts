@@ -44,7 +44,13 @@ function input(overrides: Partial<CompareInput>): CompareInput {
     target: fakeProfile(),
     tops: [fakeProfile()],
     setKind: 'same-tree',
-    scan: { scanned: 10, sameTreeFound: 10, scanCap: 50 },
+    scan: {
+      pagesScanned: 1,
+      pageCap: 10,
+      rowsScanned: 10,
+      sameTreeFound: 10,
+      keptRanks: [],
+    },
     buildChoice: [],
     heroAbilityTrees: {},
     ...overrides,
@@ -74,6 +80,32 @@ describe('spread', () => {
   });
 });
 
+describe('compare: Archon target vs Voidweaver tops (mixed)', () => {
+  it('leaves Voidweaver-only abilities out of execution', () => {
+    const { target, tops } = withCooldowns(blevota, [celna]);
+    const result = compare(
+      input({
+        target,
+        tops,
+        setKind: 'mixed',
+        heroAbilityTrees: heroAbilityTrees(index, 'priest'),
+      }),
+    );
+    expect(blevota.heroTree).toBe('archon');
+    expect(celna.abilities.some((a) => a.name === 'Void Torrent')).toBe(true);
+    const names = [
+      ...result.abilities.map((a) => a.name),
+      ...result.cooldowns.offensive.map((c) => c.name),
+      ...result.cooldowns.utility.map((c) => c.name),
+    ];
+    expect(names).not.toContain('Void Torrent');
+    expect(result.buildChoice.excludedAbilities).toContainEqual({
+      name: 'Void Torrent',
+      heroTree: 'voidweaver',
+    });
+  });
+});
+
 describe('compare: Voidweaver target vs Archon tops (mixed)', () => {
   let result: ComparisonResult;
 
@@ -85,13 +117,19 @@ describe('compare: Voidweaver target vs Archon tops (mixed)', () => {
         tops,
         setKind: 'mixed',
         setNote: 'no voidweaver parses',
-        scan: { scanned: 50, sameTreeFound: 0, scanCap: 50 },
+        scan: {
+          pagesScanned: 10,
+          pageCap: 10,
+          rowsScanned: 1000,
+          sameTreeFound: 0,
+          keptRanks: [1],
+        },
         buildChoice: [
           {
             player: 'Blevota',
             amount: 307_511,
             heroTree: 'archon',
-            heroTalents: ['Halo', 'Power Surge'],
+            heroTreeInferred: false,
           },
         ],
         heroAbilityTrees: heroAbilityTrees(index, 'priest'),
@@ -117,7 +155,7 @@ describe('compare: Voidweaver target vs Archon tops (mixed)', () => {
         heroTree: 'archon',
         count: 1,
         medianAmount: 307_511,
-        commonTalents: ['Halo', 'Power Surge'],
+        inferred: 0,
       },
     ]);
   });
@@ -126,10 +164,12 @@ describe('compare: Voidweaver target vs Archon tops (mixed)', () => {
     expect(result.set).toMatchObject({
       kind: 'mixed',
       note: 'no voidweaver parses',
-      scanned: 50,
+      rowsScanned: 1000,
+      pagesScanned: 10,
       sameTreeFound: 0,
       size: 1,
     });
+    expect(result.set.players[0]?.rank).toBe(1);
     expect(result.target.heroTree).toBe('voidweaver');
   });
 
@@ -328,16 +368,21 @@ describe('compare: cooldowns, deaths, talents, build choice', () => {
             player: 'a',
             amount: 300,
             heroTree: 'archon',
-            heroTalents: ['Halo'],
+            heroTreeInferred: true,
           },
           {
             player: 'b',
             amount: 280,
             heroTree: 'archon',
-            heroTalents: ['Halo'],
+            heroTreeInferred: true,
           },
-          { player: 'c', amount: 250, heroTree: 'voidweaver', heroTalents: [] },
-          { player: 'd', amount: 260, heroTree: null, heroTalents: [] },
+          {
+            player: 'c',
+            amount: 250,
+            heroTree: 'voidweaver',
+            heroTreeInferred: false,
+          },
+          { player: 'd', amount: 260, heroTree: null, heroTreeInferred: false },
         ],
       }),
     );
@@ -347,6 +392,7 @@ describe('compare: cooldowns, deaths, talents, build choice', () => {
       ['voidweaver', 1, 250],
     ]);
     expect(b.unknownTree).toBe(1);
+    expect(b.trees[0]?.inferred).toBe(2);
     expect(b.targetTreeVsBestPct).toBeCloseTo(((250 - 290) / 290) * 100, 6);
   });
 });

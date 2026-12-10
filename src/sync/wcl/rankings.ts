@@ -28,6 +28,7 @@ const ENCOUNTER_RANKINGS_QUERY = `
     $page: Int!
     $bracket: Int
     $partition: Int
+    $includeCombatantInfo: Boolean
   ) {
     worldData {
       encounter(id: $encounterId) {
@@ -39,6 +40,7 @@ const ENCOUNTER_RANKINGS_QUERY = `
           page: $page
           bracket: $bracket
           partition: $partition
+          includeCombatantInfo: $includeCombatantInfo
         )
       }
     }
@@ -56,6 +58,8 @@ export interface FetchEncounterRankingsArgs {
   bracket?: number;
   /** Zone partition id. Omit for WCL's default (current) partition. */
   partition?: number;
+  /** Adds each row's `talents` and `gear` (same request, no extra calls). */
+  includeCombatantInfo?: boolean;
 }
 
 export async function fetchEncounterRankings(
@@ -72,6 +76,9 @@ export async function fetchEncounterRankings(
   // Left out (not sent as null) when unset so WCL applies its own defaults.
   if (args.bracket !== undefined) variables.bracket = args.bracket;
   if (args.partition !== undefined) variables.partition = args.partition;
+  if (args.includeCombatantInfo !== undefined) {
+    variables.includeCombatantInfo = args.includeCombatantInfo;
+  }
   const data = await graphql<EncounterRankingsResponse>(
     ENCOUNTER_RANKINGS_QUERY,
     variables,
