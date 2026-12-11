@@ -29,6 +29,7 @@ import {
 import {
   findPlayer,
   findRankedActor,
+  isAnonymizedReport,
   itemLevelBracket,
   resolveSpec,
   selectFight,
@@ -295,6 +296,9 @@ async function loadTop(
   talentIndex: TalentIndex | undefined,
 ): Promise<LoadedTop> {
   const { code, fightID } = ranking.report;
+  if (isAnonymizedReport(code)) {
+    throw new Error('anonymized report, player names hidden');
+  }
   const meta = await loadReportMeta(ctx, code);
   const fight = meta.fights.find((f) => f.id === fightID);
   if (!fight) throw new Error(`fight ${fightID} not in report ${code}`);

@@ -9,6 +9,7 @@ import {
   findPlayer,
   findRankedActor,
   flattenPlayerDetails,
+  isAnonymizedReport,
   itemLevelBracket,
   resolveSpec,
   selectFight,
@@ -185,5 +186,12 @@ describe('clampTop', () => {
     expect(clampTop(1)).toBe(5);
     expect(clampTop(10)).toBe(10);
     expect(clampTop(100)).toBe(25);
+  });
+});
+
+describe('isAnonymizedReport', () => {
+  it('recognises the a: prefix of anonymized ranking rows', () => {
+    expect(isAnonymizedReport('a:P4D1xYq8jtdCJGWc')).toBe(true);
+    expect(isAnonymizedReport('VwnQy1WM7pAbKzg4')).toBe(false);
   });
 });

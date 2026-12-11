@@ -137,6 +137,16 @@ export function findRankedActor(
   );
 }
 
+/**
+ * Rankings from anonymized reports come with an `a:` report code and the
+ * name "Anonymous"; the report's actors are anonymized too, so the
+ * player can never be found. Skipping them up front saves a report
+ * request per row.
+ */
+export function isAnonymizedReport(code: string): boolean {
+  return code.startsWith('a:');
+}
+
 export function clampTop(n: number): number {
   return Math.min(25, Math.max(5, Math.round(n)));
 }
