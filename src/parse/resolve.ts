@@ -59,12 +59,25 @@ export function flattenPlayerDetails(blob: {
   return [...(blob.tanks ?? []), ...(blob.healers ?? []), ...(blob.dps ?? [])];
 }
 
+/** Lowercase with accents stripped: "Razukó" → "razuko". */
+export function foldName(name: string): string {
+  return name.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
+ * Case-insensitive match, then accent-insensitive when exactly one
+ * player folds to the same name: "Razuko" finds "Razukó", which is hard
+ * to type on most keyboards.
+ */
 export function findPlayer(
   players: PlayerDetail[],
   name: string,
 ): PlayerDetail {
   const wanted = name.trim().toLowerCase();
-  const match = players.find((p) => p.name.toLowerCase() === wanted);
+  const folded = players.filter((p) => foldName(p.name) === foldName(name));
+  const match =
+    players.find((p) => p.name.toLowerCase() === wanted) ??
+    (folded.length === 1 ? folded[0] : undefined);
   if (!match) {
     const names = players
       .map((p) => p.name)

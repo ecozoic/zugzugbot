@@ -108,6 +108,26 @@ describe('findPlayer', () => {
       /Players: Celna, Jameswarren/,
     );
   });
+
+  // Same report: the rogue is "Razukó"; typing "Razuko" used to fail.
+  it('falls back to an accent-insensitive match', () => {
+    const withAccent = [
+      ...players,
+      { ...celna, name: 'Razukó', id: 11, type: 'Rogue' },
+    ];
+    expect(findPlayer(withAccent, 'Razuko').id).toBe(11);
+    expect(findPlayer(withAccent, 'razukó').id).toBe(11);
+  });
+
+  it('prefers the exact name and refuses an ambiguous accent fold', () => {
+    const both = [
+      { ...celna, name: 'Razuko', id: 20 },
+      { ...celna, name: 'Razukó', id: 21 },
+    ];
+    expect(findPlayer(both, 'Razuko').id).toBe(20);
+    expect(findPlayer(both, 'Razukó').id).toBe(21);
+    expect(() => findPlayer(both, 'RAZUKÒ')).toThrow(/not in this fight/);
+  });
 });
 
 describe('resolveSpec', () => {
