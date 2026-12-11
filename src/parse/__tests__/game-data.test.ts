@@ -201,7 +201,9 @@ describe('buildFraming', () => {
   });
 
   it('is null without talent data', () => {
-    const { r } = result(profile(true, { talents: undefined }));
+    const target = profile(true);
+    delete target.talents;
+    const { r } = result(target);
     expect(buildFraming(r, 'monk', tooltips)).toBeNull();
   });
 });
