@@ -137,6 +137,14 @@ export interface NonDamagingCastRow {
    * Priest, 1.7/min), so it is not marked. See MAINTAINED_PER_MIN.
    */
   maintained: boolean;
+  /**
+   * Dps/healer only: a burst self-buff whose cooldown the tops shorten
+   * (Avatar and Recklessness with Anger Management, Adrenaline Rush with
+   * Restless Blades), so it fails the fixed-cooldown test. The median top
+   * presses it in the opener and has it up a large share of the fight.
+   * Its uptime is scored in the Buffs table. See OFFENSIVE_SELF_BUFF_*.
+   */
+  offensive: boolean;
   /** Uptime of the aura; null unless `selfBuff`. */
   targetUptimePct: number | null;
   medianUptimePct: number | null;
@@ -177,7 +185,10 @@ export interface BuffRow {
   targetUptimePct: number;
   medianUptimePct: number;
   delta: number;
+  /** Never set for a `cooldown` row. */
   flagged: boolean;
+  /** The buff of an offensive cooldown: its uses are scored in the Cooldowns table, so it isn't flagged here too. */
+  cooldown?: true;
 }
 
 export interface TrinketAbility {
@@ -314,6 +325,14 @@ const BUFF_FLAG_PP = 10;
 // 1.31, Demon Spikes 6.96 vs Vampiric Blood / Anti-Magic Shell 0.30,
 // Desperate Prayer 0.26).
 export const MAINTAINED_PER_MIN = 1;
+// A dps self-buff the median top first presses within OPENER_WINDOW_MS
+// and keeps up at least this share of the fight is a burst cooldown, not
+// a defensive (see NonDamagingCastRow.offensive). Real medians on Heroic
+// Nek'zali: Avatar 66%, Recklessness 53%, Adrenaline Rush 54%, Roll the
+// Bones 99%, all first pressed at 0–5s; defensives and movement stay far
+// below or start late (Divine Protection 11% at ~22s, Sprint 10–29% at
+// 45–65s, Shadowstep 3%, Spell Reflection 7%).
+export const OFFENSIVE_SELF_BUFF_MIN_UPTIME_PCT = 20;
 // See classifyCooldown.
 const OPENER_WINDOW_MS = 20_000;
 
@@ -450,7 +469,20 @@ export function compare(input: CompareInput): ComparisonResult {
   );
   const ignored = input.ignoredBuffs ?? {};
   const buffSources = classifyBuffs([target, ...tops], classTalents);
-  const buffs = compareBuffs(target, tops, notExecution, ignored, buffSources);
+  const defensiveSelfBuffs = new Set(
+    nonDamagingCasts
+      .filter((c) => c.selfBuff && !c.maintained && !c.offensive)
+      .map((c) => c.name),
+  );
+  const buffs = compareBuffs(
+    target,
+    tops,
+    notExecution,
+    ignored,
+    buffSources,
+    defensiveSelfBuffs,
+    offensiveCds,
+  );
   const procBuffs = listProcBuffs(
     target,
     tops,
@@ -786,6 +818,20 @@ function compareNonDamagingCasts(
         p.buffUptimes.find((b) => b.name === name) ??
         (a ? p.buffUptimes.find((b) => b.id === a.id) : undefined)
       )?.uptimePct ?? 0;
+    const medianUptimePct = selfBuff
+      ? median(tops.map((p, i) => uptime(p, perTop[i])))
+      : null;
+    const maintained =
+      role === 'tank' && selfBuff && medianPerMin >= MAINTAINED_PER_MIN;
+    const firstUses = perTop
+      .map((a) => (a && a.casts > 0 ? a.castTimesMs[0] : undefined))
+      .filter((v): v is number => v !== undefined);
+    const offensive =
+      role !== 'tank' &&
+      medianUptimePct !== null &&
+      medianUptimePct >= OFFENSIVE_SELF_BUFF_MIN_UPTIME_PCT &&
+      firstUses.length > 0 &&
+      median(firstUses) <= OPENER_WINDOW_MS;
     rows.push({
       name,
       targetCasts: t?.casts ?? 0,
@@ -794,12 +840,10 @@ function compareNonDamagingCasts(
       medianPerMin,
       usedByTops: casters.get(name) ?? 0,
       selfBuff,
-      maintained:
-        role === 'tank' && selfBuff && medianPerMin >= MAINTAINED_PER_MIN,
+      maintained,
+      offensive,
       targetUptimePct: selfBuff ? uptime(target, t) : null,
-      medianUptimePct: selfBuff
-        ? median(tops.map((p, i) => uptime(p, perTop[i])))
-        : null,
+      medianUptimePct,
     });
   }
   return rows.sort(
@@ -940,27 +984,42 @@ function medianUptime(tops: ParseProfile[], name: string): number {
   );
 }
 
+/**
+ * Uptimes of maintained buffs (see `BuffSource`). Two kinds of self-buff
+ * are left to other tables:
+ * - `notScored`: defensive and movement self-buffs (Sprint, Cloak of
+ *   Shadows, Divine Protection, Unending Resolve), which the "Defensive
+ *   and utility casts" table already lists with uptime, never scored.
+ * - `cooldowns`: an offensive cooldown's own buff (Avenging Wrath,
+ *   Kingsbane, Trueshot) stays as a row, but isn't flagged: its missed
+ *   uses are scored in the Cooldowns table, and flagging the uptime too
+ *   counted the same miss twice.
+ */
 function compareBuffs(
   target: ParseProfile,
   tops: ParseProfile[],
   excluded: Set<string>,
   ignored: Record<string, IgnoredBuffReason>,
   sources: Map<string, BuffSource>,
+  notScored: Set<string>,
+  cooldowns: Set<string>,
 ): BuffRow[] {
   const counts = buffCounts(tops);
   const rows: BuffRow[] = [];
   for (const [name, n] of counts) {
     if (n < tops.length * MAJORITY || excluded.has(name)) continue;
-    if (Object.hasOwn(ignored, name)) continue;
+    if (Object.hasOwn(ignored, name) || notScored.has(name)) continue;
     if (sources.get(name) !== 'maintained') continue;
     const med = medianUptime(tops, name);
     const t = target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0;
+    const cooldown = cooldowns.has(name);
     rows.push({
       name,
       targetUptimePct: t,
       medianUptimePct: med,
       delta: t - med,
-      flagged: med - t >= BUFF_FLAG_PP,
+      flagged: !cooldown && med - t >= BUFF_FLAG_PP,
+      ...(cooldown ? { cooldown: true as const } : {}),
     });
   }
   return rows.sort((a, b) => a.delta - b.delta);

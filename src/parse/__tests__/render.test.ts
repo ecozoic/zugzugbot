@@ -124,6 +124,14 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
       'maintained',
     );
   });
+
+  it("marks a cooldown's buff instead of flagging it, and leaves defensives out of Buffs", () => {
+    const buffs = section(md, 'Buffs');
+    expect(buffs).toMatch(
+      /\| Voidform \| .* \| cooldown: scored in Cooldowns \|/,
+    );
+    expect(buffs).not.toContain('Desperate Prayer');
+  });
 });
 
 describe('renderReport (tank)', () => {

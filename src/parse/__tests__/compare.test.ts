@@ -401,6 +401,88 @@ describe('compare: role-aware cooldowns and non-damaging casts', () => {
     );
   });
 
+  // Vaihalla's Mountain Thane set (VwnQy1WM7pAbKzg4#1): Avatar is cut
+  // short by Anger Management (shortest gaps under 45s, so no cooldown
+  // row), first pressed at 1–5s with 58–71% uptime on the tops; Sprint
+  // (Razukó's Assassination set) starts at ~60s with 6–14%; Divine
+  // Protection (the Ret set) at a ~20s median with 7–14%.
+  const burst = (
+    uptime: { avatar: number; sprint: number; shield: number },
+    shieldFirstMs = 15_000,
+  ) =>
+    fakeProfile({
+      durationMs: 240_000,
+      abilities: [
+        {
+          name: 'Avatar',
+          id: 107_574,
+          castTimesMs: [
+            2_000, 30_000, 55_000, 95_000, 120_000, 160_000, 185_000, 220_000,
+          ],
+        },
+        { name: 'Sprint', id: 2983, castTimesMs: [62_000, 150_000] },
+        {
+          name: 'Divine Protection',
+          id: 498,
+          castTimesMs: [shieldFirstMs, 120_000],
+        },
+      ],
+      buffUptimes: [
+        { id: 107_574, name: 'Avatar', uptimePct: uptime.avatar },
+        { id: 2983, name: 'Sprint', uptimePct: uptime.sprint },
+        { id: 498, name: 'Divine Protection', uptimePct: uptime.shield },
+      ],
+    });
+  const burstRun = (role: 'dps' | 'tank') => {
+    const { target, tops } = withCooldowns(
+      burst({ avatar: 44.3, sprint: 2.4, shield: 0 }),
+      [
+        burst({ avatar: 65, sprint: 10, shield: 11 }, 2_000),
+        burst({ avatar: 67, sprint: 6, shield: 14 }, 27_000),
+        burst({ avatar: 58, sprint: 12, shield: 9 }, 33_000),
+      ],
+    );
+    return compare(input({ target, tops, role }));
+  };
+
+  it('marks an opener self-buff with no fixed cooldown as offensive for dps', () => {
+    const r = burstRun('dps');
+    const kind = (name: string) =>
+      r.nonDamagingCasts.find((c) => c.name === name);
+    expect(r.cooldowns.offensive.map((c) => c.name)).not.toContain('Avatar');
+    expect(kind('Avatar')).toMatchObject({ offensive: true, selfBuff: true });
+    expect(kind('Sprint')).toMatchObject({ offensive: false, selfBuff: true });
+    expect(kind('Divine Protection')).toMatchObject({ offensive: false });
+    expect(burstRun('tank').nonDamagingCasts[0]?.offensive).toBe(false);
+  });
+
+  it('scores an offensive self-buff in Buffs and leaves defensives out', () => {
+    const r = burstRun('dps');
+    expect(r.buffs.map((b) => [b.name, b.flagged])).toEqual([['Avatar', true]]);
+  });
+
+  it("shows an offensive cooldown's buff without flagging it", () => {
+    const { target, tops } = withCooldowns(
+      dk(5_000, [1_000, 200_000]),
+      [dk(2_000, full), dk(3_000, full), dk(1_000, full)].map((p) => ({
+        ...p,
+        buffUptimes: [{ id: 7, name: 'Vampiric Blood', uptimePct: 40 }],
+      })),
+    );
+    const r = compare(input({ target, tops, role: 'dps' }));
+    expect(r.cooldowns.offensive.map((c) => c.name)).toContain(
+      'Vampiric Blood',
+    );
+    expect(r.buffs).toEqual([
+      expect.objectContaining({
+        name: 'Vampiric Blood',
+        delta: -20,
+        flagged: false,
+        cooldown: true,
+      }),
+    ]);
+  });
+
   it('keeps an icon-only potion out of cooldowns, casts and buffs', () => {
     const icon = 'inv_12_profession_alchemy_lightpotion_yellow.jpg';
     const potted = (firstMs: number) =>

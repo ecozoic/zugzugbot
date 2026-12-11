@@ -301,7 +301,13 @@ function renderNonDamagingCasts(r: ComparisonResult): string {
         fmt2(c.targetPerMin),
         fmt2(c.medianPerMin),
         `${c.usedByTops}/${r.set.size}`,
-        c.maintained ? 'maintained' : c.selfBuff ? 'cooldown' : '',
+        c.maintained
+          ? 'maintained'
+          : c.offensive
+            ? 'offensive'
+            : c.selfBuff
+              ? 'cooldown'
+              : '',
         c.targetUptimePct === null ? '' : `${fmt1(c.targetUptimePct)}%`,
         c.medianUptimePct === null ? '' : `${fmt1(c.medianUptimePct)}%`,
       ]),
@@ -315,6 +321,16 @@ function renderNonDamagingCasts(r: ComparisonResult): string {
         .map((c) => c.name)
         .join(', ')}. ` +
         'These are kept up, not saved for a damage spike, so compare uptime and casts per minute with the tops. Self-buffs marked "cooldown" are pressed rarely and can be held for a spike.',
+    );
+  }
+  const offensive = r.nonDamagingCasts.filter((c) => c.offensive);
+  if (offensive.length > 0) {
+    lines.push(
+      '',
+      `Offensive self-buffs (the tops press them in the opener and keep them up a large share of the fight): ${offensive
+        .map((c) => c.name)
+        .join(', ')}. ` +
+        "They have no fixed cooldown in the tops' cast times (talents shorten it, or they are maintained), so uses are not scored against one; their uptime is scored in the Buffs table.",
     );
   }
   return lines.join('\n');
@@ -410,7 +426,7 @@ function renderBuffs(r: ComparisonResult): string {
   const lines = [
     '## Buffs',
     '',
-    'Scored: buffs from a button the player presses (a cast of the same name). Procs and passives are listed after, not scored.',
+    "Scored: buffs from a button the player presses (a cast of the same name). Procs and passives are listed after, not scored. Defensive and movement self-buffs are in the defensive and utility table instead. An offensive cooldown's own buff is shown but not flagged: its uses are scored in Cooldowns.",
     '',
   ];
   // A buff the target never had usually means a talent pick or a button
@@ -454,7 +470,7 @@ function renderBuffs(r: ComparisonResult): string {
           `${fmt1(b.targetUptimePct)}%`,
           `${fmt1(b.medianUptimePct)}%`,
           `${fmt1(b.delta)}pp`,
-          b.flagged ? 'yes' : '',
+          b.flagged ? 'yes' : b.cooldown ? 'cooldown: scored in Cooldowns' : '',
         ]),
       ),
     );
