@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/paladin_holy.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Brought to Light (Paladin)
 
-Killing an enemy that yields experience or honor causes you to explode with holy energy, healing up to 5 nearby allies and yourself for 175, split evenly among them.
+Killing an enemy that yields experience or honor causes you to explode with holy energy, healing up to 5 nearby allies and yourself for 218, split evenly among them.

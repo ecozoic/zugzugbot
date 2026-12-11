@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/achievement_zone_frostfire.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Permafrost (Death knight)
 
-Your auto attack damage grants you an absorb shield equal to 40% of the damage dealt.
+Your auto attack damage grants you an absorb shield equal to 50% of the damage dealt.

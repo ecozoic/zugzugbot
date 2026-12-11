@@ -14,13 +14,13 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_12_dh_void_ability_voidray.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Void Ray (Demon hunter)
 
 Requires 100 Fury
-Unleash a beam of concentrated void energy, dealing 77 Cosmic damage and consuming 5 Fury every 0.1 sec.
+Unleash a beam of concentrated void energy, dealing 76 Cosmic damage and consuming 5 Fury every 0.1 sec.
 
 Effect ends after 2.7 sec or upon reaching 0 Fury.

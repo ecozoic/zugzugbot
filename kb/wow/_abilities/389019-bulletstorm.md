@@ -14,12 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_markedshot.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Bulletstorm (Hunter)
 
-Damage from Rapid Fire increases the damage of Aimed Shot by 1% for 15 sec, stacking up to 15 times.
-
-New stacks do not refresh duration and are removed upon casting Rapid Fire.
+Rapid Fire increases the damage of your next Aimed Shot by 20%.

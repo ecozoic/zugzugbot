@@ -1,0 +1,23 @@
+---
+game: wow
+kind: ability
+spell_id: 384277
+spell_name: Blood and Thunder
+spell_name_normalized: blood-and-thunder
+class: warrior
+specs: ["protection"]
+source_type: class_talent
+hero_tree: ~
+cast_time: Passive
+range: ~
+cooldown: ~
+power_cost: ~
+icon_url: "https://render.worldofwarcraft.com/us/icons/56/460957.jpg"
+synced_from: blizzard-game-data-api
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
+---
+
+# Blood and Thunder (Warrior)
+
+Thunder Clap affects all targets with Rend, causing them to Bleed for 74 damage over 15 sec.

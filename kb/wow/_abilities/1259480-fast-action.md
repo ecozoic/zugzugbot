@@ -14,10 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_musket_02.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Fast Action (Rogue)
 
-The cooldown of Between the Eyes is reduced by 5 sec.
+The cooldown of Between the Eyes is reduced by 8 sec.
+
+Between the Eyes increases your damage dealt by an additional 1%.

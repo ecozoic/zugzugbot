@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_priest_voidflay.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Ancient Madness (Priest)
 
-Casting Shadow Word: Madness increases the duration of Voidform by 3.0 sec.
+Shadow Word: Madness increases your haste during Voidform by 2% and increases its duration by 1.5 sec, stacking up to 5 times. 
 
-Each time this occurs during Voidform, its effectiveness is reduced by 25%.
+When Voidform ends, the haste lingers and decays over 10 sec.

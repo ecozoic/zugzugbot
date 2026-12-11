@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_demonhunter_fierybrand.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Fiery Brand (Demon hunter)
 
-Brand yourself and an enemy target with demonic symbols, reducing the damage you take by 40% and instantly dealing 144 Fire damage to the enemy.
+Brand yourself and an enemy target with demonic symbols, reducing the damage you take by 40% and instantly dealing 143 Fire damage to the enemy.

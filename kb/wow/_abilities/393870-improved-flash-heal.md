@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_holy_heal.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Improved Flash Heal (Priest)
 
-Increases healing done by Flash Heal by 15%.
+Increases healing done by Flash Heal and Shadow Mend by 15%.

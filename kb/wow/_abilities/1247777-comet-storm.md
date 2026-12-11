@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_mage_cometstorm2.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Comet Storm (Mage)
 
-Casting Ray of Frost replaces your Ray of Frost with Comet Storm, calling down a series of 7 icy comets on and around the target, that deals up to 2,281 Frost damage to all enemies within 8 yds of its impacts.
+Casting Ray of Frost replaces your Ray of Frost with Comet Storm, calling down a series of 7 icy comets on and around the target, that deals up to 3,840 Frost damage to all enemies within 8 yds of its impacts.
 
 Each Comet Shatters 1 stack of Freezing.

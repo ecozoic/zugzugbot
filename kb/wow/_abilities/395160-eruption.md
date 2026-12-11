@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: "3 Essence"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_evoker_eruption.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Eruption (Evoker)
 
-Cause a violent eruption beneath an enemy's feet, dealing 1,064 Volcanic damage split between them and nearby enemies.
+Cause a violent eruption beneath an enemy's feet, dealing 1,223 Volcanic damage split between them and nearby enemies.

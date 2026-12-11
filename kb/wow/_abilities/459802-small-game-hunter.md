@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_rabbit2_darkmoon.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Small Game Hunter (Hunter)
 
-Explosive Shot deals 15% increased damage and Volley deals 25% increased damage.
+Explosive Shot deals 8% increased damage and Volley deals 12% increased damage.

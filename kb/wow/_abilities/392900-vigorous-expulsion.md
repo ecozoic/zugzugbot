@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_monk_expelharm.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Vigorous Expulsion (Monk)
 
-Expel Harm's healing increased by 5% and critical strike chance increased by 15%.
+Expel Harm's healing increased by 6% and critical strike chance increased by 15%.

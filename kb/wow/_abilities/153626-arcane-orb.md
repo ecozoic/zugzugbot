@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "300 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_mage_arcaneorb.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Arcane Orb (Mage)
 
-Launches an Arcane Orb forward from your position, traveling up to 40 yds, dealing 1,133 Arcane damage to enemies it passes through.
+Launches an Arcane Orb forward from your position, traveling up to 40 yds, dealing 1,269 Arcane damage to enemies it passes through.
 
 Grants 1 Arcane Charge when cast and every time it deals damage.

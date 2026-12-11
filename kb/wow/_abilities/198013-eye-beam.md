@@ -14,10 +14,10 @@ cooldown: "30 sec cooldown"
 power_cost: "30 Fury"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_demonhunter_eyebeam.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Eye Beam (Demon hunter)
 
-Blasts all enemies in front of you, for up to 283 Chaos damage over 1.8 sec. Deals reduced damage beyond 5 targets.
+Blasts all enemies in front of you, for up to 282 Chaos damage over 1.8 sec. Deals reduced damage beyond 5 targets.

@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_tradeskillitem_lessersorcerersfire.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Ruby Embers (Evoker)
 
-Living Flame deals 112 damage over 12 sec to enemies, or restores 226 health to allies over 12 sec. Stacks 3 times.
+Living Flame deals 115 damage over 12 sec to enemies, or restores 225 health to allies over 12 sec. Stacks 3 times.

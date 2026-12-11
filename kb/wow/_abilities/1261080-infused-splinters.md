@@ -5,8 +5,8 @@ spell_id: 1261080
 spell_name: Infused Splinters
 spell_name_normalized: infused-splinters
 class: mage
-specs: ["arcane", "fire", "frost"]
-source_type: spec_talent
+specs: ["arcane", "frost"]
+source_type: hero_talent
 hero_tree: spellslinger
 cast_time: Passive
 range: ~
@@ -14,13 +14,13 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_mage_focusingcrystal.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Infused Splinters (Mage)
 
-Direct damage from Arcane Splinters have a 25% chance to grant 1 stack Arcane Salvo.
+Direct damage from Arcane Splinters has a 25% chance to grant 1 stack Arcane Salvo.
 
  Arcane Salvo
 Increases the damage of your next Arcane Barrage by 3%.

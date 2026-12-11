@@ -14,12 +14,12 @@ cooldown: "2 min cooldown"
 power_cost: "600 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summoninfernal.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Summon Infernal (Warlock)
 
 Summons an Infernal from the Twisting Nether, impacting for 226 Fire damage and stunning all enemies in the area for 2 sec.
 
-The Infernal will serve you for 30 sec, dealing 213 damage to all nearby enemies every 1.8 sec and generating 1 Soul Shard Fragment every 1 sec.
+The Infernal will serve you for 30 sec, dealing 219 damage to all nearby enemies every 1.8 sec and generating 1 Soul Shard Fragment every 1 sec.

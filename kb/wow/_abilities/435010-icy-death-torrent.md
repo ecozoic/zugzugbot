@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_argus_soulburst.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Icy Death Torrent (Death knight)
 
-Your auto attack critical strikes have a chance to send out a torrent of ice dealing 37 Frost damage to enemies in front of you.
+Your auto attack critical strikes have a chance to send out a torrent of ice dealing 49 Frost damage to enemies in front of you.

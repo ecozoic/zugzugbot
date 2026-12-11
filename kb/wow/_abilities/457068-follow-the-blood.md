@@ -5,8 +5,8 @@ spell_id: 457068
 spell_name: Follow the Blood
 spell_name_normalized: follow-the-blood
 class: rogue
-specs: ["assassination", "outlaw", "subtlety"]
-source_type: spec_talent
+specs: ["assassination", "subtlety"]
+source_type: hero_talent
 hero_tree: deathstalker
 cast_time: Passive
 range: ~
@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/sha_ability_rogue_bloodyeye_nightmare.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Follow the Blood (Rogue)

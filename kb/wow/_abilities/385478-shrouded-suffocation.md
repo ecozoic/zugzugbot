@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_garrote.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Shrouded Suffocation (Rogue)
 
-Garrote damage increased by 20%. Garrote generates 2 additional combo points when used from Stealth.
+Garrote damage increased by 30%. Garrote generates 2 additional combo points when used from Stealth.

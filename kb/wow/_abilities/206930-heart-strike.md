@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: "1 Rune"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_weapon_shortblade_40.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Heart Strike (Death knight)
 
-Instantly strike the target and 1 other nearby enemy, causing 54 Physical damage, and reducing enemies' movement speed by 20% for 8 sec.
+Instantly strike the target and 1 other nearby enemy, causing 69 Physical damage, and reducing enemies' movement speed by 20% for 8 sec.

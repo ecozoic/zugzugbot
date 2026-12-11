@@ -14,12 +14,12 @@ cooldown: "35 sec cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_monk_hurricanestrike.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Whirling Dragon Punch (Monk)
 
-Performs a devastating whirling upward strike, dealing 253 damage to all nearby enemies and an additional 159 damage to the first target struck. Damage reduced beyond 5 targets.
+Performs a devastating whirling upward strike, dealing 332 damage to all nearby enemies and an additional 156 damage to the first target struck. Damage reduced beyond 5 targets.
 
 Only usable while both Fists of Fury and Rising Sun Kick are on cooldown.

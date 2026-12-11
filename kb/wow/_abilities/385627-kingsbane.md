@@ -14,13 +14,13 @@ cooldown: "1 min cooldown"
 power_cost: "35 Energy"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_knife_1h_artifactgarona_d_01.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Kingsbane (Rogue)
 
-Release a powerful poison from your weapons and inject it into your target, dealing 60 Nature damage instantly and an additional 71 Nature damage over 14 sec. 
+Release a powerful poison from your weapons and inject it into your target, dealing 51 Nature damage instantly and an additional 71 Nature damage over 14 sec. 
 
 Each time you apply a Lethal Poison to a target affected by Kingsbane, Kingsbane damage increases by 20%, up to 1,000%.
 

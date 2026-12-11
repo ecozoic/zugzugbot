@@ -5,8 +5,8 @@ spell_id: 156322
 spell_name: Eternal Flame
 spell_name_normalized: eternal-flame
 class: paladin
-specs: ["holy", "protection", "retribution"]
-source_type: spec_talent
+specs: ["holy", "retribution"]
+source_type: hero_talent
 hero_tree: herald-of-the-sun
 cast_time: Instant
 range: "40 yd range"
@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: "3 Holy Power"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_torch_thrown.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Eternal Flame (Paladin)

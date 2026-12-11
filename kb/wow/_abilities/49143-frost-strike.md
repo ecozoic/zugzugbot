@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: "35 Runic Power"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_deathknight_empowerruneblade2.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Frost Strike (Death knight)
 
-Chill your weapon with icy power and quickly strike the enemy, dealing 46 Frost damage.
+Chill your weapon with icy power and quickly strike the enemy, dealing 68 Frost damage.

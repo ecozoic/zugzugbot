@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_druid_eclipseorange.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Sculpt the Stars (Druid)
 
-The cooldowns of Lunar Eclipse and Solar Eclipse are reduced by 2 sec.
+The cooldowns of Lunar Eclipse and Solar Eclipse are reduced by 3 sec.

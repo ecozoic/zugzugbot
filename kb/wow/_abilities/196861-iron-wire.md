@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_jewelcrafting_delicatecopperwire.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Iron Wire (Rogue)
 
-Garrote silences the target for 5 sec when used from Stealth.
+Garrotes applied from stealth or during the Improved Garrote window silence their target for 5 sec.
 
 Enemies silenced by Garrote deal 15% reduced damage for 5 sec.

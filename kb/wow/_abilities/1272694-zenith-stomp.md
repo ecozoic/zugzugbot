@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_ability_monk_jadefirestomp.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Zenith Stomp (Monk)
 
-Activating Zenith causes you to release a powerful stomp, dealing 350 Nature damage to nearby enemies, reduced beyond 5 targets.
+Activating Zenith causes you to release a powerful stomp, dealing 245 Nature damage to nearby enemies, reduced beyond 5 targets.
 
 Generates 2 Chi.

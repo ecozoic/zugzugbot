@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "300 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostblast.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Ice Lance (Mage)
 
-Quickly fling a shard of ice at the target, dealing 700 Frost damage.
+Quickly fling a shard of ice at the target, dealing 777 Frost damage.
 
 Shatters 4 stacks of Freezing.

@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "10 Focus"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_wildfirebomb.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Wildfire Bomb (Hunter)
 
-Hurl a bomb at the target, exploding for 55 Fire damage in a cone and coating enemies in wildfire, scorching them for 44 Fire damage over 6 sec. Deals reduced damage beyond 8 targets.
+Hurl a bomb at the target, exploding for 67 Fire damage in a cone and coating enemies in wildfire, scorching them for 52 Fire damage over 6 sec. Deals reduced damage beyond 8 targets.
 
-Deals 80% increased damage to your primary target.
+Deals 50% increased damage to your primary target.

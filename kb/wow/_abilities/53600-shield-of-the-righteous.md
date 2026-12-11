@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_paladin_shieldofvengeance.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Shield of the Righteous (Paladin)
 
-Slams enemies in front of you with your shield, causing 34 Holy damage, and increasing your Armor by 608 for 4.5 sec.
+Slams enemies in front of you with your shield, causing 32 Holy damage, and increasing your Armor by 608 for 4.5 sec.

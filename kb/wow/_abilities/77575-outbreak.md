@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: "1 Rune"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_deathvortex.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Outbreak (Death knight)
@@ -26,4 +26,4 @@ Dread Plague
 A malicious plague that deals 153 Shadow damage over 24 sec. Explodes for 64 Shadow damage to nearby enemies and infects one when the host dies. Can only be applied to 1 host at a time.
 
 Virulent Plague
-An infectious plague that spreads to all nearby enemies, dealing 70 Shadow damage over 24 sec.
+An infectious plague that spreads to all nearby enemies, dealing 71 Shadow damage over 24 sec.

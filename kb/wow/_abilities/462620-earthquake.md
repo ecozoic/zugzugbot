@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "60 Maelstrom"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_shaman_earthquake.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Earthquake (Shaman)
 
-Causes the earth within 8 yards of your target to tremble and break, dealing 1,434 Nature damage over 6 sec and has a 5% chance to knock the enemy down. Multiple uses of Earthquake may overlap.
+Causes the earth within 8 yards of your target to tremble and break, dealing 1,416 Nature damage over 6 sec and has a 5% chance to knock the enemy down. Multiple uses of Earthquake may overlap.
 
 This spell is cast at your target.

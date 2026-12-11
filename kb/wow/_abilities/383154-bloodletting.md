@@ -14,12 +14,14 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_skeer_bloodletting.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Bloodletting (Warrior)
 
-Rend and Deep Wounds' Bleed effects last 33% longer and have a 5% increased critical strike chance.
+Your abilities have a 5% increased chance to critically strike targets affected by Rend.
 
 If you know Rend, Mortal Strike inflicts Rend on targets below 35% health.
+
+Deep Wounds lasts 33% longer.

@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_hunter_focusingshot.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Devastating Focus (Warrior)
 
-You focus on the target struck by your Devastator, dealing 30% additional Revenge damage to them.
+You focus on the target struck by your Devastator, dealing 30% additional Revenge and Execute damage to them.
 
 Only one target can have your focus at a time.

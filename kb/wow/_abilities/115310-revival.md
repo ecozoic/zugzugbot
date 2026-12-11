@@ -14,12 +14,12 @@ cooldown: "1 sec cooldown"
 power_cost: "1,312 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_monk_revival.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Revival (Monk)
 
-Heals all party and raid members within 40 yds for 22,944 and clears them of 3 harmful Magic, all Poison, and all Disease effects.
+Heals all party and raid members within 40 yds for 23,196 and clears them of 3 harmful Magic, all Poison, and all Disease effects.
 
 Healing reduced beyond 5 targets.

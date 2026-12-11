@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_misc_thornnecklace.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Brambles (Druid)
 
-Sharp brambles protect you, absorbing and reflecting up to 7 damage from each attack.
+Sharp brambles protect you, absorbing and reflecting up to 8 damage from each attack.
 
 While Barkskin is active, the brambles also deal 2 Nature damage to all nearby enemies every 1 sec.

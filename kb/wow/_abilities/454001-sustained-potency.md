@@ -5,8 +5,8 @@ spell_id: 454001
 spell_name: Sustained Potency
 spell_name_normalized: sustained-potency
 class: priest
-specs: ["discipline", "holy", "shadow"]
-source_type: spec_talent
+specs: ["holy", "shadow"]
+source_type: hero_talent
 hero_tree: archon
 cast_time: Passive
 range: ~
@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_priest_ascendance_shadow.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Sustained Potency (Priest)
 
-Creating a Halo extends the duration of Dark Ascension by 1 sec. If Dark Ascension is not active, up to 6 seconds is stored.
+Creating a Halo extends the duration of Voidform by 1 sec. If Voidform is not active, up to 6 seconds is stored.
 
-While out of combat or affected by a loss of control effect, the duration of Dark Ascension is paused for up to 20 sec.
+While out of combat or affected by a loss of control effect, the duration of Voidform is paused for up to 20 sec.

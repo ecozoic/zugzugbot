@@ -14,10 +14,10 @@ cooldown: "1.5 min cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/achievement_boss_sindragosa.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Frostwyrm's Fury (Death knight)
 
-Summons a frostwyrm who breathes on all enemies within 40 yd in front of you, dealing 130 Frost damage, stunning enemies for 3 sec, and slowing movement speed by 50% for 10 sec.
+Summons a frostwyrm who breathes on all enemies within 40 yd in front of you, dealing 102 Frost damage, stunning enemies for 3 sec, and slowing movement speed by 50% for 10 sec.

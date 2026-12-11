@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "3 Soul Shards"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_rainoffire.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Rain of Fire (Warlock)
 
-Calls down a rain of hellfire upon your target, dealing 1,395 Fire damage over 7.1 sec to enemies in the area.
+Calls down a rain of hellfire upon your target, dealing 2,177 Fire damage over 7.1 sec to enemies in the area.
 
 This spell is cast at your target.

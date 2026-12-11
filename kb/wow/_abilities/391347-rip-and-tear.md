@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_ghoulfrenzy.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Rip and Tear (Druid)
 
-Applying Rip to a target also applies a Tear that deals 15% of the new Rip's damage over 8 sec.
+Applying Rip to a target also applies a Tear that deals 20% of the new Rip's damage over 8 sec.

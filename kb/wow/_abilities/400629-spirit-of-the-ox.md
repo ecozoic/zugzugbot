@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_titankeeper_cleansingorb.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Spirit of the Ox (Monk)
@@ -23,4 +23,4 @@ patch: "12.0.5"
 Blackout Kick has a chance to summon a Healing Sphere.
 
 Healing Sphere:
-Summon a Healing Sphere visible only to you. Moving through this Healing Sphere heals you for 115.
+Summon a Healing Sphere visible only to you. Moving through this Healing Sphere heals you for 116.

@@ -14,12 +14,16 @@ cooldown: "1.5 min cooldown"
 power_cost: "1 Rune"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_deathknight_armyofthedead.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Army of the Dead (Death knight)
 
-Summons a legion of 8 empowered Lesser Ghouls that last for 15 sec to swarm your enemies.
+Summon or empower Lesser Ghouls to form an unholy army of 8 for 30 sec. While active, summoning a Lesser Ghoul will instead execute Orders based on nearby enemies.
 
-Generates 40 Runic Power.
+ Death Orders
+Lesser Ghouls strike with you, dealing 11 Shadow damage to your target.
+
+ Epidemic Orders
+Lesser Ghouls erupt in viscera, dealing 2 Shadow damage to nearby enemies. Deals reduced damage beyond 5 targets.

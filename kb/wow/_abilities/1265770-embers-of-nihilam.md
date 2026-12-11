@@ -14,13 +14,13 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv12_apextalent_warlock_embersofnihilam.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Embers of Nihilam (Warlock)
 
-Casting Incinerate has a chance to evoke an echo of the Dark Titan's power.
+Casting Incinerate has a 10% chance to evoke an echo of the Dark Titan's power.
 
  Echo of Sargeras
 Hurl an ember torn from Nihilam at the target, dealing 712 Shadowflame damage and an additional 617 Shadowflame damage to all enemies within 10 yds.

@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_misc_book_07.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Jadefire Teachings (Monk)
 
-Ancient Teachings transfers an additional 270% damage to healing.
+Ancient Teachings transfers an additional 320% damage to healing.
 
 Your Stamina is increased by 8%.

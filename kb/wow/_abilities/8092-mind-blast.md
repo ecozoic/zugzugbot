@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_unholyfrenzy.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Mind Blast (Priest)
 
-Blast the target's mind for 295 Shadow damage. Costs a high amount of mana.
+Blast the target's mind for 302 Shadow damage. Costs a high amount of mana.

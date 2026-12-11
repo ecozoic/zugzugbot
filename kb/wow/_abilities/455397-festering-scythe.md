@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_polearm_2h_mawnecromancerboss_d_01_darkblue.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Festering Scythe (Death knight)
@@ -23,4 +23,4 @@ patch: "12.0.5"
 Festering Strike now follows up with a Festering Scythe that costs no Runes.
 
 Festering Scythe
-Slashes through all enemies within 14 yds in front of you, dealing 35 Shadow damage and hastening all of your plagues on targets hit to deal damage 35% faster for 25 sec.
+Slashes through all enemies within 14 yds in front of you, dealing 36 Shadow damage and hastening all of your plagues on targets hit to deal damage 35% faster for 25 sec.

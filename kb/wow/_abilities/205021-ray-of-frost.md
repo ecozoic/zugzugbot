@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "600 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_mage_rayoffrost.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Ray of Frost (Mage)
 
-Channel an icy beam at the enemy for 3.6 sec, dealing 1,710 Frost damage every 0.45 sec.
+Channel an icy beam at the enemy for 3.6 sec, dealing 1,898 Frost damage every 0.45 sec.
 
 Applies 8 stacks of Freezing over its duration.

@@ -14,12 +14,12 @@ cooldown: "4.5 sec cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_nature_bloodlust.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Bloodthirst (Warrior)
 
-Assault the target in a bloodthirsty craze, dealing 148 Physical damage and restoring 3% of your health.
+Assault the target in a bloodthirsty craze, dealing 150 Physical damage and restoring 3% of your health.
 
 Generates 8 Rage and has a 30% chance to Enrage you.

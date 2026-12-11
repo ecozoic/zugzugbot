@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "450 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_fire_selfdestruct.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Flamestrike (Mage)
 
-Calls down a pillar of fire, burning all enemies within the area for 1,143 Fire damage. Deals reduced damage beyond 8 targets.
+Calls down a pillar of fire, burning all enemies within the area for 1,462 Fire damage. Deals reduced damage beyond 8 targets.
 
 This spell is cast at a selected location.

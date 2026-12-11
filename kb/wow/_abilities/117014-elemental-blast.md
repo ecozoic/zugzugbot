@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/shaman_talent_elementalblast.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Elemental Blast (Shaman)
 
-Harnesses the raw power of the elements, dealing 760 Elemental damage and increasing your Critical Strike or Haste by 3% or Mastery by 6% for 10 sec.
+Harnesses the raw power of the elements, dealing 769 Elemental damage and increasing your Critical Strike or Haste by 3% or Mastery by 6% for 10 sec.

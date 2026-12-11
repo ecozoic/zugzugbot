@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_nature_skinofearth.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Earth Shield (Shaman)
 
-Protects the target with an earthen shield, increasing your healing on them by 20% and healing them for 328 when they take damage. This heal can only occur once every 3 sec. Maximum 9 charges.
+Protects the target with an earthen shield, increasing your healing on them by 20% and healing them for 334 when they take damage. This heal can only occur once every 3 sec. Maximum 9 charges.
 
 Earth Shield can only be placed on one target at a time. Only one Elemental Shield can be active on the Shaman.

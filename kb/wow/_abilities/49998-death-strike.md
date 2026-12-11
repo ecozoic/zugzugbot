@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: "45 Runic Power"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_deathknight_butcher2.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Death Strike (Death knight)
 
-Focuses dark power into a strike that deals 53 Physical damage and heals you for 20.00% of all damage taken in the last 5 sec, minimum 7.0% of maximum health.
+Focuses dark power into a strike that deals 62 Physical damage and heals you for 20.00% of all damage taken in the last 5 sec, minimum 7.0% of maximum health.

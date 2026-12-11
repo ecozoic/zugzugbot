@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_lightning_lightningbolt01.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Energized Familiar (Mage)
 
-During Arcane Surge, your Familiar fires 4 bolts instead of 1.
+During Arcane Surge, your Arcane Familiar fires 4 bolts instead of 1.
 
-Damage from your Arcane Familiar has a 6% chance to grant you up to 2% of your maximum mana.
+Damage from your Arcane Familiar has a 6% chance to restore 2% of your maximum mana.

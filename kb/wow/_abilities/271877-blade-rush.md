@@ -14,13 +14,13 @@ cooldown: "1 min cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_arakkoa_spinning_blade.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Blade Rush (Rogue)
 
-Charge to your target with your blades out, dealing 306 Physical damage to the target and 128 to all other nearby enemies. Damage reduced beyond 8 targets.
+Charge to your target with your blades out, dealing 298 Physical damage to the target and 134 to all other nearby enemies. Damage reduced beyond 8 targets.
 
 While Blade Flurry is active, damage to non-primary targets is increased by 100%.
 

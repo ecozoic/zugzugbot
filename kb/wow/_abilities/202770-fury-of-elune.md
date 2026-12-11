@@ -14,12 +14,12 @@ cooldown: "1 min cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_druid_dreamstate.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Fury of Elune (Druid)
 
-Calls down a beam of pure celestial energy that follows the enemy, dealing up to 1,094 Astral damage over 8 sec within its area. Damage reduced on secondary targets.
+Calls down a beam of pure celestial energy that follows the enemy, dealing up to 1,106 Astral damage over 8 sec within its area. Damage reduced on secondary targets.
 
 Generates 40 Astral Power over its duration.

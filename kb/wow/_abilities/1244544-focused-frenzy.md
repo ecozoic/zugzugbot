@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_druid_ravage.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Focused Frenzy (Druid)
 
-Feral Frenzy's cooldown reduced by 15 sec and its damage is increased by 20%.
+Feral Frenzy's cooldown reduced by 15 sec and its damage is increased by 15%.

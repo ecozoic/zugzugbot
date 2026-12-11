@@ -14,10 +14,10 @@ cooldown: "45 sec cooldown"
 power_cost: "1,200 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_misc_head_dragon_01.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Dragon's Breath (Mage)
 
-Enemies in a 12 yd cone in front of you take 248 Fire damage and are disoriented for 4 sec. Damage will cancel the effect.
+Enemies in a 12 yd cone in front of you take 285 Fire damage and are disoriented for 4 sec. Damage will cancel the effect.

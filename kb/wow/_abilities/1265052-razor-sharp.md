@@ -2,8 +2,8 @@
 game: wow
 kind: ability
 spell_id: 1265052
-spell_name: Heart of the Pack
-spell_name_normalized: heart-of-the-pack
+spell_name: Razor Sharp
+spell_name_normalized: razor-sharp
 class: hunter
 specs: ["beast mastery"]
 source_type: spec_talent
@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_druid_berserk.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
-# Heart of the Pack (Hunter)
+# Razor Sharp (Hunter)
 
-Summoning a Dire Beast grants 0.50% haste for 8 sec.
+Damage dealt by your pet's Bite, Claw, and Smack increased by 100%.

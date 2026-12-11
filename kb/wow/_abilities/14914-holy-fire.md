@@ -14,10 +14,10 @@ cooldown: "10 sec cooldown"
 power_cost: "72 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_holy_searinglight.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Holy Fire (Priest)
 
-Consumes the enemy in Holy flames that cause 1,181 Holy damage and an additional 421 Holy damage over 7 sec.
+Consumes the enemy in Holy flames that cause 1,171 Holy damage and an additional 421 Holy damage over 7 sec.

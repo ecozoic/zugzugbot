@@ -14,14 +14,14 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_eyeofnzothpet.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Idol of N'Zoth (Priest)
 
 You create Horrific Visions when casting harmful spells on enemies.
 
-At 50 stacks of Horrific Visions, your target sees a nightmare, dealing 691 Shadow damage and granting you 4 Insanity over 3 sec.
+At 50 stacks of Horrific Visions, your target sees a nightmare, dealing 691 Shadow damage and granting you 2 Insanity over 3 sec.
 
-At 100 stacks, your target witnesses a vision of N'Zoth, dealing 2,618 Shadow damage and granting you 12 Insanity over 3 sec.
+At 100 stacks, your target witnesses a vision of N'Zoth, dealing 2,618 Shadow damage and granting you 6 Insanity over 3 sec.

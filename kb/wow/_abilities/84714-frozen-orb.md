@@ -14,12 +14,12 @@ cooldown: "1 min cooldown"
 power_cost: "300 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frozenorb.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Frozen Orb (Mage)
 
-Launches an orb of swirling ice in front of you, dealing up to 5,137 Frost damage to all enemies it passes through over 15 sec. After a short delay, Frozen Orb will pursue its target. Deals reduced damage beyond 8 targets.
+Launches an orb of swirling ice in front of you, dealing up to 6,534 Frost damage to all enemies it passes through over 15 sec. After a short delay, Frozen Orb will pursue its target. Deals reduced damage beyond 8 targets.
 
 Enemies damaged by the Frozen Orb are slowed by 50% for 8 sec.

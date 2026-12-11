@@ -14,13 +14,13 @@ cooldown: "2 min cooldown"
 power_cost: "1,200 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_evoker_dreamflight.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Dream Flight (Evoker)
 
-Take in a deep breath and fly to the targeted location, healing all allies in your path for 1,900 immediately, and 4,283 over 15 sec, reduced beyond 5 targets.
+Take in a deep breath and fly to the targeted location, healing all allies in your path for 1,900 immediately, and 4,267 over 15 sec, reduced beyond 5 targets.
 
 Removes all root effects. You are immune to movement impairing and loss of control effects.
 

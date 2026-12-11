@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "900 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv12_ability_monk_sheilunsgift.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Sheilun's Gift (Monk)
 
-Draws in all nearby clouds of mist, healing the friendly target and up to 2 nearby allies for 1,584 and an additional 79 per cloud absorbed.
+Draws in all nearby clouds of mist, healing the friendly target and up to 2 nearby allies for 1,822 and an additional 91 per cloud absorbed.
 
 A cloud of mist is generated every 8 sec while in combat.

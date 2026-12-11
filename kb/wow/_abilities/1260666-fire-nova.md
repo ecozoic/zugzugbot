@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_shaman_lavaflow.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Fire Nova (Shaman)
@@ -23,4 +23,4 @@ patch: "12.0.5"
 Voltaic Blaze generates 2 additional Maelstrom Weapon and has a 30% chance to cause a Fire Nova.
 
 Fire Nova
-Erupt a burst of fiery damage from all targets affected by your Flame Shock, dealing 35 Volcanic damage to up to 6 targets within 8 yds of your Flame Shock targets.
+Erupt a burst of fiery damage from all targets affected by your Flame Shock, dealing 34 Volcanic damage to up to 6 targets within 8 yds of your Flame Shock targets.

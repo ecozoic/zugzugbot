@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv12_apextalent_druid_unseenpredator.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Unseen Predator (Druid)
@@ -26,4 +26,4 @@ When you Ferocious Bite, you have a 15% chance per combo point spent to flicker 
 Slash the target, dealing 23 Physical damage and an additional 48 Bleed damage over 6 sec. If this effect is reapplied, any remaining damage is added to the new Bleed.
 
  Unseen Swipe
-Swipe nearby targets, dealing 66 Physical damage. Damage reduced beyond 5 targets.
+Swipe nearby targets, dealing 65 Physical damage. Damage reduced beyond 5 targets.

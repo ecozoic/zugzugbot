@@ -14,10 +14,10 @@ cooldown: "25 sec cooldown"
 power_cost: "40 Fury"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_icon_shadowcouncilorb_purple.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Spirit Bomb (Demon hunter)
 
-Consume up to 5 Soul Fragments then explode, dealing 70 Fire damage to nearby enemies, increased by 20% per fragment consumed. Deals reduced damage beyond 8 targets.
+Consume up to 5 Soul Fragments then explode, dealing 69 Fire damage to nearby enemies, increased by 20% per fragment consumed. Deals reduced damage beyond 8 targets.

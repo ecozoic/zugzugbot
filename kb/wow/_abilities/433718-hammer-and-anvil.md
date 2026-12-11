@@ -5,8 +5,8 @@ spell_id: 433718
 spell_name: Hammer and Anvil
 spell_name_normalized: hammer-and-anvil
 class: paladin
-specs: ["holy", "protection", "retribution"]
-source_type: spec_talent
+specs: ["holy", "protection"]
+source_type: hero_talent
 hero_tree: lightsmith
 cast_time: Passive
 range: ~
@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_10_blacksmithing_consumable_repairhammer_color1.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Hammer and Anvil (Paladin)

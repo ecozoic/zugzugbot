@@ -14,10 +14,10 @@ cooldown: "40 sec cooldown"
 power_cost: "50 Fury"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_demonhunter_feldevastation.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Fel Devastation (Demon hunter)
 
-Unleash the fel within you, damaging enemies directly in front of you for 162 Fire damage over 2 sec.
+Unleash the fel within you, damaging enemies directly in front of you for 164 Fire damage over 2 sec.

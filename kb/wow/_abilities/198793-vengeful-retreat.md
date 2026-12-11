@@ -10,12 +10,12 @@ source_type: class_talent
 hero_tree: ~
 cast_time: Instant
 range: ~
-cooldown: "25 sec cooldown"
+cooldown: "0.75 sec cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_12_voiddh_ability_vengefulretreat.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Vengeful Retreat (Demon hunter)

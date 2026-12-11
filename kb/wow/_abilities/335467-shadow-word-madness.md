@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: "50 Insanity"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv12_ability_priest_powerwordmadness_eye.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Shadow Word: Madness (Priest)
 
-A word of madness haunts the target's mind, dealing 864 Shadow damage instantly plus an additional 2,905 Shadow damage over 6 sec. Heals you for 30% of damage dealt.
+A word of madness haunts the target's mind, dealing 994 Shadow damage instantly plus an additional 3,341 Shadow damage over 6 sec. Heals you for 30% of damage dealt.
 
 When reapplied to a target, all remaining damage is added to the new effect.

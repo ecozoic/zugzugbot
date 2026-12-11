@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_demonhunter_bladedance.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Trail of Ruin (Demon hunter)
 
-The final slash of Blade Dance inflicts an additional 25 Chaos damage over 4 sec.
+The final slash of Blade Dance inflicts an additional 25 Chaos damage.

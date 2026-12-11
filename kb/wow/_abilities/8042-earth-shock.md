@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: "60 Maelstrom"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_nature_earthshock.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Earth Shock (Shaman)
 
-Instantly shocks the target with concussive force, causing 2,962 Nature damage.
+Instantly shocks the target with concussive force, causing 2,955 Nature damage.

@@ -14,10 +14,10 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_holy_elunesgrace.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Elune's Favored (Druid)
 
-While in Bear Form, you are healed for 25% of all Arcane damage done.
+While in Bear Form, you are healed for 18% of all Arcane damage done.

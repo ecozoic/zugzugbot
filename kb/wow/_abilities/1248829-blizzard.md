@@ -14,12 +14,12 @@ cooldown: "12 sec cooldown"
 power_cost: "750 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_frost_icestorm.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Blizzard (Mage)
 
-Ice shards pelt the target area, dealing 1,319 Frost damage over 10.7 sec and reducing movement speed by 50% for 3 sec.
+Ice shards pelt the target area, dealing 1,655 Frost damage over 10.7 sec and reducing movement speed by 50% for 3 sec.
 
 This spell is cast at your target.

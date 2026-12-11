@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_demonbolt.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Demoniac (Warlock)
@@ -23,7 +23,7 @@ patch: "12.0.5"
 Grants access to the following abilities:
 
  Demonbolt
-Send the fiery soul of a fallen demon at the enemy, causing 1,508 Shadowflame damage.
+Send the fiery soul of a fallen demon at the enemy, causing 3,024 Shadowflame damage.
 
  Demonic Core
 When your Wild Imps fade or are imploded, you have a 10% chance to absorb their life essence, granting you a stack of Demonic Core. 

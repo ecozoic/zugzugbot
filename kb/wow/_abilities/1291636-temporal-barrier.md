@@ -14,10 +14,10 @@ cooldown: "15 sec cooldown"
 power_cost: "2,250 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_evoker_bronze_01.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Temporal Barrier (Evoker)
 
-Send out a ripple of temporal energy, absorbing 3,420 damage and applying Echo at 30% effectiveness on your target and up to 4 allies within 40 yds.
+Send out a ripple of temporal energy, absorbing 4,446 damage and applying Echo at 30% effectiveness on your target and up to 4 allies within 40 yds.

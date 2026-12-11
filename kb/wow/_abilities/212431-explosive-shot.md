@@ -14,10 +14,10 @@ cooldown: "30 sec cooldown"
 power_cost: "20 Focus"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_explosiveshot.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Explosive Shot (Hunter)
 
-Fires an explosive shot at your target. After 3 sec, the shot will explode, dealing 103 Fire damage to all enemies within 8 yds. Deals reduced damage beyond 5 targets.
+Fires an explosive shot at your target that lasts for 3 sec. Every 1 sec the target burns for 120 Fire damage and explode, dealing 50% of the damage to all enemies within 8 yds. Deals reduced damage beyond 5 targets.

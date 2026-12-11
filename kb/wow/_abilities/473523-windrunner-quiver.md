@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_quiver_1h_hunter_c_01_green.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Windrunner Quiver (Hunter)
 
-Consuming Precise Shots has a 30% to grant Precise Shots.
+Rapid Fire damage increased by 10%.
 
-The damage bonus of Precise Shots is increased by an additional 15%.
+Rapid Fire has a 30% chance to grant the Lock and Load effect.

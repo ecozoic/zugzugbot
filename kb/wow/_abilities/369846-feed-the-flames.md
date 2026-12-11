@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/mace_1h_blacksmithing_d_04_icon.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Feed the Flames (Evoker)
@@ -23,4 +23,4 @@ patch: "12.0.5"
 After casting 6 Pyres, your next Pyre will explode into a Firestorm.
 
  Firestorm
-An explosion bombards the target area with white-hot embers, dealing 5,476 Fire damage to enemies over 10 sec.
+An explosion bombards the target area with white-hot embers, dealing 5,475 Fire damage to enemies over 10 sec.

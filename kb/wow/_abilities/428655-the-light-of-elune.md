@@ -5,8 +5,8 @@ spell_id: 428655
 spell_name: The Light of Elune
 spell_name_normalized: the-light-of-elune
 class: druid
-specs: ["balance", "feral", "guardian", "restoration"]
-source_type: spec_talent
+specs: ["balance", "guardian"]
+source_type: hero_talent
 hero_tree: elune's-chosen
 cast_time: Passive
 range: ~
@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/ability_druid_dreamstate.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # The Light of Elune (Druid)
@@ -23,6 +23,6 @@ patch: "12.0.5"
 Moonfire damage has a chance to call down a Fury of Elune to follow your target for 3 sec.
 
  Fury of Elune
-Calls down a beam of pure celestial energy, dealing 411 Astral damage over 3 sec within its area.
+Calls down a beam of pure celestial energy, dealing 418 Astral damage over 3 sec within its area.
 
 Generates 15 Astral Power over its duration.

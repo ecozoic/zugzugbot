@@ -5,8 +5,8 @@ spell_id: 445200
 spell_name: Blessing of An'she
 spell_name_normalized: blessing-of-anshe
 class: paladin
-specs: ["holy", "protection", "retribution"]
-source_type: spec_talent
+specs: ["holy", "retribution"]
+source_type: hero_talent
 hero_tree: herald-of-the-sun
 cast_time: Passive
 range: ~
@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_ability_holyfire_orb.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Blessing of An'she (Paladin)

@@ -14,8 +14,8 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_plate_helmet_eredarargus_d_01.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Antoran Armaments (Warlock)
@@ -23,4 +23,4 @@ patch: "12.0.5"
 Your Demonic Tyrant is equipped with armor forged within Antorus, increasing their armor by 10%. While summoned, your Demonic Tyrant now assaults enemies with powerful melee attacks.
 
  Burning Cleave
-Cleaves all enemies in a cone in front of the caster, inflicting 369 Shadowflame damage. Damage reduced beyond 8 targets.
+Cleaves the area around the caster, inflicting 368 Shadowflame damage to targets within 8 yds. Damage reduced beyond 8 targets.

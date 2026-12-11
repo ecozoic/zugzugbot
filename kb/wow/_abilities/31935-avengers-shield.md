@@ -14,10 +14,10 @@ cooldown: "15 sec cooldown"
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_holy_avengersshield.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Avenger's Shield (Paladin)
 
-Hurls your shield at an enemy target, dealing 54 Holy damage, interrupting and silencing the non-Player target for 3 sec, and then jumping to 2 additional nearby enemies.
+Hurls your shield at an enemy target, dealing 69 Holy damage, interrupting and silencing the non-Player target for 3 sec, and then jumping to 2 additional nearby enemies.

@@ -14,12 +14,12 @@ cooldown: "1.5 min cooldown"
 power_cost: "60 Runic Power"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_deathknight_breathofsindragosa.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Breath of Sindragosa (Death knight)
 
-Call upon Sindragosa's aid in battle for 8 sec, continuously dealing 47 Frost damage every 1 sec to enemies in a cone in front of you. Consuming Killing Machine or Rime increases the duration by 0.8 sec. Deals reduced damage to secondary targets.
+Call upon Sindragosa's aid in battle for 8 sec, continuously dealing 38 Frost damage every 1 sec to enemies in a cone in front of you. Consuming Killing Machine or Rime increases the duration by 0.8 sec. Deals reduced damage to secondary targets.
 
 Grants a charge of Empower Rune Weapon at the start and 2 Runes at the end.

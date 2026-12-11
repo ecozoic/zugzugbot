@@ -14,10 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/artifactability_guardiandruid_goryfur.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Gory Fur (Druid)
 
-Mangle has a 15% chance to reduce the Rage cost of your next Ironfur by 25%.
+Ironfur has a 20% chance to make your next Maul or Ravage free.
+
+Maul and Ravage have a 10% chance to make your next Ironfur free.

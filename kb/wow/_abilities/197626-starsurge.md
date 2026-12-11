@@ -14,10 +14,10 @@ cooldown: "10 sec cooldown"
 power_cost: "180 Mana"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_arcane03.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Starsurge (Druid)
 
-Launch a surge of stellar energies at the target, dealing 813 Astral damage.
+Launch a surge of stellar energies at the target, dealing 806 Astral damage.

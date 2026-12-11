@@ -14,14 +14,14 @@ cooldown: ~
 power_cost: "1 Soul Shard"
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_unstableaffliction_3.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Unstable Affliction (Warlock)
 
-Afflicts the target with 1,072 Shadow damage over 8 sec. Multiple uses of this ability may overlap.
+Afflicts the target with 1,776 Shadow damage over 8 sec. Multiple uses of this ability may overlap.
 
-If dispelled, deals 12,375 damage to the dispeller and silences them for 4 sec. This damage is increased by 15% per stack on the target.
+If dispelled, deals 24,592 damage to the dispeller and silences them for 4 sec. This damage is increased by 15% per stack on the target.
 
 Generates 1 Soul Shard if the target dies while afflicted.

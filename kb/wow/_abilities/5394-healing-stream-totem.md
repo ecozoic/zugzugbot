@@ -14,12 +14,12 @@ cooldown: ~
 power_cost: ~
 icon_url: "https://render.worldofwarcraft.com/us/icons/56/inv_spear_04.jpg"
 synced_from: blizzard-game-data-api
-synced_at: "2026-04-27T03:20:28.706Z"
-patch: "12.0.5"
+synced_at: "2026-12-11T01:48:17.400Z"
+patch: "12.1.7"
 ---
 
 # Healing Stream Totem (Shaman)
 
-Summons a totem at your feet for 15 sec that heals an injured party or raid member within 40 yards for 251 every 1.8 sec.
+Summons a totem at your feet for 15 sec that heals an injured party or raid member within 40 yards for 258 every 1.8 sec.
 
 If you already know Healing Stream Totem, instead gain 1 additional charge of Healing Stream Totem.
