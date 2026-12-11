@@ -510,6 +510,14 @@ function renderBuffs(r: ComparisonResult): string {
 function renderTalents(r: ComparisonResult): string {
   const t = r.talents;
   const lines = ['## Talents (non-hero differences)', ''];
+  if (t.untalentedAbilities.length > 0) {
+    lines.push(
+      `Abilities from talents you don't have (build choice, not missed casts): ${t.untalentedAbilities
+        .map((a) => `${a.name} (${a.usedByTops}/${r.set.size} tops used it)`)
+        .join(', ')}.`,
+      '',
+    );
+  }
   if (t.sampleSize === 0) {
     lines.push('Talent data unavailable.');
     return lines.join('\n');

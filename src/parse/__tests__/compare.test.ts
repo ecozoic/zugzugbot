@@ -530,6 +530,58 @@ describe('compare: role-aware cooldowns and non-damaging casts', () => {
   });
 });
 
+describe('compare: abilities from talents the target lacks', () => {
+  // Vaihalla (Mountain Thane Fury, VwnQy1WM7pAbKzg4#1) didn't take Odyn's
+  // Fury (60% of the tops did; 6/10 cast it) and read "never cast,
+  // ~6.4k lost". Shiv-like baseline buttons the target has stay flagged.
+  const fury = (odyn: boolean, talents?: string[]) =>
+    fakeProfile({
+      abilities: [
+        { name: 'Rampage', castTimesMs: [0, 10_000], amount: 500_000 },
+        ...(odyn
+          ? [{ name: "Odyn's Fury", castTimesMs: [5_000], amount: 100_000 }]
+          : []),
+      ],
+      ...(talents
+        ? { talents: talents.map((name, i) => ({ id: i, name, rank: 1 })) }
+        : {}),
+    });
+  const classTalents = ["Odyn's Fury", 'Rampage', 'Bloodcraze'];
+  const run = (targetTalents?: string[]) =>
+    compare(
+      input({
+        target: fury(false, targetTalents),
+        tops: [
+          fury(true, ["Odyn's Fury", 'Rampage']),
+          fury(true, ["Odyn's Fury", 'Rampage']),
+          fury(false, ['Rampage']),
+        ],
+        classTalents,
+      }),
+    );
+
+  it('moves them from execution to the Talents section', () => {
+    const r = run(['Rampage', 'Bloodcraze']);
+    expect(r.talents.untalentedAbilities).toEqual([
+      { name: "Odyn's Fury", usedByTops: 2 },
+    ]);
+    expect(r.abilities.map((a) => a.name)).not.toContain("Odyn's Fury");
+    expect(r.impacts.some((i) => i.label.startsWith("Odyn's Fury"))).toBe(
+      false,
+    );
+  });
+
+  it('keeps them as missed casts when the target has the talent or no talent data', () => {
+    for (const talents of [["Odyn's Fury", 'Rampage'], undefined]) {
+      const r = run(talents);
+      expect(r.talents.untalentedAbilities).toEqual([]);
+      expect(r.abilities.find((a) => a.name === "Odyn's Fury")?.flag).toBe(
+        'missed',
+      );
+    }
+  });
+});
+
 describe('compare: procs and item effects', () => {
   // Shapes from Infynite's set (VwnQy1WM7pAbKzg4#1): Arcanoweave Insight
   // (embellishment), Fel Flame Fortification (talent proc), Immolation

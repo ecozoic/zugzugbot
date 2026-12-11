@@ -290,6 +290,8 @@ export interface ComparisonResult {
     sampleSize: number;
     missing: TalentDiff[];
     extra: TalentDiff[];
+    /** Abilities most tops used from a talent the target didn't take: build choice, kept out of execution. */
+    untalentedAbilities: TrinketAbility[];
   };
   gear: {
     itemLevel: Spread | null;
@@ -412,6 +414,10 @@ export function compare(input: CompareInput): ComparisonResult {
   const excluded = excludedNames(input);
   const missingTrinkets = missingTrinketAbilities(target, tops);
   const classTalents = new Set(input.classTalents ?? []);
+  // Other-tree hero talents are already in the build-choice section.
+  const untalented = untalentedAbilities(target, tops, classTalents).filter(
+    (a) => !excluded.names.has(a.name),
+  );
   const consumables = consumableNames([target, ...tops]);
   const itemDamage = [
     ...itemDamageNames([target, ...tops], classTalents),
@@ -421,12 +427,13 @@ export function compare(input: CompareInput): ComparisonResult {
       !excluded.names.has(n) &&
       !missingTrinkets.some((t) => t.name === n),
   );
-  // Other-tree hero abilities, trinkets the target doesn't wear and
-  // item/embellishment damage are build choices, and consumables are
-  // compared by slot (compareConsumables): all kept out of every
-  // execution table.
+  // Other-tree hero abilities, abilities of talents the target didn't
+  // take, trinkets the target doesn't wear and item/embellishment damage
+  // are build choices, and consumables are compared by slot
+  // (compareConsumables): all kept out of every execution table.
   const notExecution = new Set([
     ...excluded.names,
+    ...untalented.map((a) => a.name),
     ...missingTrinkets.map((t) => t.name),
     ...itemDamage,
     ...consumables,
@@ -491,7 +498,10 @@ export function compare(input: CompareInput): ComparisonResult {
     buffSources,
   );
   const ignoredBuffRows = listIgnoredBuffs(target, tops, ignored);
-  const talents = compareTalents(target, tops);
+  const talents = {
+    ...compareTalents(target, tops),
+    untalentedAbilities: untalented,
+  };
   const gear = {
     ...compareGear(target, tops),
     missingTrinketAbilities: missingTrinkets,
@@ -1124,10 +1134,42 @@ function talentKey(t: ProfileTalent): string {
   return t.name ?? `talent ${t.id}`;
 }
 
+/**
+ * Abilities most tops used (cast or got damage from) that are named after
+ * a class talent the target didn't take, and the target never used:
+ * Vaihalla's Odyn's Fury (6/10 Mountain Thane tops, a talent 60% of them
+ * took) read "never cast" with ~6.4k "lost". It's a talent pick, so it
+ * moves to the Talents section. Needs the target's talents
+ * (CombatantInfo); without them nothing moves.
+ */
+export function untalentedAbilities(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  classTalents: ReadonlySet<string>,
+): TrinketAbility[] {
+  if (!target.talents) return [];
+  const has = new Set(target.talents.map((t) => t.name).filter(Boolean));
+  const used = (a: ProfileAbility) => a.casts > 0 || a.amount > 0;
+  const targetUsed = new Set(target.abilities.filter(used).map((a) => a.name));
+  const users = new Map<string, number>();
+  for (const p of tops) {
+    for (const a of p.abilities) {
+      if (used(a)) users.set(a.name, (users.get(a.name) ?? 0) + 1);
+    }
+  }
+  const out: TrinketAbility[] = [];
+  for (const [name, n] of users) {
+    if (n < tops.length * MAJORITY || targetUsed.has(name)) continue;
+    if (!classTalents.has(name) || has.has(name)) continue;
+    out.push({ name, usedByTops: n });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function compareTalents(
   target: ParseProfile,
   tops: ParseProfile[],
-): ComparisonResult['talents'] {
+): Omit<ComparisonResult['talents'], 'untalentedAbilities'> {
   const targetTalents = nonHeroTalents(target);
   const topTalents = tops
     .map(nonHeroTalents)
