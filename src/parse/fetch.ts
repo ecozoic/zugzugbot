@@ -9,6 +9,7 @@ import type {
   EventsPage,
   PlayerDetail,
   PlayerDetailsBlob,
+  RaidTable,
   ReportActor,
   ReportFight,
   ZoneBrackets,
@@ -16,7 +17,7 @@ import type {
 import { fetchEncounterRankings } from '../sync/wcl/rankings.js';
 import type { WclMetric } from '../sync/wcl/specs.js';
 import type { WclCache } from './cache.js';
-import type { RawDebuffData, RawParseData } from './profile.js';
+import type { RaidContext, RawDebuffData, RawParseData } from './profile.js';
 import { flattenPlayerDetails } from './resolve.js';
 
 export interface WclFetchContext {
@@ -121,16 +122,27 @@ const AMOUNT_DATA_TYPE: Record<WclMetric, string> = {
 
 const CAST_EVENTS_PAGE_LIMIT = 10000;
 
+/**
+ * Healers (hps) also get their damage table (dps contribution, listed)
+ * and cast events with `includeResources` (mana at each cast). Only for
+ * hps: every cached dps entry would otherwise need a refetch, and the
+ * resource fields make the cast events several times larger.
+ */
+function castEventArgs(metric: WclMetric): string {
+  return metric === 'hps' ? ', includeResources: true' : '';
+}
+
 function parseQuery(metric: WclMetric): string {
   return `
     query ParseData($code: String!, $fight: Int!, $source: Int!) {
       reportData {
         report(code: $code) {
           amountTable: table(dataType: ${AMOUNT_DATA_TYPE[metric]}, fightIDs: [$fight], sourceID: $source)
+          ${metric === 'hps' ? 'damageTable: table(dataType: DamageDone, fightIDs: [$fight], sourceID: $source)' : ''}
           casts: table(dataType: Casts, fightIDs: [$fight], sourceID: $source)
           buffs: table(dataType: Buffs, fightIDs: [$fight], sourceID: $source)
           deaths: table(dataType: Deaths, fightIDs: [$fight], sourceID: $source)
-          castEvents: events(dataType: Casts, fightIDs: [$fight], sourceID: $source, limit: ${CAST_EVENTS_PAGE_LIMIT}) {
+          castEvents: events(dataType: Casts, fightIDs: [$fight], sourceID: $source, limit: ${CAST_EVENTS_PAGE_LIMIT}${castEventArgs(metric)}) {
             data
             nextPageTimestamp
           }
@@ -147,6 +159,7 @@ interface ParseDataResponse {
   reportData: {
     report: {
       amountTable: AbilityTable;
+      damageTable?: AbilityTable;
       casts: AbilityTable;
       buffs: BuffsTable;
       deaths: DeathsTable;
@@ -156,11 +169,12 @@ interface ParseDataResponse {
   };
 }
 
-const CAST_EVENTS_PAGE_QUERY = `
+function castEventsPageQuery(metric: WclMetric): string {
+  return `
   query CastEventsPage($code: String!, $fight: Int!, $source: Int!, $start: Float!, $end: Float!) {
     reportData {
       report(code: $code) {
-        events(dataType: Casts, fightIDs: [$fight], sourceID: $source, startTime: $start, endTime: $end, limit: ${CAST_EVENTS_PAGE_LIMIT}) {
+        events(dataType: Casts, fightIDs: [$fight], sourceID: $source, startTime: $start, endTime: $end, limit: ${CAST_EVENTS_PAGE_LIMIT}${castEventArgs(metric)}) {
           data
           nextPageTimestamp
         }
@@ -168,6 +182,24 @@ const CAST_EVENTS_PAGE_QUERY = `
     }
   }
 `;
+}
+
+/**
+ * Cast events as cached: with `includeResources` WCL adds hit points,
+ * position, stats and more to every cast; only the resources are kept.
+ */
+export function slimCastEvent(e: CastEvent): CastEvent {
+  const out: CastEvent = {
+    timestamp: e.timestamp,
+    type: e.type,
+    sourceID: e.sourceID,
+    abilityGameID: e.abilityGameID,
+  };
+  if (e.fight !== undefined) out.fight = e.fight;
+  if (e.fake !== undefined) out.fake = e.fake;
+  if (e.classResources) out.classResources = e.classResources;
+  return out;
+}
 
 interface CastEventsPageResponse {
   reportData: { report: { events: EventsPage<CastEvent> } | null };
@@ -203,7 +235,7 @@ export async function loadParseData(
       let next = report.castEvents.nextPageTimestamp;
       while (next !== null) {
         const page = await graphql<CastEventsPageResponse>(
-          CAST_EVENTS_PAGE_QUERY,
+          castEventsPageQuery(metric),
           { ...vars, start: next, end: fight.endTime },
         );
         const events = page.reportData.report?.events;
@@ -216,10 +248,12 @@ export async function loadParseData(
       return {
         metric,
         amountTable: report.amountTable,
+        ...(report.damageTable ? { damageTable: report.damageTable } : {}),
         casts: report.casts,
         buffs: report.buffs,
         deaths: report.deaths,
-        castEvents,
+        castEvents:
+          metric === 'hps' ? castEvents.map(slimCastEvent) : castEvents,
         combatantInfo: report.combatant.data[0] ?? null,
       };
     },
@@ -293,6 +327,66 @@ export async function loadDebuffs(
   );
 }
 
+const RAID_CONTEXT_QUERY = `
+  query RaidContext($code: String!, $fight: Int!) {
+    reportData {
+      report(code: $code) {
+        healing: table(dataType: Healing, fightIDs: [$fight])
+        damageTaken: table(dataType: DamageTaken, fightIDs: [$fight], hostilityType: Friendlies)
+        playerDetails(fightIDs: [$fight])
+      }
+    }
+  }
+`;
+
+interface RaidContextResponse {
+  reportData: {
+    report: {
+      healing: RaidTable;
+      damageTaken: RaidTable;
+      playerDetails: PlayerDetailsBlob | null;
+    } | null;
+  };
+}
+
+/**
+ * Raid-wide numbers for one fight, for healer context: total effective
+ * healing and damage taken (sums of the per-player rows of the
+ * source-less Healing and DamageTaken tables; damage taken is `total`,
+ * before absorbs reduce it) and the healer/player counts from
+ * playerDetails. One request per fight, only the sums are cached
+ * (`raid:<code>:<fight>`): the tables themselves run to ~450 KB.
+ */
+export async function loadRaidContext(
+  ctx: WclFetchContext,
+  code: string,
+  fight: ReportFight,
+): Promise<RaidContext> {
+  return ctx.cache.cached(
+    `raid:${code}:${fight.id}`,
+    ctx.parseTtlMs,
+    async () => {
+      const res = await graphql<RaidContextResponse>(RAID_CONTEXT_QUERY, {
+        code,
+        fight: fight.id,
+      });
+      const report = res.reportData.report;
+      if (!report) {
+        throw new Error(`Report ${code} not found (private or deleted?)`);
+      }
+      const sum = (t: RaidTable) =>
+        t.data.entries.reduce((s, e) => s + e.total, 0);
+      const details = report.playerDetails?.data.playerDetails;
+      return {
+        healing: sum(report.healing),
+        damageTaken: sum(report.damageTaken),
+        healers: details?.healers?.length ?? 0,
+        players: details ? flattenPlayerDetails(details).length : 0,
+      };
+    },
+  );
+}
+
 export interface LoadRankingsArgs {
   encounterId: number;
   difficulty: number;
@@ -300,6 +394,8 @@ export interface LoadRankingsArgs {
   specName: string;
   metric: WclMetric;
   bracket?: number;
+  /** WCL rankings filter (e.g. `heal.3`, see FetchEncounterRankingsArgs). */
+  filter?: string;
   /** 1-based; defaults to 1. */
   page?: number;
 }
@@ -322,6 +418,8 @@ export async function loadRankings(
     args.specName,
     args.metric,
     args.bracket ?? 'all',
+    // Unfiltered keys keep their old shape so cached pages stay valid.
+    ...(args.filter !== undefined ? [`filter=${args.filter}`] : []),
     'talents',
     `p${page}`,
   ].join(':');
@@ -335,6 +433,7 @@ export async function loadRankings(
       page,
       includeCombatantInfo: true,
       ...(args.bracket !== undefined ? { bracket: args.bracket } : {}),
+      ...(args.filter !== undefined ? { filter: args.filter } : {}),
     });
     if (!blob) {
       throw new Error(

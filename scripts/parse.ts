@@ -174,6 +174,7 @@ async function main(): Promise<void> {
     buildChoice: set.buildChoice,
     heroAbilityTrees: heroAbilityTrees(talentIndex, set.spec.classSlug),
     role: set.spec.role,
+    ...(set.healerFilter ? { healerFilter: set.healerFilter } : {}),
     classTalents: classTalentNames(talentIndex, set.spec.classSlug),
     ignoredBuffs: ignoredBuffs(
       talentIndex,

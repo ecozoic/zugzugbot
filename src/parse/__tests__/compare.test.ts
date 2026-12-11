@@ -589,7 +589,8 @@ describe('compare: procs and item effects', () => {
   const parse = (arcano: number, eruption: number) =>
     fakeProfile({
       abilities: [
-        { name: 'Immolation Aura', castTimesMs: [0], amount: 1000 },
+        // Real share of Void Eruption: ~1–2% of the parse.
+        { name: 'Immolation Aura', castTimesMs: [0], amount: 100_000 },
         {
           name: 'Void Eruption',
           amount: eruption,

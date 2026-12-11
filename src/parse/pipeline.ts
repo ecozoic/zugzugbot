@@ -9,6 +9,7 @@ import {
   loadDebuffs,
   loadFightPlayers,
   loadParseData,
+  loadRaidContext,
   loadRankings,
   loadReportMeta,
   loadZoneBrackets,
@@ -27,6 +28,7 @@ import {
   buildProfile,
   detectCooldowns,
   type ParseProfile,
+  type RaidContext,
   type RawDebuffData,
 } from './profile.js';
 import {
@@ -70,8 +72,22 @@ export interface ComparisonSet {
   skipped: SkippedTop[];
   /** Set when comparing within the target's item-level bracket. */
   bracket?: number;
+  /** Healers only: the same-healer-count rankings filter and whether it was used. */
+  healerFilter?: HealerFilterInfo;
   warnings: string[];
 }
+
+export interface HealerFilterInfo {
+  /** e.g. `heal.3`. */
+  filter: string;
+  /** False when it left fewer than MIN_HEALER_FILTERED_SET parses and the set fell back to all healer counts. */
+  applied: boolean;
+  /** Same-tree parses loaded with the filter. */
+  found: number;
+}
+
+/** Fewest same-tree parses with the same healer count before falling back. */
+export const MIN_HEALER_FILTERED_SET = 3;
 
 export interface LoadComparisonSetArgs {
   report: ReportUrl;
@@ -136,6 +152,9 @@ export async function loadComparisonSet(
       metric: spec.metric,
     })),
     debuffs: await loadDebuffsOrNull(ctx, code, fight, player.id, warnings),
+    ...(spec.metric === 'hps'
+      ? { raid: await loadRaidContextOrNull(ctx, code, fight, warnings) }
+      : {}),
   };
   const targetProfile = buildProfile(
     {
@@ -183,49 +202,89 @@ export async function loadComparisonSet(
     r.report.fightID === fight.id &&
     r.name.toLowerCase() === player.name.toLowerCase();
 
-  const buildChoice: RankedRow[] = [];
-  const sameTree: LoadedTop[] = [];
-  const skipped: SkippedTop[] = [];
-  let pagesScanned = 0;
-  let rowsScanned = 0;
-  let sameTreeFound = 0;
-
-  for (let page = 1; page <= pageCap; page++) {
-    const rows = await loadRankings(ctx, { ...rankingsArgs, page });
-    pagesScanned++;
-    let onPage = 0;
-    for (let i = 0; i < rows.length; i++) {
-      const ranking = rows[i]!;
-      if (!ranking?.report?.code || isTarget(ranking)) continue;
-      const rank = (page - 1) * RANKINGS_PAGE_SIZE + i + 1;
-      rowsScanned++;
-      const tree = classifyRankingTree(ranking.talents, treeKey, specTrees);
-      if (buildChoice.length < args.top) {
-        buildChoice.push({ ranking, rank, tree });
+  const walk = async (filter?: string): Promise<RankingsWalk> => {
+    const w: RankingsWalk = {
+      buildChoice: [],
+      sameTree: [],
+      skipped: [],
+      pagesScanned: 0,
+      rowsScanned: 0,
+      sameTreeFound: 0,
+    };
+    const filterArgs = filter !== undefined ? { filter } : {};
+    for (let page = 1; page <= pageCap; page++) {
+      const rows = await loadRankings(ctx, {
+        ...rankingsArgs,
+        ...filterArgs,
+        page,
+      });
+      w.pagesScanned++;
+      let onPage = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const ranking = rows[i]!;
+        if (!ranking?.report?.code || isTarget(ranking)) continue;
+        const rank = (page - 1) * RANKINGS_PAGE_SIZE + i + 1;
+        w.rowsScanned++;
+        const tree = classifyRankingTree(ranking.talents, treeKey, specTrees);
+        if (w.buildChoice.length < args.top) {
+          w.buildChoice.push({ ranking, rank, tree });
+        }
+        if (treeKey === null || tree.heroTree !== targetTree) continue;
+        w.sameTreeFound++;
+        onPage++;
+        if (w.sameTree.length >= args.top) continue;
+        try {
+          w.sameTree.push(
+            await loadTop(ctx, ranking, rank, spec, talentIndex, warnings),
+          );
+          log(
+            `  #${rank} ${ranking.name} ${Math.round(ranking.amount)} -> kept`,
+          );
+        } catch (err) {
+          if (isRateLimitError(err)) throw err;
+          const reason = (err as Error).message;
+          log(`  #${rank} ${ranking.name} skipped: ${reason}`);
+          w.skipped.push({ ranking, reason });
+        }
       }
-      if (treeKey === null || tree.heroTree !== targetTree) continue;
-      sameTreeFound++;
-      onPage++;
-      if (sameTree.length >= args.top) continue;
-      try {
-        sameTree.push(
-          await loadTop(ctx, ranking, rank, spec, talentIndex, warnings),
-        );
-        log(`  #${rank} ${ranking.name} ${Math.round(ranking.amount)} -> kept`);
-      } catch (err) {
-        if (isRateLimitError(err)) throw err;
-        const reason = (err as Error).message;
-        log(`  #${rank} ${ranking.name} skipped: ${reason}`);
-        skipped.push({ ranking, reason });
-      }
+      log(
+        `Rankings page ${page}/${pageCap}${filter ? ` (${filter})` : ''}: ${rows.length} rows, ${onPage} ${targetTree ?? '?'}`,
+      );
+      // Without a target tree only page 1 (the build-choice sample) is useful.
+      if (treeKey === null || w.sameTree.length >= args.top) break;
+      if (rows.length < RANKINGS_PAGE_SIZE) break;
     }
-    log(
-      `Rankings page ${page}/${pageCap}: ${rows.length} rows, ${onPage} ${targetTree ?? '?'}`,
-    );
-    // Without a target tree only page 1 (the build-choice sample) is useful.
-    if (treeKey === null || sameTree.length >= args.top) break;
-    if (rows.length < RANKINGS_PAGE_SIZE) break;
+    return w;
+  };
+
+  // Healers: compare against raids with the same healer count first
+  // (`heal.<n>`), since fewer healers means more healing each. Falls back
+  // to the unfiltered rankings when that leaves too few same-tree parses.
+  let healerFilter: HealerFilterInfo | undefined;
+  let w: RankingsWalk;
+  if (spec.role === 'healer' && targetRaw.raid && targetRaw.raid.healers > 0) {
+    const filter = `heal.${targetRaw.raid.healers}`;
+    const filtered = await walk(filter);
+    if (filtered.sameTree.length >= MIN_HEALER_FILTERED_SET) {
+      w = filtered;
+      healerFilter = { filter, applied: true, found: filtered.sameTree.length };
+    } else {
+      log(
+        `Only ${filtered.sameTree.length} same-tree parse(s) with ${filter}; falling back to all healer counts`,
+      );
+      w = await walk();
+      w.skipped.unshift(...filtered.skipped);
+      healerFilter = {
+        filter,
+        applied: false,
+        found: filtered.sameTree.length,
+      };
+    }
+  } else {
+    w = await walk();
   }
+  const { buildChoice, sameTree, skipped } = w;
+  const { pagesScanned, rowsScanned, sameTreeFound } = w;
 
   let tops: LoadedTop[];
   let setKind: SetKind;
@@ -305,8 +364,18 @@ export async function loadComparisonSet(
     })),
     skipped,
     ...(bracket !== undefined ? { bracket } : {}),
+    ...(healerFilter !== undefined ? { healerFilter } : {}),
     warnings,
   };
+}
+
+interface RankingsWalk {
+  buildChoice: RankedRow[];
+  sameTree: LoadedTop[];
+  skipped: SkippedTop[];
+  pagesScanned: number;
+  rowsScanned: number;
+  sameTreeFound: number;
 }
 
 function rankingKey(r: CharacterRanking): string {
@@ -345,6 +414,24 @@ async function loadDebuffsOrNull(
   }
 }
 
+/** Healer context, optional like debuffs: a failed load leaves it null. */
+async function loadRaidContextOrNull(
+  ctx: WclFetchContext,
+  code: string,
+  fight: ReportFight,
+  warnings: string[],
+): Promise<RaidContext | null> {
+  try {
+    return await loadRaidContext(ctx, code, fight);
+  } catch (err) {
+    if (isRateLimitError(err)) throw err;
+    warnings.push(
+      `Raid context for ${code}#${fight.id} unavailable: ${(err as Error).message}`,
+    );
+    return null;
+  }
+}
+
 async function loadTop(
   ctx: WclFetchContext,
   ranking: CharacterRanking,
@@ -370,6 +457,9 @@ async function loadTop(
       metric: spec.metric,
     })),
     debuffs: await loadDebuffsOrNull(ctx, code, fight, actor.id, warnings),
+    ...(spec.metric === 'hps'
+      ? { raid: await loadRaidContextOrNull(ctx, code, fight, warnings) }
+      : {}),
   };
   const profile = buildProfile(
     {

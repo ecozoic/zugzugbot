@@ -29,6 +29,7 @@ const ENCOUNTER_RANKINGS_QUERY = `
     $bracket: Int
     $partition: Int
     $includeCombatantInfo: Boolean
+    $filter: String
   ) {
     worldData {
       encounter(id: $encounterId) {
@@ -41,6 +42,7 @@ const ENCOUNTER_RANKINGS_QUERY = `
           bracket: $bracket
           partition: $partition
           includeCombatantInfo: $includeCombatantInfo
+          filter: $filter
         )
       }
     }
@@ -60,6 +62,13 @@ export interface FetchEncounterRankingsArgs {
   partition?: number;
   /** Adds each row's `talents` and `gear` (same request, no extra calls). */
   includeCombatantInfo?: boolean;
+  /**
+   * WCL rankings filter string. `heal.<n>` keeps parses from raids with
+   * exactly n healers (also tank/melee/ranged/casters); checked on Heroic
+   * Nek'zali Holy Priest: `heal.3` drops the #1–#3 parses and keeps #4
+   * Concu, whose raid had 3 healers, filtered server-side (full pages).
+   */
+  filter?: string;
 }
 
 export async function fetchEncounterRankings(
@@ -79,6 +88,7 @@ export async function fetchEncounterRankings(
   if (args.includeCombatantInfo !== undefined) {
     variables.includeCombatantInfo = args.includeCombatantInfo;
   }
+  if (args.filter !== undefined) variables.filter = args.filter;
   const data = await graphql<EncounterRankingsResponse>(
     ENCOUNTER_RANKINGS_QUERY,
     variables,

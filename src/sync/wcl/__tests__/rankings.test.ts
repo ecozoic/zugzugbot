@@ -92,6 +92,24 @@ describe('fetchEncounterRankings', () => {
     });
     const [, vars] = graphqlMock.mock.calls[0]!;
     expect(vars).toMatchObject({ bracket: 22, partition: 2 });
+    expect(vars).not.toHaveProperty('filter');
+  });
+
+  it('passes a healer-count filter through when set', async () => {
+    graphqlMock.mockResolvedValue({
+      worldData: { encounter: { characterRankings: fakeBlob() } },
+    });
+    await fetchEncounterRankings({
+      encounterId: 3470,
+      className: 'Priest',
+      specName: 'Holy',
+      difficulty: 4,
+      metric: 'hps',
+      filter: 'heal.3',
+    });
+    const [query, vars] = graphqlMock.mock.calls[0]!;
+    expect(vars).toMatchObject({ filter: 'heal.3', metric: 'hps' });
+    expect(query).toContain('filter: $filter');
   });
 
   it('returns null when the encounter or rankings is missing', async () => {

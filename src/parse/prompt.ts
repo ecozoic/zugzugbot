@@ -53,6 +53,14 @@ const SYSTEM_PROMPT = `You are a World of Warcraft raid performance analyst. You
 - Only rarely pressed self-buffs (marked "cooldown") can be held for a damage spike. A self-buff marked "maintained" (pressed at least once a minute by the tops) is uptime to maintain: never explain its lower uptime as holding it for spikes.
 - Abilities that heal or shield the tank as well as deal damage are cast partly in response to incoming damage. A lower cast rate there is not clearly an execution error; say so if you rank it.
 
+# Healers (when the context says Role: healer)
+- The metric is HPS, not DPS: read "DPS" in these instructions as HPS, and "damage" as healing, for the healer's own output.
+- Healing parses are less diagnostic than damage parses. There is only as much healing to do as damage the raid takes: a raid that takes less damage, kills faster or runs more healers leaves less to heal, and top parses can come from raids that take more damage or run fewer healers. Say this explicitly in the summary's first line or caveat line, and keep context and execution apart.
+- Never present an HPS gap, or any "Est. HPS lost" number, as the healer's fault by default. Those estimates assume the healing was needed.
+- Context ([fight] bucket), from the "Healing context" table: healer count (and whether the set is filtered to the same healer count or fell back), raid damage taken per second, raid healing per second, the healer's share of raid healing, and kill time. Start the ranked causes with how much of the gap the context explains, quoting the raid healing per second and the "rough scale check" line.
+- Healer execution ([execution] bucket) only from: the healer's share of raid healing against the tops' share, overheal (overall and per spell), casts per minute of healing spells, healing cooldown uses against possible uses, mana (much unspent mana at the end with a large HPS gap points to room to cast more), and active time. Higher overheal is only a finding when the share of raid healing is also lower.
+- Damage dealt by the healer is listed, not scored.
+
 # Attribute every gap to exactly one of three buckets, and never mix them
 1. **Build choice**: the hero tree (the "Build choice (hero tree)" section), plus non-hero talent and gear/stat differences. The tree gap shown there is an upper bound, because fewer top players pick the less popular tree. An ability missing because of a talent or tree difference is build choice, not execution.
 2. **Execution**: compared only against the execution set (same hero tree unless it is labelled mixed). Covers ability casts per minute and damage share, active time, offensive cooldown usage and timing, uptimes of buffs the player maintains by casting, DoT and debuff uptime on enemies, the player's own consumables and deaths. Consumables are compared by slot in the Consumables table: a different flask or food than the tops is not a gap, only a missing or underused slot is. This is the only bucket the player fixes by playing differently.
@@ -109,13 +117,16 @@ export function buildParseAnalysisPrompt(
   const header = [
     `Player: ${r.target.player}`,
     `Spec: ${context.specName} ${context.className}`,
-    `Role: ${r.role}${r.role === 'tank' ? ' (ranked by DPS on Warcraft Logs)' : ''}`,
+    `Role: ${r.role}${r.role === 'tank' ? ' (ranked by DPS on Warcraft Logs)' : r.role === 'healer' ? ' (ranked by HPS)' : ''}`,
     `Boss: ${context.bossName} (${difficultyName(context.difficulty)}, ${context.kill ? 'kill' : 'wipe'})`,
     `Hero tree: ${tree}`,
     `Execution set: ${setLine}`,
     `Gap to execution-set median: ${fmtInt(gap)} ${m} (${signedPct(r.output.amount.deltaPct)})`,
     `Kill time: ${fmtClock(k.targetMs)} vs set median ${fmtClock(k.medianMs)} (${signedPct(k.deltaPct)})`,
   ];
+  if (r.healer) {
+    header.push(...healerContextLines(r, m));
+  }
   if (r.buildChoice.targetTreeVsBestPct !== null) {
     header.push(
       `Hero tree median vs best tree in overall top ${r.buildChoice.sampleSize}: ${signedPct(r.buildChoice.targetTreeVsBestPct)}`,
@@ -140,6 +151,45 @@ export function buildParseAnalysisPrompt(
   ].join('\n');
 
   return { system: SYSTEM_PROMPT, user };
+}
+
+function healerContextLines(r: ComparisonResult, m: string): string[] {
+  const h = r.healer!;
+  const c = h.context;
+  const pair = (
+    s: { target: number; median: number },
+    f: (n: number) => string,
+  ) => `you ${f(s.target)} vs median ${f(s.median)}`;
+  const pct = (n: number) => `${n.toFixed(1)}%`;
+  const out = [
+    'Healer mode: an HPS gap is not the healer\'s fault by default (see "Healing context").',
+  ];
+  if (h.filter) {
+    out.push(
+      h.filter.applied
+        ? `Healer-count filter: ${h.filter.filter} applied (tops are from raids with the same healer count).`
+        : `Healer-count filter: ${h.filter.filter} left only ${h.filter.found} same-tree parse(s); fell back to all healer counts.`,
+    );
+  }
+  if (c.healers) out.push(`Healers in raid: ${pair(c.healers, String)}`);
+  if (c.damageTakenPerSec) {
+    out.push(
+      `Raid damage taken per second: ${pair(c.damageTakenPerSec, fmtInt)}`,
+    );
+  }
+  if (c.raidHealingPerSec) {
+    out.push(`Raid healing per second: ${pair(c.raidHealingPerSec, fmtInt)}`);
+  }
+  if (c.healingSharePct) {
+    out.push(`Share of raid healing: ${pair(c.healingSharePct, pct)}`);
+  }
+  if (c.hpsAtMedianRaidVolume !== null) {
+    out.push(
+      `Rough scale check: the player's share at the median top raid's healing volume is ${fmtInt(c.hpsAtMedianRaidVolume)} ${m}`,
+    );
+  }
+  out.push(`Overheal: ${pair(h.execution.overhealPct, pct)}`);
+  return out;
 }
 
 /**

@@ -213,20 +213,33 @@ export function classifyDebuffs(
  * them, they aren't a class talent, and their icon is item art or an
  * equipped item's icon. Pet rows and class passives (Shadow Weaving,
  * Blood Plague) have spell icons and stay in execution.
+ *
+ * Item art alone isn't enough for a big row: Mistweaver's Ancient
+ * Teachings (a class passive the talent index doesn't list) carries
+ * `inv_jewelcrafting_jadeserpent` and was 43% of Ee's healing. No item
+ * in the cached sets passes ~3% of a parse, so a row at or above
+ * ITEM_ART_MAX_SHARE_PCT counts as an item only when its icon is an
+ * equipped item's.
  */
+export const ITEM_ART_MAX_SHARE_PCT = 10;
+
 export function itemDamageNames(
   profiles: ParseProfile[],
   classTalents: ReadonlySet<string>,
 ): Set<string> {
   const cast = castNames(profiles);
   const out = new Set<string>();
+  const big = new Set<string>();
   for (const p of profiles) {
     for (const a of p.abilities) {
       if (a.amount <= 0 || cast.has(a.name) || classTalents.has(a.name)) {
         continue;
       }
+      const worn = !!a.icon && (p.gearIcons?.includes(a.icon) ?? false);
+      if (!worn && a.sharePct >= ITEM_ART_MAX_SHARE_PCT) big.add(a.name);
       if (isItemEffect(a.icon, p.gearIcons)) out.add(a.name);
     }
   }
+  for (const name of big) out.delete(name);
   return out;
 }

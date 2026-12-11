@@ -29,6 +29,43 @@ export interface RawParseData {
   combatantInfo: CombatantInfoData | null;
   /** Debuffs the player applied to enemies (`loadDebuffs`, cached separately); absent when not loaded. */
   debuffs?: RawDebuffData | null;
+  /** Healers only: their DamageDone table (dps contribution, listed). */
+  damageTable?: AbilityTable;
+  /** Healers only: raid-wide numbers for the fight (`loadRaidContext`). */
+  raid?: RaidContext | null;
+}
+
+/** Raid-wide totals for one fight (see `loadRaidContext`). */
+export interface RaidContext {
+  /** Effective healing by everyone in the raid. */
+  healing: number;
+  /** Damage taken by everyone in the raid. */
+  damageTaken: number;
+  healers: number;
+  players: number;
+}
+
+/** Mana over the fight, from cast events with `includeResources` (type 0). */
+export interface ManaSummary {
+  /** At the last cast, % of max. */
+  endPct: number;
+  /** Lowest seen at any cast, % of max. */
+  minPct: number;
+  /** Mana spent on casts per minute, % of max. */
+  spentPctPerMin: number;
+}
+
+/** Healer-only additions to a profile. */
+export interface HealerProfile {
+  /** Effective healing (the `amount` total). */
+  effective: number;
+  overheal: number;
+  /** Damage done per second (dps contribution). */
+  damagePerSec: number;
+  /** Damage rows, total over the fight, biggest first. */
+  damageAbilities: Array<{ name: string; amount: number }>;
+  mana: ManaSummary | null;
+  raid: RaidContext | null;
 }
 
 /** Debuff tables for one player (see `loadDebuffs` in fetch.ts). */
@@ -75,6 +112,10 @@ export interface ProfileAbility {
   icon?: string;
   /** A pet's row named after the pet itself (see `isPetNamedRow`, `alignPetNames`). */
   petNamed?: true;
+  /** Healing tables only: healing lost to overheal over the fight. */
+  overheal?: number;
+  /** Healers only: damage this ability dealt over the fight. */
+  damage?: number;
 }
 
 export interface ParseProfile {
@@ -108,6 +149,8 @@ export interface ParseProfile {
   gearIcons?: string[];
   /** Hero talent tree slug (e.g. `voidweaver`); null without CombatantInfo or a talent index. */
   heroTree: string | null;
+  /** Set for hps (healer) parses only. */
+  healer?: HealerProfile;
 }
 
 export interface ProfileBuff {
@@ -223,6 +266,24 @@ export function buildProfile(
   if (raw.debuffs) {
     profile.debuffUptimes = debuffUptimes(raw.debuffs, durationMs);
   }
+  if (raw.metric === 'hps') {
+    const damageAbilities = (raw.damageTable?.data.entries ?? [])
+      .map((e) => ({ name: e.name, amount: e.total }))
+      .filter((e) => e.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+    profile.healer = {
+      effective: totalAmount,
+      overheal: raw.amountTable.data.entries.reduce(
+        (s, e) => s + (e.overheal ?? 0),
+        0,
+      ),
+      damagePerSec:
+        damageAbilities.reduce((s, e) => s + e.amount, 0) / (durationMs / 1000),
+      damageAbilities,
+      mana: manaSummary(castEvents, minutes),
+      raid: raw.raid ?? null,
+    };
+  }
 
   if (raw.combatantInfo) {
     const loadout = extractLoadout(raw.combatantInfo);
@@ -274,6 +335,37 @@ export function buildProfile(
   }
 
   return profile;
+}
+
+const MANA_RESOURCE_TYPE = 0;
+
+/**
+ * Mana from the casts' resource snapshots (`includeResources`). Null
+ * when no cast carries mana (resources not fetched, or not a mana user).
+ * `amount` is the pool when the cast went off; `cost` is on spells that
+ * spend mana. Spending is a share of max mana per minute, so specs and
+ * gear with different pools compare.
+ */
+export function manaSummary(
+  castEvents: CastEvent[],
+  minutes: number,
+): ManaSummary | null {
+  const snaps = castEvents
+    .filter((e) => e.type === 'cast')
+    .flatMap((e) =>
+      (e.classResources ?? []).filter(
+        (r) => r.type === MANA_RESOURCE_TYPE && r.max > 0,
+      ),
+    );
+  if (snaps.length === 0 || minutes <= 0) return null;
+  const pct = (r: { amount: number; max: number }) => (r.amount / r.max) * 100;
+  const last = snaps[snaps.length - 1]!;
+  const spent = snaps.reduce((s, r) => s + ((r.cost ?? 0) / r.max) * 100, 0);
+  return {
+    endPct: pct(last),
+    minPct: Math.min(...snaps.map(pct)),
+    spentPctPerMin: spent / minutes,
+  };
 }
 
 /**
@@ -390,12 +482,22 @@ function buildAbilities(
     castIds: Set<number>;
     icon?: string;
     petNamed?: boolean;
+    overheal: number;
+    damage: number;
   }
   const byName = new Map<string, Acc>();
   const get = (name: string, id: number, icon?: string): Acc => {
     let acc = byName.get(name);
     if (!acc) {
-      acc = { id, name, casts: 0, amount: 0, castIds: new Set() };
+      acc = {
+        id,
+        name,
+        casts: 0,
+        amount: 0,
+        castIds: new Set(),
+        overheal: 0,
+        damage: 0,
+      };
       byName.set(name, acc);
     }
     if (!acc.icon && icon) acc.icon = icon;
@@ -415,15 +517,26 @@ function buildAbilities(
   const castNames = new Set(casts.map((e) => e.name));
   for (const e of raw.amountTable.data.entries) {
     let rest = e.total;
+    let restOverheal = e.overheal ?? 0;
     for (const sub of splitSubentries(e, castNames)) {
-      get(sub.name, sub.guid, sub.abilityIcon).amount += sub.total;
+      const subAcc = get(sub.name, sub.guid, sub.abilityIcon);
+      subAcc.amount += sub.total;
+      subAcc.overheal += sub.overheal ?? 0;
       rest -= sub.total;
+      restOverheal -= sub.overheal ?? 0;
     }
     const petNamed = isPetNamedRow(e);
     const summon = petNamed ? summons.get(e.guid) : undefined;
     const acc = get(summon ?? e.name, e.guid, e.abilityIcon);
     acc.amount += rest;
+    acc.overheal += Math.max(0, restOverheal);
     if (petNamed && !summon) acc.petNamed = true;
+  }
+  if (raw.damageTable) {
+    for (const e of raw.damageTable.data.entries) {
+      const acc = byName.get(e.name);
+      if (acc) acc.damage += e.total;
+    }
   }
 
   const castTimesById = new Map<number, number[]>();
@@ -448,6 +561,8 @@ function buildAbilities(
         .sort((x, y) => x - y),
       ...(a.icon ? { icon: a.icon } : {}),
       ...(a.petNamed && a.casts === 0 ? { petNamed: true as const } : {}),
+      ...(raw.metric === 'hps' ? { overheal: a.overheal } : {}),
+      ...(a.damage > 0 ? { damage: a.damage } : {}),
     }))
     .sort((a, b) => b.amount - a.amount || b.casts - a.casts);
 }

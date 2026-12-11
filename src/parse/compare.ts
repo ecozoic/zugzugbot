@@ -10,6 +10,7 @@ import {
   distinctUses,
   median,
   possibleUses,
+  type HealerProfile,
   type ParseProfile,
   type ProfileAbility,
   type ProfileTalent,
@@ -64,6 +65,51 @@ export interface CompareInput {
   role?: WclRole;
   /** Every talent name of the target's class (`classTalentNames`): tells talent procs from item procs. */
   classTalents?: string[];
+  /** Healers: the same-healer-count rankings filter (see HealerFilterInfo in pipeline.ts). */
+  healerFilter?: { filter: string; applied: boolean; found: number };
+}
+
+/** Healer mode: context the healer doesn't control, then their own execution. */
+export interface HealerComparison {
+  filter: { filter: string; applied: boolean; found: number } | null;
+  context: {
+    /** Healers in the raid (playerDetails); null without raid context. */
+    healers: Spread | null;
+    /** Each top's raid healer count, for checking the filter. */
+    topHealerCounts: number[];
+    /** Raid damage taken per second. */
+    damageTakenPerSec: Spread | null;
+    /** Raid effective healing per second. */
+    raidHealingPerSec: Spread | null;
+    /** This healer's share of the raid's effective healing, %. */
+    healingSharePct: Spread | null;
+    /**
+     * Rough: the player's own healing share applied to the median top
+     * raid's healing per second. What the same share would be worth in a
+     * raid that needed (or allowed) that much healing.
+     */
+    hpsAtMedianRaidVolume: number | null;
+  };
+  execution: {
+    overhealPct: Spread;
+    /** Effective + overheal per second. */
+    rawHps: Spread;
+    manaEndPct: Spread | null;
+    manaMinPct: Spread | null;
+    manaSpentPctPerMin: Spread | null;
+    /** Tops with mana data. */
+    manaTops: number;
+    damagePerSec: Spread;
+    /** Biggest damage rows: you vs median, per second. */
+    damageAbilities: Array<{
+      name: string;
+      targetPerSec: number;
+      medianPerSec: number;
+      targetCpm: number;
+      medianCpm: number;
+      usedByTops: number;
+    }>;
+  };
 }
 
 /** A buff that isn't a button: listed with uptimes, never scored (see `BuffSource`). */
@@ -126,6 +172,9 @@ export interface AbilityRow {
    * loss comes from uptime, not cast rate.
    */
   dotUptime?: { basis: 'boss' | 'all'; targetPct: number; medianPct: number };
+  /** Healing rows: overheal share of raw healing (null when that parse had none of it). */
+  targetOverhealPct?: number | null;
+  medianOverhealPct?: number | null;
 }
 
 /** A cast that deals no damage itself: defensives, utility, taunts. Listed, never scored. */
@@ -344,6 +393,8 @@ export interface ComparisonResult {
   ignoredBuffs: IgnoredBuffRow[];
   /** DoT and debuff uptime on enemies (see `compareDebuffs`). */
   debuffs: DebuffComparison;
+  /** Set when the target is an hps (healer) parse. */
+  healer?: HealerComparison;
   talents: {
     sampleSize: number;
     missing: TalentDiff[];
@@ -445,6 +496,7 @@ export function classifyCooldown(
   name: string,
   id: number,
   tops: ParseProfile[],
+  role: WclRole = 'dps',
 ): CooldownSource {
   const users = tops.filter((p) => abilityByName(p, name)?.casts);
   if (users.length === 0) return 'none';
@@ -454,6 +506,9 @@ export function classifyCooldown(
     p.buffUptimes.some((b) => b.name === name || b.id === id),
   );
   if (withAura.length < users.length * MAJORITY) return 'none';
+  // A healer's throughput cooldown (Apotheosis) is pressed for damage
+  // the raid takes, not on pull, so the opener test doesn't apply.
+  if (role === 'healer') return 'buff';
   const firstUses = users
     .map((p) => abilityByName(p, name)?.castTimesMs[0])
     .filter((t): t is number => t !== undefined);
@@ -531,7 +586,7 @@ export function compare(input: CompareInput): ComparisonResult {
     offensiveCds,
     role,
   );
-  const debuffs = compareDebuffs(
+  const scoredDebuffs = compareDebuffs(
     target,
     tops,
     notExecution,
@@ -539,6 +594,15 @@ export function compare(input: CompareInput): ComparisonResult {
     offensiveCds,
     new Set(nonDamagingCasts.map((c) => c.name)),
   );
+  // A healer's DoTs (Flame Shock on a Restoration Shaman) are damage on
+  // the side: shown, never flagged.
+  const debuffs =
+    role === 'healer'
+      ? {
+          ...scoredDebuffs,
+          rows: scoredDebuffs.rows.map((d) => ({ ...d, flagged: false })),
+        }
+      : scoredDebuffs;
   const abilities = applyDotUptime(
     compareAbilities(target, tops, notExecution, offensiveCds),
     debuffs,
@@ -663,6 +727,9 @@ export function compare(input: CompareInput): ComparisonResult {
     consumables: compareConsumables(target, tops),
     ignoredBuffs: ignoredBuffRows,
     debuffs,
+    ...(target.healer
+      ? { healer: compareHealer(target, tops, input.healerFilter ?? null) }
+      : {}),
     talents,
     gear,
     deaths,
@@ -820,7 +887,20 @@ function compareAbilities(
     }
 
     const targetUsed = (t?.casts ?? 0) > 0 || (t?.amount ?? 0) > 0;
+    const ohPct = (a: ProfileAbility | undefined) =>
+      a?.overheal !== undefined && a.amount + a.overheal > 0
+        ? (a.overheal / (a.amount + a.overheal)) * 100
+        : null;
+    const topOh = perTop.map(ohPct).filter((v): v is number => v !== null);
+    const overheal =
+      t?.overheal !== undefined || topOh.length > 0
+        ? {
+            targetOverhealPct: ohPct(t),
+            medianOverhealPct: topOh.length > 0 ? median(topOh) : null,
+          }
+        : {};
     const row: AbilityRow = {
+      ...overheal,
       name,
       targetCpm,
       medianCpm,
@@ -940,8 +1020,13 @@ function compareNonDamagingCasts(
     if (excluded.has(name) || offensiveCds.has(name)) continue;
     const t = abilityByName(target, name);
     const perTop = tops.map((p) => abilityByName(p, name));
+    // Healers: a damage spell (healing amount 0) is listed with the
+    // healer's damage, not as a utility cast.
     const damaging =
-      (t?.amount ?? 0) > 0 || median(perTop.map((a) => a?.amount ?? 0)) > 0;
+      (t?.amount ?? 0) > 0 ||
+      median(perTop.map((a) => a?.amount ?? 0)) > 0 ||
+      (t?.damage ?? 0) > 0 ||
+      median(perTop.map((a) => a?.damage ?? 0)) > 0;
     if (damaging) continue;
     const castBy = [
       ...(t && t.casts > 0 ? [{ p: target, a: t }] : []),
@@ -1011,7 +1096,7 @@ function compareCooldowns(
     const topUses = tops.map((p) =>
       distinctUses(abilityByName(p, cd.name)?.castTimesMs ?? []),
     );
-    let source = classifyCooldown(cd.name, cd.id, tops);
+    let source = classifyCooldown(cd.name, cd.id, tops, role);
     // A tank's no-damage self-buff pressed on pull is as likely a
     // defensive as a burst cooldown, so tanks only score cooldowns that
     // deal damage (Dancing Rune Weapon); the rest are listed.
@@ -1334,6 +1419,118 @@ export function compareDebuffs(
     bossIdentified,
     rows,
     procs,
+  };
+}
+
+const MAX_HEALER_DAMAGE_ROWS = 6;
+
+/**
+ * Healer context and execution (plan 2.11). Context is what the raid
+ * decides: healer count, damage taken, total healing. A raid that takes
+ * less damage or runs more healers leaves less healing to do, so the HPS
+ * gap is not the healer's by default. Execution is what the healer
+ * decides: overheal, mana use, damage dealt (cast rates and cooldowns
+ * are in the shared tables).
+ */
+export function compareHealer(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  filter: HealerComparison['filter'],
+): HealerComparison {
+  const secs = (p: ParseProfile) => p.durationMs / 1000;
+  const raidOf = (p: ParseProfile) => p.healer?.raid ?? null;
+  const withRaid = tops.filter((p) => raidOf(p) !== null);
+  const tRaid = raidOf(target);
+  const raidSpread = (f: (p: ParseProfile) => number): Spread | null =>
+    tRaid && withRaid.length > 0 ? spread(f(target), withRaid.map(f)) : null;
+  const share = (p: ParseProfile) => {
+    const r = raidOf(p);
+    return r && r.healing > 0 ? (p.healer!.effective / r.healing) * 100 : 0;
+  };
+  const medianRaidHps = median(
+    withRaid.map((p) => raidOf(p)!.healing / secs(p)),
+  );
+  const healingSharePct = raidSpread(share);
+
+  const overhealPct = (p: ParseProfile) => {
+    const h = p.healer;
+    return h && h.effective + h.overheal > 0
+      ? (h.overheal / (h.effective + h.overheal)) * 100
+      : 0;
+  };
+  const rawHps = (p: ParseProfile) =>
+    p.healer ? (p.healer.effective + p.healer.overheal) / secs(p) : 0;
+  const manaTops = tops.filter((p) => p.healer?.mana);
+  const tMana = target.healer?.mana ?? null;
+  const manaSpread = (
+    f: (m: NonNullable<HealerProfile['mana']>) => number,
+  ): Spread | null =>
+    tMana && manaTops.length > 0
+      ? spread(
+          f(tMana),
+          manaTops.map((p) => f(p.healer!.mana!)),
+        )
+      : null;
+
+  const dmgPerSec = (p: ParseProfile, name: string) =>
+    (p.healer?.damageAbilities.find((d) => d.name === name)?.amount ?? 0) /
+    secs(p);
+  const dmgUsers = new Map<string, number>();
+  for (const p of tops) {
+    for (const d of p.healer?.damageAbilities ?? []) {
+      dmgUsers.set(d.name, (dmgUsers.get(d.name) ?? 0) + 1);
+    }
+  }
+  const dmgNames = new Set([
+    ...(target.healer?.damageAbilities ?? []).map((d) => d.name),
+    ...[...dmgUsers]
+      .filter(([, n]) => n >= tops.length * MAJORITY)
+      .map(([k]) => k),
+  ]);
+  const cpm = (p: ParseProfile, name: string) =>
+    abilityByName(p, name)?.cpm ?? 0;
+  const damageAbilities = [...dmgNames]
+    .map((name) => ({
+      name,
+      targetPerSec: dmgPerSec(target, name),
+      medianPerSec: median(tops.map((p) => dmgPerSec(p, name))),
+      targetCpm: cpm(target, name),
+      medianCpm: median(tops.map((p) => cpm(p, name))),
+      usedByTops: dmgUsers.get(name) ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        Math.max(b.targetPerSec, b.medianPerSec) -
+        Math.max(a.targetPerSec, a.medianPerSec),
+    )
+    .slice(0, MAX_HEALER_DAMAGE_ROWS);
+
+  return {
+    filter,
+    context: {
+      healers: raidSpread((p) => raidOf(p)!.healers),
+      topHealerCounts: withRaid.map((p) => raidOf(p)!.healers),
+      damageTakenPerSec: raidSpread((p) => raidOf(p)!.damageTaken / secs(p)),
+      raidHealingPerSec: raidSpread((p) => raidOf(p)!.healing / secs(p)),
+      healingSharePct,
+      hpsAtMedianRaidVolume:
+        healingSharePct && withRaid.length > 0
+          ? (healingSharePct.target / 100) * medianRaidHps
+          : null,
+    },
+    execution: {
+      overhealPct: spread(overhealPct(target), tops.map(overhealPct)),
+      rawHps: spread(rawHps(target), tops.map(rawHps)),
+      manaEndPct: manaSpread((m) => m.endPct),
+      manaMinPct: manaSpread((m) => m.minPct),
+      manaSpentPctPerMin: manaSpread((m) => m.spentPctPerMin),
+      manaTops: manaTops.length,
+      damagePerSec: spread(
+        target.healer?.damagePerSec ?? 0,
+        tops.map((p) => p.healer?.damagePerSec ?? 0),
+      ),
+      damageAbilities,
+    },
   };
 }
 

@@ -27,6 +27,7 @@ export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
   const sections = [
     renderHeader(r, ctx),
     renderSummary(r, ctx),
+    ...(r.healer ? [renderHealer(r, ctx)] : []),
     renderBuildChoice(r, ctx),
     renderExecution(r, ctx),
     renderCooldowns(r, ctx),
@@ -73,6 +74,132 @@ function renderHeader(r: ComparisonResult, ctx: RenderContext): string {
       'Role: **tank**. WCL ranks tanks by DPS, but tank DPS also depends on survival needs, taunt swaps and boss mechanics that the logs only partly show.',
     );
   }
+  if (r.role === 'healer') {
+    lines.push(
+      '',
+      'Role: **healer**, ranked by HPS. Healing parses say less than damage parses: there is only as much healing to do as the raid takes damage, a raid that takes less damage needs less, and fewer healers means a bigger share each. See "Healing context" before reading the gap as the healer\'s.',
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderHealer(r: ComparisonResult, ctx: RenderContext): string {
+  const h = r.healer!;
+  const m = ctx.metric.toUpperCase();
+  const c = h.context;
+  const n = r.set.size;
+  const lines = ['## Healing context (raid and fight, not your execution)', ''];
+  if (h.filter) {
+    lines.push(
+      h.filter.applied
+        ? `Comparison set filtered to raids with the same healer count (WCL rankings filter \`${h.filter.filter}\`); ranks are within that filter.`
+        : `Same-healer-count filter \`${h.filter.filter}\` left only ${h.filter.found} same-tree parse(s), so the set is NOT filtered by healer count (fallback): compare the healer counts below.`,
+      '',
+    );
+  }
+  const rows: string[][] = [];
+  if (c.healers) rows.push(spreadRow('Healers in raid', c.healers, fmtNum));
+  if (c.damageTakenPerSec) {
+    rows.push(
+      spreadRow('Raid damage taken per second', c.damageTakenPerSec, fmtInt),
+    );
+  }
+  if (c.raidHealingPerSec) {
+    rows.push(
+      spreadRow('Raid healing per second', c.raidHealingPerSec, fmtInt),
+    );
+  }
+  if (c.healingSharePct) {
+    rows.push(
+      spreadRow(
+        'Your share of raid healing',
+        c.healingSharePct,
+        (v) => `${fmt1(v)}%`,
+      ),
+    );
+  }
+  if (rows.length === 0) {
+    lines.push('Raid context unavailable.');
+  } else {
+    lines.push(table(['', 'You', 'Set median', 'Set range', 'Delta'], rows));
+    if (c.topHealerCounts.length > 0) {
+      lines.push(
+        '',
+        `Healer count per top raid: ${[...c.topHealerCounts].sort((a, b) => a - b).join(', ')}.`,
+      );
+    }
+    if (c.hpsAtMedianRaidVolume !== null) {
+      lines.push(
+        '',
+        `Rough scale check: your ${fmt1(c.healingSharePct!.target)}% share of the median top raid's healing would be ${fmtInt(c.hpsAtMedianRaidVolume)} ${m} (you ${fmtInt(r.output.amount.target)}, set median ${fmtInt(r.output.amount.median)}). It assumes the same share would hold in a raid that took that much damage.`,
+      );
+    }
+  }
+  lines.push(
+    '',
+    `Kill time: ${fmtClock(r.killTime.targetMs)} vs set median ${fmtClock(r.killTime.medianMs)} (${signedPct(r.killTime.deltaPct)}).`,
+  );
+
+  const e = h.execution;
+  lines.push('', '## Healer execution', '');
+  const exec: string[][] = [
+    spreadRow(`Effective ${m}`, r.output.amount, fmtInt),
+    spreadRow(`Raw ${m} (incl. overheal)`, e.rawHps, fmtInt),
+    spreadRow('Overheal', e.overhealPct, (v) => `${fmt1(v)}%`),
+  ];
+  if (e.manaEndPct) {
+    exec.push(
+      spreadRow('Mana at last cast', e.manaEndPct, (v) => `${fmt0(v)}%`),
+    );
+  }
+  if (e.manaMinPct) {
+    exec.push(spreadRow('Lowest mana', e.manaMinPct, (v) => `${fmt0(v)}%`));
+  }
+  if (e.manaSpentPctPerMin) {
+    exec.push(
+      spreadRow(
+        'Mana spent per minute (% of max)',
+        e.manaSpentPctPerMin,
+        (v) => `${fmt1(v)}%`,
+      ),
+    );
+  }
+  exec.push(spreadRow('Damage done (DPS)', e.damagePerSec, fmtInt));
+  lines.push(table(['', 'You', 'Set median', 'Set range', 'Delta'], exec));
+  if (e.manaEndPct === null) {
+    lines.push('', 'Mana data unavailable.');
+  } else if (e.manaTops < n) {
+    lines.push('', `Mana medians over ${e.manaTops}/${n} tops with mana data.`);
+  }
+  if (e.damageAbilities.length > 0) {
+    lines.push(
+      '',
+      'Damage spells (listed, not scored):',
+      '',
+      table(
+        [
+          'Spell',
+          'DPS you',
+          'DPS median',
+          'CPM you',
+          'CPM median',
+          'Tops using it',
+        ],
+        e.damageAbilities.map((d) => [
+          d.name,
+          fmtInt(d.targetPerSec),
+          fmtInt(d.medianPerSec),
+          fmt1(d.targetCpm),
+          fmt1(d.medianCpm),
+          `${d.usedByTops}/${n}`,
+        ]),
+      ),
+    );
+  }
+  lines.push(
+    '',
+    'Per-spell healing, casts per minute and overheal are in the Execution table; healing cooldowns in Cooldowns (uses vs possible uses). Cooldown timing against raid damage spikes is not checked.',
+  );
   return lines.join('\n');
 }
 
@@ -221,6 +348,9 @@ function renderExecution(r: ComparisonResult, ctx: RenderContext): string {
     ...damaging.filter((a) => !a.flag).slice(0, MAX_ABILITY_ROWS),
     ...damaging.filter((a) => a.flag),
   ];
+  const healing = r.role === 'healer';
+  const oh = (v: number | null | undefined) =>
+    v === null || v === undefined ? '-' : `${fmt0(v)}%`;
   const lines = [
     heading,
     '',
@@ -233,6 +363,7 @@ function renderExecution(r: ComparisonResult, ctx: RenderContext): string {
         'Share median',
         `${m} you`,
         `${m} median`,
+        ...(healing ? ['Overheal you', 'Overheal median'] : []),
         `Est. ${m} lost`,
         'Note',
       ],
@@ -244,11 +375,18 @@ function renderExecution(r: ComparisonResult, ctx: RenderContext): string {
         `${fmt1(a.medianSharePct)}%`,
         fmtInt(a.targetAmount),
         fmtInt(a.medianAmount),
+        ...(healing ? [oh(a.targetOverhealPct), oh(a.medianOverhealPct)] : []),
         a.estLoss === null ? '-' : fmtInt(a.estLoss),
         abilityNote(a, r.set.size),
       ]),
     ),
   ];
+  if (healing) {
+    lines.push(
+      '',
+      `Healer note: "Est. ${m} lost" assumes the healing was needed. With less raid damage there is less to heal, so these are upper bounds, not lost value.`,
+    );
+  }
   return lines.join('\n');
 }
 
@@ -348,9 +486,11 @@ function renderCooldowns(r: ComparisonResult, ctx: RenderContext): string {
   const lines = [
     '## Cooldowns',
     '',
-    r.role === 'tank'
-      ? 'Offensive = deals damage itself. Tank role: a self-buff pressed on pull may be a defensive, so self-buffs are listed under defensive and utility casts, not scored. A damaging tank cooldown can also be a defensive that is held for a damage spike.'
-      : 'Offensive = deals damage itself, or is a self-buff the tops press within the first 20s of the pull. Other cooldowns are listed under defensive and utility casts, not scored.',
+    r.role === 'healer'
+      ? 'Scored = heals itself, or is a self-buff the tops press within the first 20s of the pull. Est. HPS lost assumes the healing was needed. Other cooldowns are listed under defensive and utility casts, not scored.'
+      : r.role === 'tank'
+        ? 'Offensive = deals damage itself. Tank role: a self-buff pressed on pull may be a defensive, so self-buffs are listed under defensive and utility casts, not scored. A damaging tank cooldown can also be a defensive that is held for a damage spike.'
+        : 'Offensive = deals damage itself, or is a self-buff the tops press within the first 20s of the pull. Other cooldowns are listed under defensive and utility casts, not scored.',
     '',
   ];
   if (offensive.length === 0) {
@@ -527,7 +667,9 @@ function renderDebuffs(r: ComparisonResult, ctx: RenderContext): string {
     ? `Scored on uptime on the boss (${ctx.bossName}), the main target; "any enemy" counts the debuff on at least one enemy, adds included.`
     : `The boss (an enemy named ${ctx.bossName}) wasn't found for you and most tops, so uptime is on any enemy, adds included.`;
   lines.push(
-    `Scored: debuffs you apply by casting them, or class DoTs another button applies (no cast of their own, but your own damage row). ${basis} Channel debuffs (cast time) are left out. A row marked "cooldown" is an offensive cooldown's debuff: its uses are scored in Cooldowns.`,
+    r.role === 'healer'
+      ? `Healer: your DoTs and debuffs are damage on the side, listed, never flagged. ${basis}`
+      : `Scored: debuffs you apply by casting them, or class DoTs another button applies (no cast of their own, but your own damage row). ${basis} Channel debuffs (cast time) are left out. A row marked "cooldown" is an offensive cooldown's debuff: its uses are scored in Cooldowns.`,
     '',
   );
   if (d.topsWithData < n) {
