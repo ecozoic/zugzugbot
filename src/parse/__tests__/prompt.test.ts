@@ -160,6 +160,74 @@ describe('buildParseAnalysisPrompt', () => {
   });
 });
 
+describe('prompt fact-check rules', () => {
+  it('forbids general game knowledge and unsupported mechanics claims', () => {
+    const { system } = buildParseAnalysisPrompt(result(), ctx);
+    expect(system).toContain('# Use only the data you are given (hard rule)');
+    expect(system).toMatch(/no general or training-data knowledge/);
+    expect(system).toMatch(/"X is a fixed cooldown"/);
+    expect(system).toMatch(/unexplained from the logs/);
+    expect(system).not.toMatch(/general spec knowledge, say so/);
+  });
+
+  it('requires "you X vs median Y" pairs and the talent lists', () => {
+    const { system } = buildParseAnalysisPrompt(result(), ctx);
+    expect(system).toMatch(/"you X vs median Y", in that order/);
+    expect(system).toMatch(
+      /Never say the player lacks or doesn't run a talent, ability or pet unless it is in "Talents you don't run"/,
+    );
+  });
+
+  it('lists talents run, not run, and not taken but used', () => {
+    // Celna: no Shadowfiend node, but Shadowfiend damage in her log; the
+    // tops take Shadowfiend and Angelic Feather.
+    const talent = (name: string, id: number) => ({ id, name, rank: 1 });
+    const target = fakeProfile({
+      player: 'Celna',
+      heroTree: 'voidweaver',
+      abilities: [
+        { name: 'Mind Blast', castTimesMs: [0], amount: 100 },
+        { name: 'Shadowfiend', amount: 5 },
+      ],
+      talents: [talent('Mental Decay', 1), talent("Idol of C'Thun", 2)],
+    });
+    const tops = [1, 2, 3].map(() =>
+      fakeProfile({
+        heroTree: 'voidweaver',
+        abilities: [{ name: 'Mind Blast', castTimesMs: [0], amount: 100 }],
+        talents: [
+          talent('Shadowfiend', 3),
+          talent('Angelic Feather', 4),
+          talent('Mental Decay', 1),
+        ],
+      }),
+    );
+    const r = compare({
+      target,
+      tops,
+      setKind: 'same-tree',
+      scan: {
+        pagesScanned: 1,
+        pageCap: 10,
+        rowsScanned: 100,
+        sameTreeFound: 3,
+        keptRanks: [1, 2, 3],
+      },
+      buildChoice: [],
+      heroAbilityTrees: {},
+    });
+    const { user } = buildParseAnalysisPrompt(r, ctx);
+    expect(user).toContain("Talents you run (2): Idol of C'Thun, Mental Decay");
+    expect(user).toContain(
+      "Talents you don't run (taken by at least 60% of the 3 tops with talent data): Angelic Feather",
+    );
+    expect(user).toContain(
+      'Talent nodes not taken, but shows in your log (you have it; never call it missing): Shadowfiend',
+    );
+    expect(user).toMatch(/Kill time: 5:00 vs set median 5:00/);
+  });
+});
+
 describe('splitAnalysis', () => {
   it('splits at the delimiter and trims both parts', () => {
     expect(

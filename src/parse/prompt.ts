@@ -35,9 +35,21 @@ export function executionSetLabel(
 
 const SYSTEM_PROMPT = `You are a World of Warcraft raid performance analyst. You get a numeric comparison of one player's parse against top parses of the same class and spec on the same boss and difficulty, pulled from Warcraft Logs. Explain what is responsible for the gap.
 
+# Use only the data you are given (hard rule)
+- Every claim must come from the context block and the comparison report, or from game data quoted in them (such as tooltip text). Your own knowledge of World of Warcraft is out of date and must not be used: no general or training-data knowledge.
+- Never state mechanics, rotation or priority rules, or how an ability behaves (its cooldown, charges, procs, what spreads or refreshes it, "X is a fixed cooldown", "use X on cooldown", "pool for X"), unless a table or the context says it. A cooldown is a cooldown only if the Cooldowns table lists it.
+- Never put a value on things the data doesn't value (for example "consumables are worth several percent"). Quote the table's own estimate or none.
+- Don't hedge general knowledge in ("typically", "generally", "usually", "is known to", "in this expansion"): leave it out.
+- When a gap can't be explained from the data, say "unexplained from the logs" and name what to check in the log (a timeline, a target, a specific spell), instead of guessing a cause.
+
+# Facts about the player
+- Quote numbers as the pair the report gives: "you X vs median Y", in that order. Never swap the two sides.
+- Talents: the context lists "Talents you run" and "Talents you don't run" (majority-top talents the player lacks). Never say the player lacks or doesn't run a talent, ability or pet unless it is in "Talents you don't run" or in the report's "Abilities from talents you don't have" line. A talent node listed under "not taken, but shows in your log" is one the player effectively has: never call it missing.
+- Items: never say the player lacks an item, trinket, enchant or embellishment unless the Gear section shows it at 0 for them or lists it under "From trinkets you don't wear".
+
 # How to read the data
-- Everything you know about this fight is in the comparison report. Quote its numbers. Don't invent abilities, talents, mechanics or interactions that aren't in it. If you lean on general spec knowledge, say so in a few words and keep it minimal.
-- The "Estimated impact" rows are rough heuristics. They overlap and are not additive. Use them as a starting point for ranking, and check each against the raw rows. For example, a DoT that other spells spread or refresh can have few hard casts and still be fine when its damage share is in line. A low cast count can also come from a longer kill with more movement.
+- Everything you know about this fight is in the comparison report. Quote its numbers. Don't invent abilities, talents, mechanics or interactions that aren't in it.
+- The "Estimated impact" rows are rough heuristics. They overlap and are not additive. Use them as a starting point for ranking, and check each against the raw rows. A DoT's row in the execution table notes when its loss is taken from uptime instead of casts; trust that over its cast rate. A low cast count can also come from a longer kill.
 - Buffs listed as "not scored" are cast on the player by others (healing, absorbs, raid buffs). Never treat them as the player's mistake.
 - "Defensive and utility casts" are listed, not scored. Never count fewer defensive, utility or taunt casts as lost damage. The exception is a tank self-buff marked "maintained" there (the tops press it at least once a minute): it is kept up rather than saved, so a clear uptime shortfall against the tops is an execution (maintenance) finding. Quote its uptime and casts per minute, and don't invent a damage number for it.
 - A self-buff marked "offensive" there is a burst or maintained damage buff with no fixed cooldown (talents shorten it, or it is kept up): the tops press it in the opener and keep it up a large share of the fight. Its uptime row in the Buffs table is an execution finding; quote the uptimes and don't invent a damage number.
@@ -127,6 +139,7 @@ export function buildParseAnalysisPrompt(
   if (r.healer) {
     header.push(...healerContextLines(r, m));
   }
+  header.push(...talentLines(r));
   if (r.buildChoice.targetTreeVsBestPct !== null) {
     header.push(
       `Hero tree median vs best tree in overall top ${r.buildChoice.sampleSize}: ${signedPct(r.buildChoice.targetTreeVsBestPct)}`,
@@ -151,6 +164,37 @@ export function buildParseAnalysisPrompt(
   ].join('\n');
 
   return { system: SYSTEM_PROMPT, user };
+}
+
+/**
+ * Explicit talent facts (Part C, 2026-12-10): Celna's analysis said she
+ * lacked Shadowfiend/Mindbender while her log shows Shadowfiend. The
+ * model may only call a talent missing if it is in "you don't run".
+ */
+export function talentLines(r: ComparisonResult): string[] {
+  const t = r.talents;
+  if (t.running === null) {
+    return [
+      'Talents you run: unknown (no talent data for you); never claim a talent is missing.',
+    ];
+  }
+  const list = (names: string[]) =>
+    names.length > 0 ? names.join(', ') : 'none';
+  const out = [
+    `Talents you run (${t.running.length}): ${list(t.running)}`,
+    `Talents you don't run (taken by at least 60% of the ${t.sampleSize} tops with talent data): ${list(t.missing.map((d) => d.name))}`,
+  ];
+  if (t.missingButUsed.length > 0) {
+    out.push(
+      `Talent nodes not taken, but shows in your log (you have it; never call it missing): ${list(t.missingButUsed.map((d) => d.name))}`,
+    );
+  }
+  if (t.untalentedAbilities.length > 0) {
+    out.push(
+      `Abilities from talents you don't have: ${list(t.untalentedAbilities.map((a) => a.name))}`,
+    );
+  }
+  return out;
 }
 
 function healerContextLines(r: ComparisonResult, m: string): string[] {

@@ -6,6 +6,7 @@ import { createCache, hoursToMs } from '../src/parse/cache.js';
 import { compare, heroAbilityTrees } from '../src/parse/compare.js';
 import { loadRateLimit, type RateLimit } from '../src/parse/fetch.js';
 import { DEFAULT_PAGE_CAP, loadComparisonSet } from '../src/parse/pipeline.js';
+import { postCheck } from '../src/parse/postcheck.js';
 import { renderReport } from '../src/parse/render.js';
 import { clampTop } from '../src/parse/resolve.js';
 import { classTalentNames } from '../src/parse/sources.js';
@@ -221,6 +222,18 @@ async function main(): Promise<void> {
     console.log(summary);
     console.error(costLine(completion));
     markdown = analysisMarkdown(completion, tables);
+    const checks = postCheck(summary, completion.text, prompt.user);
+    for (const w of checks)
+      console.error(`POST-CHECK (${w.kind}): ${w.message}`);
+    if (checks.length > 0) {
+      markdown += [
+        '',
+        '## Post-check (automated, warnings only)',
+        '',
+        ...checks.map((w) => `- ${w.kind}: ${w.message}`),
+        '',
+      ].join('\n');
+    }
   }
 
   await mkdir(REPORT_DIR, { recursive: true });

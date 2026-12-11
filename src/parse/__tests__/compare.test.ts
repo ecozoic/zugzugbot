@@ -526,7 +526,9 @@ describe('compare: role-aware cooldowns and non-damaging casts', () => {
     const labels = r.impacts.map((i) => `${i.category}:${i.label}`);
     const drwImpacts = labels.filter((l) => l.includes('Dancing Rune Weapon'));
     expect(drwImpacts).toHaveLength(1);
-    expect(drwImpacts[0]).toMatch(/^cooldown:Dancing Rune Weapon: 2\/\d uses$/);
+    expect(drwImpacts[0]).toMatch(
+      /^cooldown:Dancing Rune Weapon: you 2 of \d possible uses$/,
+    );
   });
 });
 

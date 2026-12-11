@@ -137,7 +137,7 @@ function renderHealer(r: ComparisonResult, ctx: RenderContext): string {
   }
   lines.push(
     '',
-    `Kill time: ${fmtClock(r.killTime.targetMs)} vs set median ${fmtClock(r.killTime.medianMs)} (${signedPct(r.killTime.deltaPct)}).`,
+    `Kill time: you ${fmtClock(r.killTime.targetMs)} vs set median ${fmtClock(r.killTime.medianMs)} (${signedPct(r.killTime.deltaPct)}).`,
   );
 
   const e = h.execution;
@@ -229,7 +229,7 @@ function renderSummary(r: ComparisonResult, ctx: RenderContext): string {
       ],
     ),
     '',
-    `**Kill time** (a separate factor, not your execution): ${fmtClock(k.targetMs)} vs set median ${fmtClock(k.medianMs)} (${signedPct(k.deltaPct)}). ` +
+    `**Kill time** (a separate factor, not your execution): you ${fmtClock(k.targetMs)} vs set median ${fmtClock(k.medianMs)} (${signedPct(k.deltaPct)}). ` +
       'Longer kills spread the same cooldowns and burst over more time, so dps drops without any player error.',
   ];
   const gap = o.amount.median - o.amount.target;
@@ -411,7 +411,7 @@ function abilityNote(a: ComparisonResult['abilities'][number], n: number) {
   if (a.cooldown) notes.push('cooldown: scored in Cooldowns');
   if (a.dotUptime) {
     notes.push(
-      `debuff: loss from ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime ${fmt1(a.dotUptime.targetPct)}% vs ${fmt1(a.dotUptime.medianPct)}%, not casts`,
+      `debuff: loss from ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime you ${fmt1(a.dotUptime.targetPct)}% vs median ${fmt1(a.dotUptime.medianPct)}%, not casts`,
     );
   }
   return notes.join('; ');
@@ -744,6 +744,14 @@ function renderTalents(r: ComparisonResult): string {
     lines.push(
       `Abilities from talents you don't have (build choice, not missed casts): ${t.untalentedAbilities
         .map((a) => `${a.name} (${a.usedByTops}/${r.set.size} tops used it)`)
+        .join(', ')}.`,
+      '',
+    );
+  }
+  if (t.missingButUsed.length > 0) {
+    lines.push(
+      `Talent nodes you didn't take, but your log shows the ability or its buff anyway (so you do have it, from another node or baseline): ${t.missingButUsed
+        .map((d) => `${d.name} (${fmt0(d.topsPct)}% of tops took the node)`)
         .join(', ')}.`,
       '',
     );

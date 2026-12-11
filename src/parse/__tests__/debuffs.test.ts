@@ -324,7 +324,7 @@ describe('compare + render with debuffs', () => {
       '| Garrote | 68.3% | 75.6% | -7.3pp | 85.1% | 94.5% | 5/5 |',
     );
     expect(md).toContain(
-      'debuff: loss from boss uptime 68.3% vs 75.6%, not casts',
+      'debuff: loss from boss uptime you 68.3% vs median 75.6%, not casts',
     );
   });
 });

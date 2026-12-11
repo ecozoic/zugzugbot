@@ -397,8 +397,13 @@ export interface ComparisonResult {
   healer?: HealerComparison;
   talents: {
     sampleSize: number;
+    /** Majority-top talents the target doesn't run (and whose ability isn't in the target's log). */
     missing: TalentDiff[];
     extra: TalentDiff[];
+    /** Every talent name the target runs (hero included); null without CombatantInfo. */
+    running: string[] | null;
+    /** Majority-top talents the target's tree lacks, though the ability or aura shows up in the target's log anyway. */
+    missingButUsed: TalentDiff[];
     /** Abilities most tops used from a talent the target didn't take: build choice, kept out of execution. */
     untalentedAbilities: TrinketAbility[];
   };
@@ -652,8 +657,8 @@ export function compare(input: CompareInput): ComparisonResult {
       impacts.push({
         category: 'ability',
         label: a.dotUptime
-          ? `${a.name}: ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime ${fmt1(a.dotUptime.targetPct)}% vs ${fmt1(a.dotUptime.medianPct)}%`
-          : `${a.name}: ${fmt1(a.targetCpm)} vs ${fmt1(a.medianCpm)} CPM`,
+          ? `${a.name}: ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime you ${fmt1(a.dotUptime.targetPct)}% vs median ${fmt1(a.dotUptime.medianPct)}%`
+          : `${a.name}: you ${fmt1(a.targetCpm)} vs median ${fmt1(a.medianCpm)} CPM`,
         estLoss: a.estLoss,
         ...(input.setKind === 'mixed' && a.flag === 'missed'
           ? { caveat: 'mixed set: may be a talent or hero-tree difference' }
@@ -665,7 +670,7 @@ export function compare(input: CompareInput): ComparisonResult {
   if (activeDelta > 0) {
     impacts.push({
       category: 'active-time',
-      label: `Active time ${fmt1(target.activeTimePct)}% vs ${fmt1(output.activeTimePct.median)}%`,
+      label: `Active time: you ${fmt1(target.activeTimePct)}% vs median ${fmt1(output.activeTimePct.median)}%`,
       estLoss: (activeDelta / 100) * target.amount,
     });
   }
@@ -673,7 +678,7 @@ export function compare(input: CompareInput): ComparisonResult {
     if (c.missedUses > 0) {
       impacts.push({
         category: 'cooldown',
-        label: `${c.name}: ${c.targetUses}/${c.possibleUses} uses`,
+        label: `${c.name}: you ${c.targetUses} of ${c.possibleUses} possible uses`,
         estLoss: c.estLoss ?? 0,
       });
     }
@@ -1630,8 +1635,17 @@ function compareTalents(
   const topTalents = tops
     .map(nonHeroTalents)
     .filter((t): t is ProfileTalent[] => t !== null);
+  const running = target.talents
+    ? [...new Set(target.talents.map(talentKey))].sort()
+    : null;
   if (!targetTalents || topTalents.length === 0) {
-    return { sampleSize: topTalents.length, missing: [], extra: [] };
+    return {
+      sampleSize: topTalents.length,
+      missing: [],
+      extra: [],
+      running,
+      missingButUsed: [],
+    };
   }
   const counts = new Map<string, number>();
   for (const talents of topTalents) {
@@ -1653,10 +1667,22 @@ function compareTalents(
     .map((name) => ({ name, topsPct: pct(name) }));
   const byPct = (a: TalentDiff, b: TalentDiff) =>
     b.topsPct - a.topsPct || a.name.localeCompare(b.name);
+  // A talent node the target didn't take, but whose ability or aura is in
+  // the target's own log: Celna has no "Shadowfiend" node, yet her log has
+  // Shadowfiend damage and a Shadowfiend buff. Saying she lacks it is
+  // wrong, so it is kept out of `missing`.
+  const used = new Set([
+    ...target.abilities
+      .filter((a) => a.casts > 0 || a.amount > 0)
+      .map((a) => a.name),
+    ...target.buffUptimes.filter((b) => b.uptimePct > 0).map((b) => b.name),
+  ]);
   return {
     sampleSize: topTalents.length,
-    missing: missing.sort(byPct),
+    missing: missing.filter((d) => !used.has(d.name)).sort(byPct),
     extra: extra.sort((a, b) => a.topsPct - b.topsPct),
+    running,
+    missingButUsed: missing.filter((d) => used.has(d.name)).sort(byPct),
   };
 }
 
