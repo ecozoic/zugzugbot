@@ -134,6 +134,9 @@ different rates:
 | per-parse data (2.3)      | `parse:<code>:<fight>:<sourceID>`                     | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
 | report metadata (2.1)     | `report:<code>`                                       | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
 | rankings page (2.2, 2.5a) | `rankings:<encounter>:<diff>:<class>:<spec>:<metric>:<bracket>:talents:p<page>` | 24 hours | `WCL_CACHE_TTL_RANKINGS_HOURS` |
+| filtered rankings (2.12) | `rankings:…:<bracket>:filter=heal.<n>:talents:p<page>` | 24 hours | `WCL_CACHE_TTL_RANKINGS_HOURS` |
+| enemy debuffs (2.11)      | `debuffs:<code>:<fight>:<sourceID>`                   | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
+| raid context (2.12)       | `raid:<code>:<fight>`                                 | 30 days     | `WCL_CACHE_TTL_PARSE_HOURS`    |
 
 Rationale: an uploaded fight barely changes (only while a report is
 still being live-logged), so parses can live long. Top-N rankings move
@@ -314,6 +317,18 @@ plus `requestedTop` (the `--top` asked for).
   their own sections, which is clearer for the model than raw JSON.
 - **Execution-set label** (`executionSetLabel`): `same-tree`,
   `small-sample` (same tree but fewer than `--top` found) or `mixed`.
+- **Hard requirement (user rule, 2026-12-10): no general or
+  training-data WoW knowledge.** LLM training data is never current
+  enough to be reliable. Every claim must come from (a) the log data and
+  tables we provide or (b) definitive game data we supply (tooltip text,
+  to be added in a later round). The system prompt forbids mechanics,
+  rotation or priority claims, ability behaviour (cooldowns, charges,
+  procs, what spreads what) and "X is a fixed cooldown" statements the
+  data doesn't support, and values the data doesn't give ("consumables
+  are worth several percent"); an unexplained gap is reported as
+  "unexplained from the logs" with what to check. The old "flag
+  general-knowledge claims" allowance is gone. The post-check (2.13)
+  warns on hedging phrases that signal general knowledge.
 - **System prompt** (fixed, identical across parses) asks for:
   - top 3–5 causes ranked by estimated impact, each with numbers (you
     vs median, delta, est. loss / share of gap), treating the impact
@@ -632,9 +647,9 @@ Buffs; Mindbender and Gorefiend's Grasp move to Talents.
   vs the set median. Per-minute CPM is skewed by fixed per-fight casts
   (opener, pre-pull, execute windows, DoTs re-applied after Vanish), and
   an ability's loss cap (its own DPS gap) includes kill-time dilution.
-  Razukó's Garrote (2.5 vs 3.4 CPM, ~7.4k) is likely overstated. No
-  debuff uptimes are fetched, so DoT maintenance can't be checked
-  directly.
+  DoTs are now checked by uptime instead (2.11): Razukó's Garrote is
+  68.3% vs 75.6% boss uptime, ~3.2k instead of the CPM-based ~7.4k.
+  Non-DoT casts are still per-minute.
 - **A buff that mirrors a cooldown window** is still scored on its
   own: Ret's Hammer of Wrath buff has Avenging Wrath's exact uptime
   (36.4% vs 46.8%), so Morgannion's missed Avenging Wrath shows in
@@ -663,6 +678,193 @@ don't treat it as one); Celna's summary scores Shadow Word: Pain hard
 casts as execution (~12.4k, hedged only in the breakdown) and reverses
 its DPS pair; Ngorongoro's switches to third person.
 
+### 2.11 DoT and debuff uptime on enemies
+
+Added 2026-12-10 (user-approved, all specs).
+
+- **Query** (`loadDebuffs` in `fetch.ts`): one request per parse with
+  two aliases, `table(dataType: Debuffs, hostilityType: Enemies,
+  targetID: <player>)` and the same with `filterExpression: target.name
+  = "<fight name>"`. On WCL's aura tables the player filter is
+  `targetID`; `sourceID` picks the aura's bearer (`sourceID: <player>`
+  came back empty, `sourceID: <boss actor>` gave every player's debuffs
+  on the boss). The name filter equals `sourceID: <boss actor>` +
+  `targetID: <player>` on Celna (Shadow Word: Pain 260,796 ms both) and
+  needs no NPC-actor lookup. `viewBy: Target` returned unrelated auras.
+- **Separate cache key** `debuffs:<code>:<fight>:<source>`, not part of
+  the batched `parse:` query: adding an alias there would change the
+  shape of ~150 cached parse entries and force refetching their much
+  bigger cast-event and table payloads. The separate query cost ~2.5
+  WCL points per parse cold (≈ 280 points for the 11 players' sets).
+- **Profile** (`debuffUptimes`): per debuff name, any-enemy uptime and
+  boss uptime (null when no enemy carries the fight's name, e.g. some
+  council fights; then scoring falls back to any-enemy uptime). Several
+  aura ids of one name (Mind Flay 15407/193473) keep the higher uptime.
+- **Source** (`classifyDebuffs` in `sources.ts`), same majority rule as
+  buffs: `maintained` (cast by name or id: Shadow Word: Pain, Garrote,
+  Judgment), `applied` (no cast, but the player's own damage row of that
+  name, not a class talent or item: Blood Plague from Blood Boil,
+  Consecration), `channel` (a same-named self-buff with the same uptime
+  ±3pp: Mind Flay, Void Torrent; left out), and talent/item/other procs
+  (listed).
+- **Scored rows** (`compareDebuffs`): most tops have it, not a
+  non-damaging cast's debuff (taunts, grips), and ≥ 5% any-enemy uptime
+  on the target or median (drops Heart Strike, Charge, Thunder Clap
+  slows). Flagged ≥ 10pp below the median, on boss uptime; an offensive
+  cooldown's debuff (Deathmark, Fiery Brand) is marked "cooldown: scored
+  in Cooldowns". A healer's DoTs are listed, never flagged.
+- **DoT loss from uptime** (`applyDotUptime`): for a scored debuff with
+  median uptime ≥ 30% that is also an ability row, the CPM-based loss is
+  replaced by (uptime shortfall / median uptime) × median DoT dps,
+  capped at the ability's own dps gap. The execution table notes
+  "debuff: loss from boss uptime you X% vs median Y%, not casts".
+- Prompt: the debuff table is execution; a DoT whose boss uptime is in
+  line means fewer hard casts aren't a loss.
+
+Re-run of the 11 dps/tank tables (`--no-llm`, only the debuff queries
+live), diffed against the previous tables: only the new section and
+the DoT rows changed.
+
+| Player | Notable debuff rows (boss uptime, you vs median) |
+| --- | --- |
+| Celna | SW:P 79.1% vs 76.7% (impact ~12.4k → 0), VT 77.6% vs 79.4%, SW: Madness 61.2% vs 66.1% (~11.1k → ~2.8k) |
+| Razukó | Garrote 68.3% vs 75.6% (any enemy 85.1% vs 94.5%; ~7.4k → ~3.2k), Rupture 74.4% vs 75.8%, Deathmark (cooldown) 9.7% vs 16.9% |
+| Ultrazord | Blood Plague 81.1% vs 81.7%: fine |
+| Vaihalla | Bloodbath 39.1% vs 71.4% (flagged, now the top impact at ~16.6k), Gushing Wound 26.4% vs 48.2% (flagged) |
+| Infynite | Sigil of Flame 43.2% vs 70.5% (flagged, new ~2.8k row), Fiery Brand (cooldown) 27.0% vs 36.9% |
+| Dahood | Judgment 44.8% vs 57.9% (flagged), Consecration 35.2% vs 38.9% |
+| Morgannion | Judgment 55.1% vs 57.9%, Consecration 35.2% vs 38.9%: fine |
+| Ngorongoro | Explosive Shot 17.3% vs 20.2%, Rapid Fire 5.0% vs 8.6%, Hunter's Mark 100% vs 74.6% |
+| Syphin, Biqqi, Crescendo | no maintained debuffs; procs listed (Soul Fang Venom, Necrotic Tear, Freezing) |
+
+### 2.12 Healer mode
+
+Added 2026-12-10 for healers (metric `hps` in `SPECS`). Framing (user):
+healing parses are less diagnostic. There's only as much healing to do
+as damage the raid takes, a better raid takes less, and top parses can
+come from raids that take more damage or run fewer healers. So the
+report separates **context** (reported, not blamed) from **healer
+execution**, and the prompt never presents an HPS gap as the healer's
+fault by default.
+
+- **Healing tables everywhere:** the batched `parse:` query already used
+  `Healing` for hps; each entry's `total` is effective healing and
+  `overheal` comes alongside (checked on Jameswarren: Flash Heal 548,075
+  / 119,266). Healers also get `damageTable: DamageDone` and cast events
+  with `includeResources: true` (hps only, so no dps cache entry
+  changes; there were no hps entries before). The resource payload adds
+  HP, position and stats to every cast; `slimCastEvent` keeps only
+  `classResources` before caching.
+- **includeResources works** for every class: mana is type 0 (raw
+  points, `cost` on spenders, 250,000 max on Jameswarren); a death
+  knight gets runes (type 5) and Runic Power (type 6, ×10: 200/1250).
+  Using RP for the DK question would mean refetching dps parse entries
+  (or a separate resources query); not done.
+- **Healer count filter:** `characterRankings(filter: "heal.<n>")`
+  filters server-side (full 100-row pages; Concu, rank 4 overall, is #1
+  under `heal.3` and her raid had 3 healers). `heal.2-3` returns no
+  rankings; `heal.2.3` returns a different list whose meaning wasn't
+  verified, so only the exact count is used. The count comes from the
+  raid's `playerDetails` healers. Same-tree parses are walked with the
+  filter first; under `MIN_HEALER_FILTERED_SET` (3) the walk falls back
+  to all healer counts and the report says so. The raid context of each
+  top shows its healer count, which double-checks the filter (all 3 for
+  the three runs below).
+- **Raid context** (`loadRaidContext`, `raid:<code>:<fight>`, one
+  request per fight, only sums cached): raid effective healing (source-
+  less Healing table), raid damage taken (DamageTaken, Friendlies,
+  `total`), healer and player counts. Report: healers in raid, raid
+  damage taken per second, raid healing per second, the healer's share
+  of raid healing, kill time, and a rough scale check (the player's
+  share × the median top raid's healing per second).
+- **Healer execution:** effective and raw HPS, overheal (overall and per
+  spell, new Execution-table columns), mana at the last cast / lowest /
+  spent per minute as % of max, damage dealt and damage spells with CPM
+  (listed). Healing cooldowns use the existing cooldown logic; a
+  healer's self-buff cooldown (Apotheosis, Unity Within) counts without
+  the opener test, because it is pressed for damage, not on pull.
+  Cooldown timing against raid damage spikes is **not** done: it needs a
+  damage-taken timeline (an events or graph query per parse); skipped
+  and documented.
+- Found while testing: Mistweaver's Ancient Teachings (class passive the
+  talent index doesn't list) has `inv_jewelcrafting_jadeserpent` art and
+  43% of Ee's healing, and read as item damage. Rows ≥ 10% of a parse
+  with item art but no worn item's icon now stay in execution.
+
+Runs (Heroic Nek'zali, 3-healer raid, `heal.3` applied for all three;
+~62, ~143 and ~142 WCL points cold):
+
+| Healer | Spec, tree | Set | HPS you vs median | Overheal | Raid dmg taken/s you vs median | Share of raid healing | Kill time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Jameswarren | Holy Priest, Archon | 3 Archon, heal.3 ranks 402–832 (small sample) | 98,695 vs 306,674 (-67.8%) | 51.4% vs 44.6% | 642,856 vs 1,121,013 (-42.7%) | 15.4% vs 28.1% | 5:30 vs 5:10 |
+| Ee | Mistweaver, Conduit of the Celestials | 10, heal.3 ranks 1–12 | 191,043 vs 389,233 (-50.9%) | 26.5% vs 32.7% | 642,856 vs 1,263,471 (-49.1%) | 29.8% vs 32.5% | 5:30 vs 4:26 |
+| Hobohh | Restoration Shaman, Totemic | 10, heal.3 ranks 1–11 | 169,015 vs 425,726 (-60.3%) | 33.0% vs 20.8% | 642,856 vs 1,492,044 (-56.9%) | 26.4% vs 30.0% | 5:30 vs 4:40 |
+
+The context explains most of Ee's and Hobohh's gaps (share at the
+median raid's volume: 371k and 379k vs medians 389k and 426k), and about
+a third of Jameswarren's (168k vs 307k: his share is the real gap). All
+three ended with far more mana than the tops (100% / 42% / 52% vs
+54% / 25% / 19% at the last cast), the clearest healer execution
+signal. Overheal is mixed and only means something next to share.
+
+### 2.13 Prompt fact-check hardening (Part C)
+
+Celna's previous Opus run reversed "22k vs 9.9k" (her Shadow Word: Pain
+DPS is 9,914 vs median 22,287), said she lacked Shadowfiend/Mindbender
+(her log has Shadowfiend damage and buff; she lacks only the Mindbender
+talent), and scored Shadow Word: Pain hard casts as execution.
+
+- **Talent lists in the context** (`talentLines`): "Talents you run",
+  "Talents you don't run" (≥ 60% of tops), "Talent nodes not taken, but
+  shows in your log" and "Abilities from talents you don't have".
+  `compareTalents` moves a majority talent whose ability or aura appears
+  in the target's own log (Shadowfiend) out of `missing` into
+  `missingButUsed`. System prompt: never say the player lacks a talent,
+  ability or pet unless it is in those lists; items only from the Gear
+  section.
+- **Pairs** read "you X vs median Y" in impact labels, DoT notes and the
+  kill-time lines, and the system prompt requires that order.
+- **No general knowledge** (the hard rule in 2.6).
+- **Post-check** (`src/parse/postcheck.ts`, warn only, stderr and a
+  "Post-check" list at the end of the report): numbers in the summary
+  that appear nowhere in the context or tables (`22k` matches 22,287 at
+  its own precision; small counts skipped), "A vs B" pairs that every
+  data line gives the other way round, and general-knowledge phrases
+  ("typically", "generally", "usually", "in Midnight", "is known to",
+  "on cooldown", "fixed cooldown"). On the old reports it flags Celna's
+  "22k vs 9.9k" and Crescendo's "fixed cooldown" / "on cooldown"; on the
+  new runs it flags only derived sums (Jameswarren 69k, Ee 18k, Hobohh
+  210k / 82% / 47k), which check out arithmetically.
+
+Celna before / after (Opus, ~$0.12): before, the summary ranked Shadow
+Word: Pain 0.4 vs 1.3 CPM (~12.4k) as execution, wrote "22k vs 9.9k",
+and said "the talents also lack Shadowfiend/Mindbender". After: no Shadow
+Word: Pain cause (boss uptime 79.1% vs 76.7%, loss 0), every pair "you X
+vs median Y", and "You don't run Mindbender (2/3 tops do)", which is
+right. No post-check warnings.
+
+Opus pass (Celna, the three healers, Razukó, Vaihalla, Infynite, plus a
+Jameswarren re-run after requiring the "less diagnostic" caveat: 8 runs,
+~$0.11–0.18 each, ~$1.03 total, 10.4–12.3k in / 3.3–6.7k out): summaries
+1,082–1,327 characters. Razukó's Garrote is now "boss uptime you 68.3%
+vs median 75.6%, est. 3,215"; Vaihalla leads with Bloodbath boss uptime
+39.1% vs 71.4%; Infynite cites Sigil of Flame 43.2% vs 70.5%. Healer
+summaries put context first and quantify it with the scale check.
+Remaining judgement calls: Ee's summary tags "43% from Ancient Teachings"
+and never casting Vivify as execution, though her talents differ from
+every top (a fistweaving build); Infynite's first line drops "you".
+
+**Known limits (healers, debuffs):**
+- Healing cooldown timing against raid damage spikes is not checked.
+- Healer CPM and "Est. HPS lost" assume the healing was needed; they are
+  upper bounds, labelled as such.
+- A healer build that differs wholesale from the tops (Ee) still reads
+  as per-spell execution gaps; the talent table shows the difference.
+- The boss is found by fight name; council fights fall back to
+  any-enemy uptime.
+- `includeResources` is fetched for healers only; Runic Power for DKs
+  would need a dps refetch or its own query.
+
 ## 3. Module layout
 
 ```
@@ -674,6 +876,7 @@ src/parse/
   compare.ts        ParseProfile[] → ComparisonResult   (pure)
   render.ts         ComparisonResult → markdown tables  (pure)
   prompt.ts         buildParseAnalysisPrompt            (pure)
+  postcheck.ts      warn-only checks of the summary vs the tables (pure, 2.13)
   __tests__/        url, profile, compare, render, prompt (fixtures from real cached responses)
 scripts/
   parse.ts          CLI entrypoint (npm run parse)
