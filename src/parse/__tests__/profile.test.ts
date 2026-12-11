@@ -12,6 +12,7 @@ import {
   applyCooldowns,
   averageItemLevel,
   buildProfile,
+  castEntries,
   chargeCooldown,
   detectCooldowns,
   detectHeroTree,
@@ -260,7 +261,7 @@ describe('buildProfile: composite damage rows', () => {
         entry("Hand of Gul'dan", 86_040, 1_382_694),
         entry('Ruination', 434_636, 957_964),
       ]),
-      // Infernal Bolt is logged as a Shadow Bolt cast: stays merged.
+      // No Infernal Bolt cast in this Casts table: stays merged.
       entry('Shadow Bolt', 686, 2_774_901, [
         entry('Infernal Bolt', 434_506, 1_688_444),
         entry('Shadow Bolt', 686, 1_086_457),
@@ -333,6 +334,120 @@ describe('buildProfile: composite damage rows', () => {
   it('keeps the fight total unchanged', () => {
     const total = p.abilities.reduce((s, a) => s + a.amount, 0);
     expect(total).toBe(2_340_658 + 2_774_901 + 2_059_901);
+  });
+});
+
+describe('castEntries: composite Casts rows', () => {
+  // Shapes and totals from Vaihalla, Mountain Thane Fury
+  // (VwnQy1WM7pAbKzg4#1), and 小祁大王's Odyn's Fury row
+  // (h2zcq6VNGjJHda9F#4). A composite row's own total counts only its
+  // own spell.
+  const entry = (
+    name: string,
+    guid: number,
+    total: number,
+    subentries?: TableAbilityEntry[],
+  ): TableAbilityEntry => ({
+    name,
+    guid,
+    type: 1,
+    total,
+    ...(subentries ? { subentries } : {}),
+  });
+  const table = (entries: TableAbilityEntry[]) => ({
+    data: { entries, totalTime: 330_000 },
+  });
+  const casts = table([
+    entry('Thunder Clap', 6343, 1, [
+      entry('Thunder Blast', 435_222, 18),
+      entry('Thunder Clap', 6343, 1),
+    ]),
+    entry("Odyn's Fury", 385_060, 9, [
+      entry("Odyn's Fury Off-Hand", 385_061, 18),
+      entry("Odyn's Fury", 385_060, 9),
+      entry("Odyn's Fury", 385_062, 9),
+    ]),
+    entry('Rampage', 184_367, 87),
+  ]);
+
+  it('pulls a separately cast spell out of its family row', () => {
+    expect(castEntries(casts).map((e) => [e.name, e.guid, e.total])).toEqual([
+      ['Thunder Clap', 6343, 1],
+      ['Thunder Blast', 435_222, 18],
+      ["Odyn's Fury", 385_060, 9],
+      ['Rampage', 184_367, 87],
+    ]);
+  });
+
+  it('skips a proc logged as a cast alongside another cast', () => {
+    // Razukó (Fatebound Assassination, VwnQy1WM7pAbKzg4#1): the coin flip
+    // lands in the finisher's millisecond (61916 Envenom, 61917 coin).
+    const fate = table([
+      entry('Hand of Fate', 452_536, 0, [
+        entry('Fatebound Coin (Tails)', 452_538, 4),
+      ]),
+      entry('Envenom', 32_645, 3),
+    ]);
+    const ev = (timestamp: number, abilityGameID: number) => ({
+      timestamp,
+      type: 'cast',
+      sourceID: 11,
+      abilityGameID,
+    });
+    const events = [
+      ev(48_619, 452_538),
+      ev(58_918, 32_645),
+      ev(58_918, 452_538),
+      ev(61_916, 32_645),
+      ev(61_917, 452_538),
+      ev(65_923, 32_645),
+      ev(65_923, 452_538),
+    ];
+    expect(castEntries(fate, events).map((e) => e.name)).toEqual([
+      'Hand of Fate',
+      'Envenom',
+    ]);
+    // Thunder Blast has its own GCD: kept.
+    const thunder = [ev(47_022, 435_222), ev(49_000, 184_367)];
+    expect(castEntries(casts, thunder).map((e) => e.name)).toContain(
+      'Thunder Blast',
+    );
+  });
+
+  it('skips a subentry that is also its own row', () => {
+    const both = table([
+      entry('Shadow Bolt', 686, 37, [entry('Infernal Bolt', 434_506, 8)]),
+      entry('Infernal Bolt', 434_506, 8),
+    ]);
+    expect(castEntries(both).map((e) => e.name)).toEqual([
+      'Shadow Bolt',
+      'Infernal Bolt',
+    ]);
+  });
+
+  it('counts the folded casts in buildProfile and splits their damage', () => {
+    const raw: RawParseData = {
+      ...celna.raw,
+      castEvents: [],
+      casts,
+      amountTable: table([
+        entry('Thunder Clap', 6343, 2_130_320, [
+          entry('Thunder Blast', 435_222, 2_040_722),
+          entry('Thunder Clap', 6343, 89_598),
+        ]),
+      ]),
+    };
+    const ref = { ...celna.ref, fightEndMs: celna.ref.fightStartMs + 330_000 };
+    const p = buildProfile(ref, raw);
+    expect(p.abilities.find((a) => a.name === 'Thunder Blast')).toMatchObject({
+      casts: 18,
+      amount: 2_040_722,
+    });
+    expect(p.abilities.find((a) => a.name === 'Thunder Clap')).toMatchObject({
+      casts: 1,
+      amount: 89_598,
+    });
+    expect(p.cpm).toBeCloseTo((1 + 18 + 9 + 87) / 5.5, 5);
   });
 });
 

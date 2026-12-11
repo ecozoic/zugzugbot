@@ -139,7 +139,10 @@ export function buildProfile(
     minutes,
     talentIndex,
   );
-  const totalCasts = raw.casts.data.entries.reduce((s, e) => s + e.total, 0);
+  const totalCasts = castEntries(raw.casts, castEvents).reduce(
+    (s, e) => s + e.total,
+    0,
+  );
   const totalAmount = raw.amountTable.data.entries.reduce(
     (s, e) => s + e.total,
     0,
@@ -310,13 +313,14 @@ function buildAbilities(
     ? summonNames(talentIndex)
     : new Map<number, string>();
 
-  for (const e of raw.casts.data.entries) {
+  const casts = castEntries(raw.casts, castEvents);
+  for (const e of casts) {
     const acc = get(e.name, e.guid, e.abilityIcon);
     if (acc.castIds.size === 0) acc.id = e.guid;
     acc.castIds.add(e.guid);
     acc.casts += e.total;
   }
-  const castNames = new Set(raw.casts.data.entries.map((e) => e.name));
+  const castNames = new Set(casts.map((e) => e.name));
   for (const e of raw.amountTable.data.entries) {
     let rest = e.total;
     for (const sub of splitSubentries(e, castNames)) {
@@ -416,6 +420,69 @@ export function permanentPetName(summonId: number): string {
 }
 
 /**
+ * Casts table rows, with spells WCL folds into another spell's row
+ * pulled out as their own. A composite Casts row's `total` counts only
+ * the row's own spell: Thunder Clap (6343) holds Thunder Blast (435222,
+ * the Mountain Thane replacement) as a subentry, "total 1" for 18
+ * Thunder Blasts and 1 Thunder Clap; Mind Blast holds Void Blast and
+ * Shadow Bolt holds Infernal Bolt the same way. Without this those casts
+ * vanished from CPM and per-cast damage.
+ *
+ * A subentry is its own spell when its name differs from the row's and
+ * doesn't extend it (Odyn's Fury lists "Odyn's Fury Off-Hand", two per
+ * cast, and same-named hit ids: parts of one button press), and its cast
+ * events don't ride on other casts. Fatebound's Hand of Fate row (own
+ * total 0) holds "Fatebound Coin (Tails)", a coin flip logged as a cast
+ * in the same millisecond as the finisher that flipped it: a proc, not a
+ * button. Without `castEvents` that last test is skipped.
+ */
+export function castEntries(
+  table: AbilityTable,
+  castEvents?: CastEvent[],
+): TableAbilityEntry[] {
+  const topIds = new Set(table.data.entries.map((e) => e.guid));
+  const out: TableAbilityEntry[] = [];
+  for (const e of table.data.entries) {
+    out.push(e);
+    for (const sub of e.subentries ?? []) {
+      if (sub.name === e.name || sub.name.startsWith(`${e.name} `)) continue;
+      if (topIds.has(sub.guid)) continue;
+      if (castEvents && ridesOnOtherCasts(sub.guid, castEvents)) continue;
+      out.push(sub);
+    }
+  }
+  return out;
+}
+
+// A proc logged as a cast lands within a few ms of the cast behind it;
+// two real button presses are a GCD apart (off-GCD buttons pressed
+// together are rare and never a majority of a spell's casts).
+const SAME_MOMENT_MS = 20;
+
+/** True when most of `id`'s casts share their moment with another spell's cast. */
+function ridesOnOtherCasts(id: number, castEvents: CastEvent[]): boolean {
+  const own: number[] = [];
+  const other: number[] = [];
+  for (const e of castEvents) {
+    if (e.type !== 'cast') continue;
+    (e.abilityGameID === id ? own : other).push(e.timestamp);
+  }
+  if (own.length === 0) return false;
+  other.sort((a, b) => a - b);
+  const riding = own.filter((t) => {
+    let lo = 0;
+    let hi = other.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (other[mid]! < t - SAME_MOMENT_MS) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < other.length && other[lo]! <= t + SAME_MOMENT_MS;
+  }).length;
+  return riding > own.length / 2;
+}
+
+/**
  * Subentries of a damage/healing row that are spells of their own.
  * WCL folds related spells into one row: Hand of Gul'dan holds
  * Ruination, which Diabolists cast as its own button, so the Ruination
@@ -424,8 +491,9 @@ export function permanentPetName(summonId: number): string {
  * family (one subentry carries the row's own name) and the player cast
  * a spell of the subentry's name. Pet rows (a Felguard's Felstorm,
  * Dancing Rune Weapon copying Death Strike) never list their own name,
- * so pet damage stays on the pet. Subentries never cast (Infernal Bolt
- * is logged as a Shadow Bolt cast) stay merged.
+ * so pet damage stays on the pet. Subentries never cast stay merged.
+ * `castNames` must come from `castEntries`, so a spell folded into
+ * another's Casts row (Infernal Bolt under Shadow Bolt) counts as cast.
  */
 export function splitSubentries(
   entry: TableAbilityEntry,
