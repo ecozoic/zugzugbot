@@ -21,12 +21,14 @@ import {
   QUEUE_FULL_MESSAGE,
   queuedMessage,
   rateLimitRefusal,
+  replyPayload,
   reportFileName,
   TimeoutError,
   TOP_MAX,
   TOP_MIN,
   validateOptions,
   withTimeout,
+  type ReplyPayload,
   type ZzparseOptions,
 } from './zzparse-core.js';
 
@@ -103,7 +105,7 @@ export async function execute(
     ilvlBracket: interaction.options.getBoolean('ilvl_bracket'),
   });
   if (!checked.ok) {
-    await interaction.editReply(checked.message);
+    await interaction.editReply(replyPayload(checked.message));
     return;
   }
   const opts = checked.value;
@@ -113,7 +115,7 @@ export async function execute(
   );
 
   if (deps.queue.size >= MAX_QUEUE) {
-    await interaction.editReply(QUEUE_FULL_MESSAGE);
+    await interaction.editReply(replyPayload(QUEUE_FULL_MESSAGE));
     return;
   }
 
@@ -124,7 +126,9 @@ export async function execute(
   const edit = (content: string) => {
     if (closed) return;
     edits = edits
-      .then(() => (closed ? undefined : interaction.editReply(content)))
+      .then(() =>
+        closed ? undefined : interaction.editReply(replyPayload(content)),
+      )
       .catch((err: unknown) => console.error(`${tag} progress edit:`, err));
   };
   const allow = createProgressThrottle(undefined, deps.now);
@@ -157,12 +161,12 @@ export async function execute(
   result.catch(() => undefined);
   if (ahead > 0) edit(queuedMessage(ahead));
 
-  let reply: Parameters<typeof interaction.editReply>[0];
+  let reply: ReplyPayload<AttachmentBuilder>;
   try {
     const outcome = await withTimeout(result, deadline - deps.now());
     if (outcome.kind === 'refused') {
       console.log(`${tag} refused: ${outcome.message}`);
-      reply = outcome.message;
+      reply = replyPayload(outcome.message);
     } else {
       reply = finalReply(outcome.run, opts);
       logRun(tag, outcome.run);
@@ -173,10 +177,9 @@ export async function execute(
     } else {
       console.error(`${tag} failed:`, err);
     }
-    reply = friendlyError(err, {
-      player: opts.player,
-      timeoutMs: deps.timeoutMs,
-    });
+    reply = replyPayload(
+      friendlyError(err, { player: opts.player, timeoutMs: deps.timeoutMs }),
+    );
   }
 
   closed = true;
@@ -200,7 +203,7 @@ function runOptions(opts: ZzparseOptions): RunParseOptions {
 function finalReply(
   run: ParseRunResult,
   opts: ZzparseOptions,
-): { content: string; files: AttachmentBuilder[] } {
+): ReplyPayload<AttachmentBuilder> {
   const header = formatHeader(headerInfo(run, opts.top));
   const summary = run.analysis?.summary ?? '';
   const name = reportFileName(
@@ -212,7 +215,7 @@ function finalReply(
     name,
     description: 'Full parse analysis and comparison tables',
   });
-  return { content: buildFinalContent(header, summary), files: [file] };
+  return replyPayload(buildFinalContent(header, summary), [file]);
 }
 
 function logRun(tag: string, run: ParseRunResult): void {

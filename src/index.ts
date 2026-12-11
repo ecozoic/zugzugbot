@@ -16,8 +16,11 @@ const commands: Record<
   [zzparse.data.name]: (i) => zzparse.execute(i),
 };
 
+// Replies echo user input and LLM output; no reply may ping anyone
+// (@everyone, roles, users) unless a command opts in explicitly.
 const client = new Client({
   intents: [GatewayIntentBits.Guilds],
+  allowedMentions: { parse: [] },
 });
 
 client.once(Events.ClientReady, (c) => {

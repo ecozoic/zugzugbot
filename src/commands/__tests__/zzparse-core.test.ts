@@ -10,6 +10,7 @@ import {
   friendlyError,
   queuedMessage,
   rateLimitRefusal,
+  replyPayload,
   reportFileName,
   TimeoutError,
   TOP_DEFAULT,
@@ -313,6 +314,21 @@ describe('friendlyError', () => {
     expect(msg).toMatch(/Something went wrong/);
     expect(msg).not.toContain('ENOENT');
     expect(friendlyError('not an error', ctx)).toMatch(/Something went wrong/);
+  });
+});
+
+describe('replyPayload', () => {
+  it('always disables mentions, with or without files', () => {
+    const text = '@everyone <@&123> <@456> hi';
+    expect(replyPayload(text)).toEqual({
+      content: text,
+      allowedMentions: { parse: [] },
+    });
+    expect(replyPayload(text, ['file'])).toEqual({
+      content: text,
+      allowedMentions: { parse: [] },
+      files: ['file'],
+    });
   });
 });
 

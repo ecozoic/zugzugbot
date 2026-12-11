@@ -80,6 +80,30 @@ export function validateOptions(raw: {
 const BAD_URL_MESSAGE =
   "That doesn't look like a Warcraft Logs report link. Paste one like `https://www.warcraftlogs.com/reports/<code>?fight=12` (no `fight` means the last kill).";
 
+/**
+ * Every /zzparse reply carries user, log and LLM text (player names, the
+ * summary), any of which could hold `@everyone` or a role mention: never
+ * let a reply ping anyone.
+ */
+export const NO_MENTIONS = { parse: [] as never[] };
+
+export interface ReplyPayload<F> {
+  content: string;
+  allowedMentions: typeof NO_MENTIONS;
+  files?: F[];
+}
+
+export function replyPayload<F = never>(
+  content: string,
+  files?: F[],
+): ReplyPayload<F> {
+  return {
+    content,
+    allowedMentions: NO_MENTIONS,
+    ...(files ? { files } : {}),
+  };
+}
+
 /** Escapes Discord markdown in user/log-supplied text. */
 export function escapeMarkdown(text: string): string {
   return text.replace(/([\\*_~`|>[\]])/g, '\\$1');
