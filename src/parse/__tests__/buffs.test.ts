@@ -26,6 +26,19 @@ describe('ignoredBuffs', () => {
     expect(ignored['Mental Fortitude']).toBeUndefined();
   });
 
+  // Seen as "other" procs on the Heroic Nek'zali sets: Bloodlust on the
+  // Ret set, Time Warp on the Assassination and Frost sets.
+  it('ignores the Bloodlust family, even for the class that casts it', () => {
+    const mage = fakeProfile({
+      abilities: [{ name: 'Time Warp', castTimesMs: [1_000] }],
+    });
+    for (const name of ['Bloodlust', 'Heroism', 'Time Warp']) {
+      expect(ignoredBuffs(index, 'mage', mage)[name]).toEqual({
+        reason: 'external-list',
+      });
+    }
+  });
+
   it('keeps another class’s talent name when the target cast it', () => {
     const target = fakeProfile({
       abilities: [{ name: 'Ancestral Vigor', castTimesMs: [0] }],

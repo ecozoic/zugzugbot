@@ -64,6 +64,14 @@ export const EXTERNAL_BUFFS: readonly string[] = [
   'Arcane Intellect',
   'Battle Shout',
   'Windwalking',
+  // Bloodlust family: one per raid, timed by the raid leader. Baseline
+  // spells the talent index doesn't list, so they read as "other" procs
+  // (Bloodlust 0% vs 7%, Time Warp 12% vs 20% on the Heroic Nek'zali sets).
+  'Bloodlust',
+  'Heroism',
+  'Time Warp',
+  'Fury of the Aspects',
+  'Primal Rage',
 ];
 
 export interface IgnoredBuffReason {
