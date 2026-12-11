@@ -8,6 +8,7 @@ import {
 } from '../../sync/wcl/talent-index.js';
 import {
   activeTimePct,
+  alignPetNames,
   applyCooldowns,
   averageItemLevel,
   buildProfile,
@@ -15,7 +16,9 @@ import {
   detectCooldowns,
   detectHeroTree,
   distinctUses,
+  isPetNamedRow,
   median,
+  permanentPetName,
   possibleUses,
   rechargeBoundMs,
   type ParseProfile,
@@ -263,15 +266,35 @@ describe('buildProfile: composite damage rows', () => {
         entry('Shadow Bolt', 686, 1_086_457),
       ]),
       // A pet row never lists itself: Felstorm damage stays on the pet.
-      // The Felguard's row carries its random name and the summon id.
-      entry('Neelkrill', 30_146, 2_059_901, [
-        entry('Melee', 1, 1_108_027),
-        entry('Felstorm', 89_753, 951_874),
-      ]),
+      // The Felguard's row carries its random name and the summon id,
+      // and its only source is the pet of that name.
+      {
+        ...entry('Neelkrill', 30_146, 2_059_901, [
+          entry('Melee', 1, 1_108_027),
+          entry('Felstorm', 89_753, 951_874),
+        ]),
+        sources: [{ name: 'Neelkrill', type: 'Pet' }],
+      },
     ]),
   };
   const ref = { ...celna.ref, fightEndMs: celna.ref.fightStartMs + 330_000 };
-  const p = buildProfile(ref, raw);
+  // Summon Felguard is a Demonology talent (spell 30146) in the index.
+  const index = buildTalentIndex({
+    synced_at: 'test',
+    patch: 'test',
+    by_id: {
+      '141000': {
+        name: 'Summon Felguard',
+        class: 'warlock',
+        specs: ['demonology'],
+        tree: 'spec_talent',
+        hero_tree: null,
+        node_id: 1,
+        spell_id: 30_146,
+      },
+    },
+  });
+  const p = buildProfile(ref, raw, index);
   const byName = (name: string) => p.abilities.find((a) => a.name === name);
 
   it('splits a separately cast spell out of its family row', () => {
@@ -296,11 +319,109 @@ describe('buildProfile: composite damage rows', () => {
       casts: 0,
       amount: 2_059_901,
     });
+    expect(byName('Summon Felguard')?.petNamed).toBeUndefined();
+  });
+
+  it('marks the row for alignPetNames when the summon is unknown', () => {
+    const plain = buildProfile(ref, raw);
+    expect(plain.abilities.find((a) => a.name === 'Neelkrill')).toMatchObject({
+      id: 30_146,
+      petNamed: true,
+    });
   });
 
   it('keeps the fight total unchanged', () => {
     const total = p.abilities.reduce((s, a) => s + a.amount, 0);
     expect(total).toBe(2_340_658 + 2_774_901 + 2_059_901);
+  });
+});
+
+describe('isPetNamedRow', () => {
+  // Real rows: Syphin (Demonology), Bedsteolde (Beast Mastery,
+  // W8qyTHrB3Qk7PnGw#4), 모비노기 (Unholy, JMkavq7H9Rzyf2FC#8).
+  const row = (name: string, sources: Array<[string, string]>) => ({
+    name,
+    guid: 1,
+    type: 1,
+    total: 1,
+    sources: sources.map(([n, type]) => ({ name: n, type })),
+  });
+
+  it('is a row named after its only pet source', () => {
+    expect(isPetNamedRow(row('Neelkrill', [['Neelkrill', 'Pet']]))).toBe(true);
+    expect(isPetNamedRow(row('Nimb', [['Nimb', 'Pet']]))).toBe(true);
+    expect(isPetNamedRow(row('지하돌격자', [['지하돌격자', 'Pet']]))).toBe(
+      true,
+    );
+  });
+
+  it('is not a spell-named pet row, a shared row or a player row', () => {
+    expect(
+      isPetNamedRow(row('Summon Demonic Tyrant', [['Demonic Tyrant', 'Pet']])),
+    ).toBe(false);
+    expect(
+      isPetNamedRow(
+        row('Blood Beast', [
+          ['Blood Beast', 'Pet'],
+          ['모비노기', 'DeathKnight'],
+        ]),
+      ),
+    ).toBe(false);
+    expect(isPetNamedRow(row('Kill Command', [['Nimb', 'Pet']]))).toBe(false);
+    expect(isPetNamedRow(row('Fracture', [['Infynite', 'DemonHunter']]))).toBe(
+      false,
+    );
+  });
+});
+
+describe('alignPetNames', () => {
+  const withPets = (pets: Array<[string, number, number]>) =>
+    fakeProfile(
+      300_000,
+      pets.map(([name, id]) => ({ id, name, castTimesMs: [] })),
+    );
+  const mark = (p: ParseProfile, amounts: number[]) => ({
+    ...p,
+    abilities: p.abilities.map((a, i) => ({
+      ...a,
+      amount: amounts[i]!,
+      petNamed: true as const,
+    })),
+  });
+
+  it('renames personal pet names to one name per summon spell', () => {
+    // Two Beast Mastery hunters (Call Pet 1 = 883) and their pets'
+    // personal names (Nimb is Bedsteolde's real row, the second is made
+    // up); "Lesser Ghoul" is a creature name both share.
+    const a = mark(
+      withPets([
+        ['Nimb', 883, 0],
+        ['Lesser Ghoul', 275_430, 0],
+      ]),
+      [500, 50],
+    );
+    const b = mark(
+      withPets([
+        ['Fluffles', 883, 0],
+        ['Lesser Ghoul', 275_430, 0],
+      ]),
+      [700, 60],
+    );
+    const [x, y] = alignPetNames([a, b]);
+    expect(x!.abilities.map((p) => [p.name, p.amount])).toEqual([
+      [permanentPetName(883), 500],
+      ['Lesser Ghoul', 50],
+    ]);
+    expect(y!.abilities.map((p) => p.name)).toEqual([
+      'Permanent pet (spell 883)',
+      'Lesser Ghoul',
+    ]);
+    expect(x!.abilities[0]?.petNamed).toBeUndefined();
+  });
+
+  it('leaves a single parse alone', () => {
+    const a = mark(withPets([['Nimb', 883, 0]]), [500]);
+    expect(alignPetNames([a])[0]).toBe(a);
   });
 });
 

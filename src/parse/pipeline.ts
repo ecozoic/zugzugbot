@@ -21,6 +21,7 @@ import {
   type RankingTree,
 } from './hero-tree.js';
 import {
+  alignPetNames,
   applyCooldowns,
   buildProfile,
   detectCooldowns,
@@ -249,14 +250,20 @@ export async function loadComparisonSet(
     }
   }
 
+  // One name for each player's own pet across the set (see alignPetNames).
+  const [alignedTarget, ...alignedTops] = alignPetNames([
+    targetProfile,
+    ...tops.map((t) => t.profile),
+  ]);
+  tops = tops.map((t, i) => ({ ...t, profile: alignedTops[i]! }));
   const cooldowns = detectCooldowns(
-    tops.length > 0 ? tops.map((t) => t.profile) : [targetProfile],
+    tops.length > 0 ? tops.map((t) => t.profile) : [alignedTarget!],
   );
   return {
     spec,
     fight,
     target: {
-      profile: applyCooldowns(targetProfile, cooldowns),
+      profile: applyCooldowns(alignedTarget!, cooldowns),
       combatantInfoMissing: targetRaw.combatantInfo === null,
     },
     tops: tops.map((t) => ({

@@ -50,6 +50,8 @@ export interface ProfileAbility {
   castTimesMs: number[];
   /** WCL ability icon; for item abilities it is the item's own icon. */
   icon?: string;
+  /** A pet's row named after the pet itself (see `isPetNamedRow`, `alignPetNames`). */
+  petNamed?: true;
 }
 
 export interface ParseProfile {
@@ -130,7 +132,13 @@ export function buildProfile(
   const minutes = durationMs / 60_000;
 
   const castEvents = raw.castEvents.filter((e) => !e.fake);
-  const abilities = buildAbilities(raw, castEvents, ref.fightStartMs, minutes);
+  const abilities = buildAbilities(
+    raw,
+    castEvents,
+    ref.fightStartMs,
+    minutes,
+    talentIndex,
+  );
   const totalCasts = raw.casts.data.entries.reduce((s, e) => s + e.total, 0);
   const totalAmount = raw.amountTable.data.entries.reduce(
     (s, e) => s + e.total,
@@ -233,37 +241,51 @@ export function detectHeroTree(
 }
 
 /**
- * Summon spell id → row name, for permanent pets. WCL names a permanent
- * pet's damage row after the pet's own random name (a Felguard called
- * Neelkrill, a Felhunter called Luuphom) with the summon spell id as
- * the row's guid, so the same demon never lined up across parses: the
- * target's "Neelkrill" read as an ability no top used. Keyed by the
- * guid, so the row is named after the summon. Sayaad rows already come
- * named "Summon Sayaad"; listed so all warlock demons read alike.
- *
- * Warlock demons only, seen in Midnight logs (2026-12). Temporary pets
- * (Wild Imps, Dreadstalkers, Raise Dead's ghoul) are already named
- * after their spell. Hunter pets and the Unholy ghoul probably have the
- * same problem but no log has shown their guids yet.
+ * A damage/healing row named after the pet that did it: its only source
+ * is a pet of the same name. WCL names a player's own pet's row after
+ * the pet's personal name, with the summon spell id as guid: a Felguard
+ * "Neelkrill" (30146), a Beast Mastery pet "Nimb" (883, Call Pet 1), an
+ * Unholy ghoul "지하돌격자" (52150). Those never line up across parses.
+ * Temporary pets are mostly named after their spell ("Summon Demonic
+ * Tyrant", source "Demonic Tyrant"); the few with this shape carry a
+ * creature name every parse shares ("Lesser Ghoul", "Wild Imp (Hand of
+ * Gul'dan)"), which `alignPetNames` tells apart. (In WCL's pet actors,
+ * personal pets have per-pet gameIDs in the tens of millions, creature
+ * pets real NPC ids; that needs an extra request per report, the row
+ * shape doesn't.)
  */
-export const PERMANENT_PET_SUMMONS: Readonly<Record<number, string>> = {
-  688: 'Summon Imp',
-  691: 'Summon Felhunter',
-  697: 'Summon Voidwalker',
-  30146: 'Summon Felguard',
-  366222: 'Summon Sayaad',
-};
+export function isPetNamedRow(entry: TableAbilityEntry): boolean {
+  const sources = entry.sources ?? [];
+  return (
+    sources.length === 1 &&
+    sources[0]!.type === 'Pet' &&
+    sources[0]!.name === entry.name
+  );
+}
+
+/** Summon spell id → talent name (Summon Felguard), from the talent index. */
+function summonNames(index: TalentIndex | undefined): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const e of Object.values(index?.file.by_id ?? {})) {
+    if (e.spell_id !== undefined) out.set(e.spell_id, e.name);
+  }
+  return out;
+}
 
 /**
  * Merge the Casts and DamageDone/Healing tables by ability *name*: the
  * same spell often has different ids in the two tables (cast id vs
  * damage-effect id), so joining on id would split one ability in two.
+ * A pet-named row (see `isPetNamedRow`) takes the summon's name when the
+ * talent index knows its guid; otherwise it is marked `petNamed` for
+ * `alignPetNames`.
  */
 function buildAbilities(
   raw: RawParseData,
   castEvents: CastEvent[],
   fightStartMs: number,
   minutes: number,
+  talentIndex: TalentIndex | undefined,
 ): ProfileAbility[] {
   interface Acc {
     id: number;
@@ -272,6 +294,7 @@ function buildAbilities(
     amount: number;
     castIds: Set<number>;
     icon?: string;
+    petNamed?: boolean;
   }
   const byName = new Map<string, Acc>();
   const get = (name: string, id: number, icon?: string): Acc => {
@@ -283,6 +306,9 @@ function buildAbilities(
     if (!acc.icon && icon) acc.icon = icon;
     return acc;
   };
+  const summons = raw.amountTable.data.entries.some(isPetNamedRow)
+    ? summonNames(talentIndex)
+    : new Map<number, string>();
 
   for (const e of raw.casts.data.entries) {
     const acc = get(e.name, e.guid, e.abilityIcon);
@@ -297,8 +323,11 @@ function buildAbilities(
       get(sub.name, sub.guid, sub.abilityIcon).amount += sub.total;
       rest -= sub.total;
     }
-    const name = PERMANENT_PET_SUMMONS[e.guid] ?? e.name;
-    get(name, e.guid, e.abilityIcon).amount += rest;
+    const petNamed = isPetNamedRow(e);
+    const summon = petNamed ? summons.get(e.guid) : undefined;
+    const acc = get(summon ?? e.name, e.guid, e.abilityIcon);
+    acc.amount += rest;
+    if (petNamed && !summon) acc.petNamed = true;
   }
 
   const castTimesById = new Map<number, number[]>();
@@ -322,8 +351,68 @@ function buildAbilities(
         .flatMap((id) => castTimesById.get(id) ?? [])
         .sort((x, y) => x - y),
       ...(a.icon ? { icon: a.icon } : {}),
+      ...(a.petNamed && a.casts === 0 ? { petNamed: true as const } : {}),
     }))
     .sort((a, b) => b.amount - a.amount || b.casts - a.casts);
+}
+
+/**
+ * Personal pet names → one stable name across the comparison set. A
+ * pet-named row whose name appears in no other parse of the set is the
+ * player's own pet (random or chosen name), so it is renamed `Permanent
+ * pet (spell <summon id>)`; the summon id is the same for everyone who
+ * summons that pet the same way (883 = Call Pet 1). Names shared between
+ * parses are creature names ("Lesser Ghoul") and stay. Needs at least two
+ * parses; a renamed row merges into one of that name already present.
+ */
+export function alignPetNames(profiles: ParseProfile[]): ParseProfile[] {
+  if (profiles.length < 2) return profiles;
+  const seenIn = new Map<string, number>();
+  for (const p of profiles) {
+    for (const name of new Set(
+      p.abilities.filter((a) => a.petNamed).map((a) => a.name),
+    )) {
+      seenIn.set(name, (seenIn.get(name) ?? 0) + 1);
+    }
+  }
+  return profiles.map((p) => {
+    if (!p.abilities.some((a) => a.petNamed && seenIn.get(a.name) === 1)) {
+      return p;
+    }
+    const merged = new Map<string, ProfileAbility>();
+    for (const a of p.abilities) {
+      const personal = a.petNamed && seenIn.get(a.name) === 1;
+      const name = personal ? permanentPetName(a.id) : a.name;
+      const prev = merged.get(name);
+      if (!prev) {
+        const renamed: ProfileAbility = { ...a, name };
+        if (personal) delete renamed.petNamed;
+        merged.set(name, renamed);
+        continue;
+      }
+      const casts = prev.casts + a.casts;
+      merged.set(name, {
+        ...prev,
+        casts,
+        cpm: prev.cpm + a.cpm,
+        amount: prev.amount + a.amount,
+        sharePct: prev.sharePct + a.sharePct,
+        castTimesMs: [...prev.castTimesMs, ...a.castTimesMs].sort(
+          (x, y) => x - y,
+        ),
+      });
+    }
+    return {
+      ...p,
+      abilities: [...merged.values()].sort(
+        (a, b) => b.amount - a.amount || b.casts - a.casts,
+      ),
+    };
+  });
+}
+
+export function permanentPetName(summonId: number): string {
+  return `Permanent pet (spell ${summonId})`;
 }
 
 /**

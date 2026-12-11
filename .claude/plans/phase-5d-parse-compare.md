@@ -516,6 +516,33 @@ Requested 2026-12-10, all generic and checked on the same four logs
   maintained tank self-buff is uptime to keep, its clear shortfall is an
   execution (maintenance) finding without an invented damage number,
   and only "cooldown" self-buffs may be held for spikes.
+- **Personal pets, generic** (`isPetNamedRow` / `alignPetNames` in
+  `profile.ts`; replaces the warlock-only `PERMANENT_PET_SUMMONS`).
+  Checked live (≈5 WCL points: this report's pet actors, then BM hunter
+  and Unholy top parses on Heroic Nek'zali, `3cdMXHYN2DP91rtz#1`,
+  `W8qyTHrB3Qk7PnGw#4`, `JMkavq7H9Rzyf2FC#8`): a player's own pet gets a
+  damage row named after the pet, whose only source is that pet, with
+  the summon spell id as guid: Felguard "Neelkrill" (30146), BM pet
+  "Nimb" (883, Call Pet 1), Unholy ghoul "지하돌격자" (52150). In
+  `masterData.actors(type: "Pet")` such pets have per-pet gameIDs in the
+  tens of millions (68942560, 56636756, 49828767) while summoned
+  creatures have NPC ids (Risen Ghoul 26125, Dreadstalker 98035), but
+  that costs a request per report; the row shape is already cached.
+  - In `buildProfile`, a pet-named row takes the summon's name when the
+    talent index knows its spell id (Summon Felguard); else it is marked
+    `petNamed`.
+  - `alignPetNames` (pipeline, before cooldown detection) renames a
+    `petNamed` row whose name appears in no other parse of the set to
+    `Permanent pet (spell <id>)`. Names shared across parses are
+    creature names (Wild Imp, Voidwraith, Shadowfiend, Lesser Ghoul) and
+    stay. Needs ≥ 2 parses.
+  - Baseline warlock demons (Imp 688, Felhunter 691) are not in the
+    talent index, so two Syphin tops' demons now read "Permanent pet
+    (spell 688/691)" instead of "Summon Imp/Felhunter". No table row
+    changed in the four sets (those were minority pets).
+  - BM hunters with several pets also get ability-named rows (Kill
+    Command, Stomp, Bloodshed) that already line up; only the main
+    pet's row is personal.
 
 Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
 it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff
