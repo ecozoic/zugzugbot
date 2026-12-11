@@ -124,16 +124,33 @@ describe('classifyBuffs', () => {
     });
   });
 
-  it('counts a cast by any parse in the set (target never pressed it)', () => {
-    const top = fakeProfile({
-      abilities: [{ name: 'Metamorphosis', castTimesMs: [0] }],
-    });
+  it('is maintained when most parses with the buff cast it (target never pressed it)', () => {
+    const top = () =>
+      fakeProfile({
+        abilities: [{ name: 'Metamorphosis', castTimesMs: [0] }],
+        buffUptimes: [{ id: 187827, name: 'Metamorphosis', uptimePct: 50 }],
+      });
     const target = fakeProfile({
       buffUptimes: [{ id: 187827, name: 'Metamorphosis', uptimePct: 5 }],
     });
-    expect(classifyBuffs([target, top], new Set()).get('Metamorphosis')).toBe(
-      'maintained',
-    );
+    expect(
+      classifyBuffs([target, top(), top()], new Set()).get('Metamorphosis'),
+    ).toBe('maintained');
+  });
+
+  // Vaihalla's Mountain Thane set (VwnQy1WM7pAbKzg4#1): the Whirlwind buff
+  // was on all 11 parses, but only one top ever cast Whirlwind; the rest
+  // get it from Thunder Blast. Not a button the player maintains.
+  it('is not maintained when only a minority of the parses with it cast it', () => {
+    const withBuff = (casts: boolean) =>
+      fakeProfile({
+        abilities: casts
+          ? [{ name: 'Whirlwind', id: 190411, castTimesMs: [0] }]
+          : [{ name: 'Thunder Blast', id: 435222, castTimesMs: [0] }],
+        buffUptimes: [{ id: 85739, name: 'Whirlwind', uptimePct: 55 }],
+      });
+    const set = [withBuff(false), withBuff(true), withBuff(false)];
+    expect(classifyBuffs(set, new Set()).get('Whirlwind')).toBe('other');
   });
 });
 

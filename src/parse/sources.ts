@@ -72,27 +72,41 @@ function castNames(profiles: ParseProfile[]): Set<string> {
 
 /**
  * Source of every buff seen on the target or any top. A buff is
- * `maintained` when any parse casts a spell of its name, or a spell
- * whose id is the buff's id. Item evidence wins over the talent index
- * only for names that aren't class talents.
+ * `maintained` when at least half of the parses that have it cast a
+ * spell of its name, or a spell whose id is the buff's id, themselves.
+ * "Any parse casts it" was too loose: on Mountain Thane Fury the
+ * Whirlwind buff comes from Thunder Clap/Thunder Blast (1 of 11 parses
+ * cast Whirlwind), and Outlaw Slice and Dice was up ~97% on tops that
+ * never cast it (1 of 8), so both read as buttons the player let drop.
+ * Item evidence wins over the talent index only for names that aren't
+ * class talents.
  */
 export function classifyBuffs(
   profiles: ParseProfile[],
   classTalents: ReadonlySet<string>,
 ): Map<string, BuffSource> {
-  const cast = castNames(profiles);
   const sources = new Map<string, BuffSource>();
   const item = new Set<string>();
+  const have = new Map<string, number>();
+  const haveAndCast = new Map<string, number>();
   for (const p of profiles) {
-    const castIds = new Set(
-      p.abilities.filter((a) => a.casts > 0).map((a) => a.id),
-    );
+    const cast = p.abilities.filter((a) => a.casts > 0);
+    const castIds = new Set(cast.map((a) => a.id));
+    const castNamesHere = new Set(cast.map((a) => a.name));
+    const casting = new Set<string>();
     for (const b of p.buffUptimes) {
-      if (cast.has(b.name) || castIds.has(b.id)) {
-        sources.set(b.name, 'maintained');
-      }
+      if (castNamesHere.has(b.name) || castIds.has(b.id)) casting.add(b.name);
       if (isItemEffect(b.icon, p.gearIcons)) item.add(b.name);
     }
+    for (const name of new Set(p.buffUptimes.map((b) => b.name))) {
+      have.set(name, (have.get(name) ?? 0) + 1);
+      if (casting.has(name)) {
+        haveAndCast.set(name, (haveAndCast.get(name) ?? 0) + 1);
+      }
+    }
+  }
+  for (const [name, n] of have) {
+    if ((haveAndCast.get(name) ?? 0) * 2 >= n) sources.set(name, 'maintained');
   }
   for (const p of profiles) {
     for (const b of p.buffUptimes) {
