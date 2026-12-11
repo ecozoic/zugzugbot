@@ -657,7 +657,9 @@ Buffs; Mindbender and Gorefiend's Grasp move to Talents.
 - **Item procs with spell icons or odd names** still read as "other"
   (Brittle Torga Totem, 50-Lb Midnight Salmon, Seriously Sharp
   Seashell, Light's Justice, Searing Lightwood, Fury of the Dead): listed,
-  never scored, but mislabelled "enchant, racial, passive".
+  never scored, but mislabelled "enchant, racial, passive". Fixed in
+  2.14 with Blizzard item data, except Fury of the Dead, which is a zone
+  buff, not an item.
 - **Energy and resource-capped specs**: active time measures GCD use,
   so resource starvation counts as idle. Comparable within a spec (the
   tops starve too), not across specs.
@@ -860,10 +862,170 @@ every top (a fistweaving build); Infynite's first line drops "you".
   upper bounds, labelled as such.
 - A healer build that differs wholesale from the tops (Ee) still reads
   as per-spell execution gaps; the talent table shows the difference.
+  Fixed in 2.14 (build-choice-first framing).
 - The boss is found by fight name; council fights fall back to
   any-enemy uptime.
 - `includeResources` is fetched for healers only; Runic Power for DKs
   would need a dps refetch or its own query.
+
+### 2.14 Game data: tooltips, items and set bonuses
+
+Added 2026-12-10 to back the hard rule (2.6): the analysis may only use
+log data and definitive game data we supply. This round supplies it.
+
+**Tooltip re-sync.** `kb/wow/_abilities/*.md` were from 2026-04-27
+(12.0.5). Re-synced to 12.1.7 with `npm run sync:blizz:abilities`: 134
+Blizzard requests, because the sync now reuses each file's known icon
+instead of one media request per file (~3,200). 3,180 files written:
+617 with changed tooltip text (mostly re-scaled numbers; Ascendance's
+Lava Burst 100% → 50% and Overload 75% → 30%, Pyroblast 2,095 → 2,705),
+11 with a changed cooldown line (Ravager 1.5 min → 8 sec, Demolish 45 →
+30 sec), 694 hero-talent spells retagged `hero_talent` from
+class/spec talent with specs narrowed to the spec's own hero trees, 29
+new spells, 24 stale files removed (a full run now deletes files no
+longer in the catalog). The `hero_tree` values themselves were already
+right; the talent index (re-synced the same day) was unchanged.
+
+**Blizzard endpoints** (`src/apis/blizzard/game-data.ts`): `fetchItem`
+(name, inventory slot, base item level, `preview_item.spells` "Use:" /
+"Equip:" text, set), `fetchItemSet` (pieces, bonus text with required
+count) and `fetchSpell` (tooltip). A 404 is null. Credentials moved to
+`config/blizzard-env.ts` so the parse CLI doesn't need Discord vars.
+
+**Cache** (`src/parse/blizzard-data.ts`): slimmed responses, one file
+per id under `data/blizz/cache/` (`item:`, `item-set:`, `spell:` keys,
+30-day TTL, 404s cached as null), committed like the rest of
+`data/blizz/`. Cold, the 14 test players cost ~320 requests (item and
+set lookups for every worn item of target and tops, plus spells for
+unexplained auras); warm runs make none.
+
+**What the API gives and what it doesn't:**
+- Items: name, slot, base level, Use/Equip text with the effect's spell
+  id, set membership. WCL's CombatantInfo has the worn item level.
+- Sets: names, pieces, bonus text. Class tier sets list **one spec's**
+  bonuses (Outlaw and Assassination get Subtlety's, Holy Priest gets
+  Shadow's): a set whose text names nothing in the set's logs or
+  talents is marked "may be another spec's bonus" and the prompt says
+  not to apply it. Item previews of tier pieces carry no bonus text.
+- Spells: many proc auras 404 (Venomcursed *, Blessing of the Capybara,
+  Rune of *, Light's Justice). Fury of the Dead, Slice and Dice and
+  baseline spells resolve.
+- Not resolvable: enchant ids (`permanentEnchant`, no Game Data
+  endpoint: Rune of Critical Power / Void-Tainted Shell stay "other"),
+  bonus ids (no endpoint; embellishments such as Arcanoweave Insight and
+  the Loa band's Rites stay icon-matched without an item name), worn
+  item level per bonus (taken from WCL), gems beyond their item id.
+
+**Item attribution** (`src/parse/items.ts`, `buildItemMatcher`). For a
+buff, debuff or damage row no parse casts and no class talent explains,
+the first match wins: the item's spell id; the item or its spell's
+name; a worn set's bonus text or an item's text that **grants** it
+("grants Divine Arbiter", "applying Venomfang", "calling forth an
+Acidbrood Scourge", `GRANT_VERBS`; a bare mention isn't enough: the
+Frost set's "Shatter damage increased" and the Vengeance set's
+"generates 2 Soul Fragments" name class mechanics); the worn item's icon
+(old heuristic); a spell id within 16 of a worn item's effect
+(`NEAR_SPELL_ID`: Gebbo's Bottomless Bag 1292291 → Seriously Sharp
+Seashell 1292299, Brittle Torga Totem 1292300; Sharpened Lightwood
+Slasher 1296732 → Searing Lightwood 1296735); co-occurrence, i.e.
+exactly the parses wearing one item have it, 2+ parses have it and 2+
+don't, and its id is within 20,000 of the item's (the fish and scroll
+buffs at 1306870–1308014; without the id rule a racial, Visage, matched
+a ring worn by the same 8 tops). Damage rows skip icon and
+co-occurrence. A set-bonus damage row the target has active (Divine
+Arbiter, 4pc) stays in execution, labelled; otherwise item damage moves
+to Gear as before. Labels name the item and basis: `item: Gebbo's
+Bottomless Bag (spell id next to the item's)`.
+
+**Set bonuses** in Gear (`compareSets`): sets the target or most tops
+wear 2+ pieces of, pieces per parse counted from each item's set, each
+bonus you vs tops. Every target has its 2pc/4pc tier; the difference is
+the Bite of Zul'jan weapon set (Venomfang), 0–1 pieces for Morgannion,
+Dahood, Biqqi, Infynite, Ultrazord and Vaihalla vs 2 for the tops.
+
+**Game data section** (`src/parse/game-data.ts`, rendered at the end of
+the report, so it reaches the prompt): tooltips (from the ability files,
+`tooltips.ts`) for differing talents (8, or 16 when build-heavy) and
+abilities from talents not taken; for the top 5 estimated-loss
+abilities, missed cooldowns and flagged buffs/debuffs (8) with the base
+tooltip cooldown marked "before talents"; for unexplained auras (other
+source, ≥ 10pp from the median, 6) the Blizzard spell text or "no
+tooltip", plus class talents whose tooltip names the aura and someone
+runs; item text for items most tops wear and the target doesn't, and
+items only the target wears (8); every set bonus text. Each text is cut
+at 360 characters. The system prompt now requires citing this text for
+any mechanical claim; anything else is "unexplained from the logs".
+
+**Build-choice-first framing** (`buildFraming`): share of the target's
+non-hero talents that differ from the tops' majority (missing + extra).
+The 14 players split cleanly: 11 at 0–16%, then Ee 26%, Celna 28%,
+Jameswarren 37%; `BUILD_HEAVY_SHARE_PCT` = 20. When heavy, the context
+lists rows tied to differing talents (named after one, or named in its
+tooltip: Ee's Vivify via Vital Clarity, Renewing Mist via Lotus
+Infusion/Tear of Morning) and the prompt frames them as build first,
+execution only for a shortfall the talents don't explain.
+
+Data cost: the --no-llm reruns used only cached WCL data (the CLI's
+rate-limit reads, ~1 point a run).
+
+**Answers from the data:**
+- *Fury of the Dead* (Ret, 0% you vs 100% tops) is not a tier bonus.
+  Morgannion wears 5/5 tier (2pc and 4pc active), like the tops. Spell
+  1296934's tooltip: "The spirits within the Venomous Abyss aid you in
+  your struggle against Ula'tek and her allies, increasing your damage
+  and healing done. This effect is further increased over time." It is
+  on every cached parse of every class, and on the 13 other tested
+  players in his raid; he is the only one without it. Why is unexplained from the
+  logs.
+- *Slice and Dice* (Biqqi 0% vs 97%): unexplained. Its tooltip is a
+  finishing move; 1/8 tops with it cast it. The only class tooltips
+  naming it (Recuperator, Swift Slasher, Thousand Cuts) don't apply it,
+  and Biqqi runs the same two the tops do. Talents differ on one node
+  (Sanguine Vial). Roll the Bones' spell text doesn't name it.
+- Relabelled: Brittle Torga Totem, Seriously Sharp Seashell, 50-Lb
+  Midnight Salmon, Rotting Voidfin, Slick and Slimy Gralstone, Tattered
+  Tortollan Scroll (Gebbo's Bottomless Bag), Light's Justice (Lu'selama,
+  Light's Justice), Searing Lightwood (Sharpened Lightwood Slasher),
+  Devoured Strength (Voracious Heart of Ula'tek), Venomcursed * (the
+  item of that spell name), Divine Power / Divine Arbiter (Ret set),
+  Devastating Power, Tidal Insight, Necrotic Tear, Lightning Bolt
+  (Variable Pulse Lightning Capacitor, was "no top used it" in Syphin's
+  execution table).
+
+**Verification:** `--no-llm` for all 14 (WCL all cache hits), diffed
+against the same tables from the previous commit: only the intended
+rows changed (relabels, item names, set table, build line, game data).
+Prompt size (count_tokens): system +450 tokens; user +2.1k to +3.9k
+(game data 1.5–3.3k, the rest Gear/talent lines), so +2.6k to +4.4k a
+run, ~+$0.01–0.02.
+
+Opus runs (6, $1.03 total, 13.2–16.7k in / 4.6–6.9k out): Morgannion
+cites the Fury of the Dead tooltip and calls its absence unexplained;
+Biqqi's Slice and Dice is unexplained with the tooltip quoted and the
+naming talents ruled out; Ee leads with the build (16 of 62 talents,
+Vivify and Renewing Mist never cast, Ancient Teachings) tagged [build]
+before the cooldown and mana execution items; Crescendo no longer calls
+Frozen Orb a fixed cooldown ("neither is in the Cooldowns table");
+Jameswarren quotes Ultimate Serenity and Efficient Prayers and only
+calls Flash Heal and Prayer of Healing execution after checking the
+tooltips don't explain them; Celna's build gap comes second to the 54%
+longer kill. Summaries 1,179–1,443 characters. Post-check: only derived
+sums and totals (3,850; 49/46 casts; 180k/18k; 69k/139k; 6.2k), no
+hedging or general-knowledge phrases.
+
+**Known limits:**
+- Set bonus text can be another spec's (flagged, not applied); the
+  real bonus of those specs is unknown to us.
+- Enchants, embellishments (bonus ids) and gems aren't resolvable:
+  rune auras stay "other", embellishment procs keep icon matching.
+- Co-occurrence and nearby-id matches are inference, labelled with
+  their basis; a coincidence with the id rule is still possible.
+- Many proc aura ids have no Blizzard spell tooltip; those are listed
+  as "no tooltip" rather than explained.
+- Tooltip numbers are base values at the current patch, before talents
+  and gear; tooltip cooldowns ignore talent reductions.
+- The build share counts talent names, not points; a wholesale
+  different build in few nodes could stay under 20%.
 
 ## 3. Module layout
 
@@ -877,7 +1039,11 @@ src/parse/
   render.ts         ComparisonResult → markdown tables  (pure)
   prompt.ts         buildParseAnalysisPrompt            (pure)
   postcheck.ts      warn-only checks of the summary vs the tables (pure, 2.13)
-  __tests__/        url, profile, compare, render, prompt (fixtures from real cached responses)
+  items.ts          item/set data, set pieces, item attribution (pure, 2.14)
+  blizzard-data.ts  item, item-set and spell lookups + data/blizz/cache (2.14)
+  tooltips.ts       ability-file tooltips by class and name (2.14)
+  game-data.ts      game data section + build framing (pure, 2.14)
+  __tests__/        url, profile, compare, render, prompt, items, game-data, tooltips (fixtures from real cached responses)
 scripts/
   parse.ts          CLI entrypoint (npm run parse)
 src/commands/
