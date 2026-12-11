@@ -294,6 +294,12 @@ describe('renderReport (procs and item effects)', () => {
             uptimePct: eyes,
             icon: 'inv_elemental_primal_mana.jpg',
           },
+          // A 100% passive that reads 99.99% on the target.
+          {
+            id: 4,
+            name: 'Fury of the Dead',
+            uptimePct: eruption > 0 ? 100 : 99.99,
+          },
         ],
       });
     const md = renderReport(
@@ -324,6 +330,7 @@ describe('renderReport (procs and item effects)', () => {
     expect(buffs).toMatch(
       /\| Mind's Eyes \| talent proc \| 65\.0% \| 76\.5% \|/,
     );
+    expect(buffs).not.toContain('Fury of the Dead');
     expect(buffs).not.toContain('Arcanoweave Insight');
     const gear = section(md, 'Gear');
     expect(gear).toContain(

@@ -20,6 +20,7 @@ const DIFFICULTY_NAMES: Record<number, string> = {
 const MAX_ABILITY_ROWS = 20;
 const MAX_BUFF_ROWS = 10;
 const MAX_PROC_ROWS = 12;
+const PROC_MIN_SHORTFALL_PP = 1;
 const MAX_IMPACT_ROWS = 8;
 
 export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
@@ -458,8 +459,13 @@ function renderBuffs(r: ComparisonResult): string {
       ),
     );
   }
+  // At least 1pp below: a 100% passive reads 99.99% vs 100%.
   const procs = r.procBuffs
-    .filter((b) => b.source !== 'item' && b.targetUptimePct < b.medianUptimePct)
+    .filter(
+      (b) =>
+        b.source !== 'item' &&
+        b.medianUptimePct - b.targetUptimePct >= PROC_MIN_SHORTFALL_PP,
+    )
     .slice(0, MAX_PROC_ROWS);
   if (procs.length > 0) {
     lines.push(
