@@ -12,6 +12,7 @@ import {
   applyCooldowns,
   AUTO_ATTACK_CAST_IDS,
   averageItemLevel,
+  BASELINE_SUMMON_NAMES,
   buildProfile,
   castEntries,
   chargeCooldown,
@@ -500,6 +501,52 @@ describe('buildProfile: auto attacks logged as casts', () => {
     expect(
       p.abilities.find((a) => a.name === 'Crusading Strikes'),
     ).toMatchObject({ casts: 40 });
+  });
+});
+
+describe('buildProfile: baseline warlock demons', () => {
+  // Pet-named rows from Heroic Nek'zali Demonology tops: an Imp
+  // "루프토그" (688, nHVBPyG4f1Q8Tk36#19) and a Felhunter "Luuphom"
+  // (691, TDgdYAbH9R6nKk2t#5). No talent index needed.
+  const petRow = (name: string, guid: number, total: number) => ({
+    name,
+    guid,
+    type: 4,
+    total,
+    abilityIcon: 'spell_shadow_summonimp.jpg',
+    sources: [{ name, type: 'Pet' }],
+  });
+  const raw: RawParseData = {
+    ...celna.raw,
+    castEvents: [],
+    casts: { data: { entries: [], totalTime: 300_000 } },
+    amountTable: {
+      data: {
+        totalTime: 300_000,
+        entries: [
+          petRow('루프토그', 688, 3_835_556),
+          petRow('Luuphom', 691, 3_309_333),
+        ],
+      },
+    },
+  };
+  const ref = { ...celna.ref, fightEndMs: celna.ref.fightStartMs + 300_000 };
+
+  it('names Imp and Felhunter rows after their summon', () => {
+    const p = buildProfile(ref, raw);
+    expect(p.abilities.map((a) => [a.name, a.id, a.petNamed])).toEqual([
+      ['Summon Imp', 688, undefined],
+      ['Summon Felhunter', 691, undefined],
+    ]);
+  });
+
+  it('covers the four baseline demons', () => {
+    expect([...BASELINE_SUMMON_NAMES.entries()]).toEqual([
+      [688, 'Summon Imp'],
+      [691, 'Summon Felhunter'],
+      [697, 'Summon Voidwalker'],
+      [366_222, 'Summon Sayaad'],
+    ]);
   });
 });
 

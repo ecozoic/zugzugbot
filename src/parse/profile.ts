@@ -281,9 +281,25 @@ export function isPetNamedRow(entry: TableAbilityEntry): boolean {
   );
 }
 
-/** Summon spell id → talent name (Summon Felguard), from the talent index. */
+/**
+ * Baseline warlock demons: summoned by class spells, not talents, so the
+ * talent index can't name them and their rows would read "Permanent pet
+ * (spell 688)". Imp 688 and Felhunter 691 were seen as pet-named rows on
+ * Heroic Nek'zali Demonology tops (nHVBPyG4f1Q8Tk36#19, TDgdYAbH9R6nKk2t#5);
+ * Sayaad 366222 appears there too, though WCL already names that row
+ * after the summon. Voidwalker 697 is the long-standing Summon Voidwalker
+ * id, not seen in these logs.
+ */
+export const BASELINE_SUMMON_NAMES: ReadonlyMap<number, string> = new Map([
+  [688, 'Summon Imp'],
+  [691, 'Summon Felhunter'],
+  [697, 'Summon Voidwalker'],
+  [366_222, 'Summon Sayaad'],
+]);
+
+/** Summon spell id → name: baseline demons, then talents (Summon Felguard) from the index. */
 function summonNames(index: TalentIndex | undefined): Map<number, string> {
-  const out = new Map<number, string>();
+  const out = new Map(BASELINE_SUMMON_NAMES);
   for (const e of Object.values(index?.file.by_id ?? {})) {
     if (e.spell_id !== undefined) out.set(e.spell_id, e.name);
   }
