@@ -307,6 +307,9 @@ describe('compareHealer', () => {
     });
     expect(system).toContain('# Healers (when the context says Role: healer)');
     expect(system).toMatch(/Never present an HPS gap/);
+    expect(system).toMatch(
+      /caveat line must say .* healing parses are less diagnostic than damage parses/,
+    );
     expect(user).toContain('Role: healer (ranked by HPS)');
     expect(user).toContain('Healer-count filter: heal.3 applied');
     expect(user).toMatch(/Share of raid healing: you 15\.4% vs median 28\.1%/);
