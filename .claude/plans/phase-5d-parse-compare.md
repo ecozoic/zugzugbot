@@ -397,6 +397,42 @@ asking for only the listed lines, and putting the tank caveat in the
 caveat line brought Ultrazord to 1,297. Opus runs cost about
 $0.11–0.13 each (7k in / 4–5k out).
 
+### 2.8 Third and fourth logs: Vengeance DH and Demonology (same fight)
+
+Infynite (Vengeance, Annihilator, tank; 10 same-tree parses, ranks
+1 to 10, 98/100 of page 1 Annihilator) and Syphin (Demonology,
+Diabolist; 10 same-tree, ranks 1 to 12 after two anonymized rows).
+Spec, hero tree, role, rankings and pet damage (Wild Imps,
+Dreadstalkers, Tyrant, Imp Lord, Gloomhound, Diabolic Ritual) all
+worked. Midnight Vengeance Metamorphosis is a frequent self-buff
+(8–12 casts per kill), so listing it as a non-damaging cast and
+comparing its uptime is right. Fixed (all generic):
+- **Potions by icon** (`consumables.ts`): Midnight combat potions often
+  lack "Potion" in the name (Light's Potential, Liquid Luster). WCL
+  gives the cast and buff the item icon, so an icon with "potion" that
+  isn't a flask/phial icon (flask icons say `sindoreipotion`) fills the
+  potion slot. Before this, a potion read as an offensive cooldown, a
+  defensive cast and a "never active" buff, and Demonology tops showed
+  1/10 with a potion. It also corrected Ultrazord (4/10 → 9/10 tops) and
+  Celna (2/3 → 3/3).
+- **Composite damage rows** (`profile.ts splitSubentries`): WCL folds
+  Ruination into the Hand of Gul'dan row. A subentry is split out when
+  the row is a spell family (a subentry has the row's own name) and the
+  player cast a spell of that name. Pet rows never list their own name,
+  so Dancing Rune Weapon's copied Death Strike and a Felguard's
+  Felstorm stay on the pet.
+- **Permanent pets** (`PERMANENT_PET_SUMMONS`): a permanent pet's row
+  carries its random name (Neelkrill) with the summon spell id as guid,
+  so it never lined up across parses. Warlock demons are renamed after
+  the summon; hunter pets / Unholy ghoul not seen yet.
+- Anonymized ranking rows (`a:` code) are skipped before any request.
+
+Known misses, left as is: Fiery Brand has two charges, so it isn't
+detected as a cooldown and its CPM drop in a longer kill reads as ~760
+lost (about 1 real missed use, ~400). Proc/embellishment buff uptimes
+(Arcanoweave Insight, Mind's Eyes) are flagged like self-maintained
+buffs.
+
 ## 3. Module layout
 
 ```
