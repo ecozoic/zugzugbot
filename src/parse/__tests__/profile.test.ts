@@ -10,6 +10,7 @@ import {
   activeTimePct,
   alignPetNames,
   applyCooldowns,
+  AUTO_ATTACK_CAST_IDS,
   averageItemLevel,
   buildProfile,
   castEntries,
@@ -448,6 +449,57 @@ describe('castEntries: composite Casts rows', () => {
       amount: 89_598,
     });
     expect(p.cpm).toBeCloseTo((1 + 18 + 9 + 87) / 5.5, 5);
+  });
+});
+
+describe('buildProfile: auto attacks logged as casts', () => {
+  // Dahood (Retribution, VwnQy1WM7pAbKzg4#1): Crusading Strikes swings
+  // logged as casts every ~1–3s (47929, 50671, 51739, 51781, 52810...).
+  const ref = { ...celna.ref, fightEndMs: celna.ref.fightStartMs + 60_000 };
+  const start = ref.fightStartMs;
+  const swing = (t: number) => ({
+    timestamp: start + t,
+    type: 'cast',
+    sourceID: 8,
+    abilityGameID: 408_385,
+  });
+  it('lists Crusading Strikes as an auto attack', () => {
+    expect(AUTO_ATTACK_CAST_IDS.has(408_385)).toBe(true);
+  });
+  const raw: RawParseData = {
+    ...celna.raw,
+    buffs: { data: { auras: [], totalTime: 60_000 } },
+    castEvents: [
+      ...Array.from({ length: 40 }, (_, i) => swing(i * 1_500)),
+      {
+        timestamp: start + 30_000,
+        type: 'cast',
+        sourceID: 8,
+        abilityGameID: 255_937,
+      },
+    ],
+    casts: {
+      data: {
+        totalTime: 60_000,
+        entries: [
+          { name: 'Crusading Strikes', guid: 408_385, type: 1, total: 40 },
+          { name: 'Wake of Ashes', guid: 255_937, type: 1, total: 1 },
+        ],
+      },
+    },
+  };
+  const p = buildProfile(ref, raw);
+
+  it('leaves swings out of active time and total CPM', () => {
+    // Only Wake of Ashes' GCD counts: 1.5s of 60s.
+    expect(p.activeTimePct).toBeCloseTo(2.5, 5);
+    expect(p.cpm).toBe(1);
+  });
+
+  it('keeps the auto attack as its own ability row', () => {
+    expect(
+      p.abilities.find((a) => a.name === 'Crusading Strikes'),
+    ).toMatchObject({ casts: 40 });
   });
 });
 

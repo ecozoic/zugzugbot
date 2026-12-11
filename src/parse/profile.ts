@@ -118,6 +118,18 @@ const MAX_CHANNEL_MS = 8000;
 
 export const COOLDOWN_MIN_INTERVAL_MS = 45_000;
 
+/**
+ * Auto attacks that WCL logs as casts. They swing on their own timer
+ * whenever the player is in range, so they say nothing about GCD use and
+ * are left out of active time and total CPM (their own ability row
+ * stays). Crusading Strikes (Retribution talent, 408385) replaces melee
+ * swings and logged ~46 "casts" a minute on the Heroic Nek'zali tops,
+ * which covered every gap with a fake GCD. Hunter Auto Shot is not in
+ * the Casts table, so it needs no entry. Add ids here only when seen in
+ * a real log.
+ */
+export const AUTO_ATTACK_CAST_IDS: ReadonlySet<number> = new Set([408_385]);
+
 export function buildProfile(
   ref: ParseRef,
   raw: RawParseData,
@@ -139,10 +151,9 @@ export function buildProfile(
     minutes,
     talentIndex,
   );
-  const totalCasts = castEntries(raw.casts, castEvents).reduce(
-    (s, e) => s + e.total,
-    0,
-  );
+  const totalCasts = castEntries(raw.casts, castEvents)
+    .filter((e) => !AUTO_ATTACK_CAST_IDS.has(e.guid))
+    .reduce((s, e) => s + e.total, 0);
   const totalAmount = raw.amountTable.data.entries.reduce(
     (s, e) => s + e.total,
     0,
@@ -154,7 +165,11 @@ export function buildProfile(
     fightId: ref.fightId,
     durationMs,
     amount: totalAmount / (durationMs / 1000),
-    activeTimePct: activeTimePct(castEvents, raw.buffs, ref),
+    activeTimePct: activeTimePct(
+      castEvents.filter((e) => !AUTO_ATTACK_CAST_IDS.has(e.abilityGameID)),
+      raw.buffs,
+      ref,
+    ),
     cpm: totalCasts / minutes,
     abilities,
     cooldowns: [],
