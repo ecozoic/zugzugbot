@@ -116,9 +116,13 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
     expect(cds).toMatch(/\| Voidform \| buff \|/);
     expect(cds).not.toContain('Desperate Prayer');
     expect(section(md, 'Defensive and utility casts')).toMatch(
-      /\| Desperate Prayer \| 1 \| 1 \| .* \| yes \|/,
+      /\| Desperate Prayer \| 1 \| 1 \| .* \| cooldown \| 3\.0% \| 3\.5% \|/,
     );
     expect(md).not.toContain('Role: **tank**');
+    // A dps spec's frequent self-buff (Power Word: Shield) is a defensive.
+    expect(section(md, 'Defensive and utility casts')).not.toContain(
+      'maintained',
+    );
   });
 });
 

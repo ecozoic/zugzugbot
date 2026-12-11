@@ -290,6 +290,8 @@ function renderNonDamagingCasts(r: ComparisonResult): string {
         'Per min median',
         'Tops using it',
         'Self-buff',
+        'Uptime you',
+        'Uptime median',
       ],
       r.nonDamagingCasts.map((c) => [
         c.name,
@@ -298,10 +300,22 @@ function renderNonDamagingCasts(r: ComparisonResult): string {
         fmt2(c.targetPerMin),
         fmt2(c.medianPerMin),
         `${c.usedByTops}/${r.set.size}`,
-        c.selfBuff ? 'yes' : '',
+        c.maintained ? 'maintained' : c.selfBuff ? 'cooldown' : '',
+        c.targetUptimePct === null ? '' : `${fmt1(c.targetUptimePct)}%`,
+        c.medianUptimePct === null ? '' : `${fmt1(c.medianUptimePct)}%`,
       ]),
     ),
   );
+  const maintained = r.nonDamagingCasts.filter((c) => c.maintained);
+  if (maintained.length > 0) {
+    lines.push(
+      '',
+      `Maintained tank self-buffs (the tops press them at least once a minute): ${maintained
+        .map((c) => c.name)
+        .join(', ')}. ` +
+        'These are kept up, not saved for a damage spike, so compare uptime and casts per minute with the tops. Self-buffs marked "cooldown" are pressed rarely and can be held for a spike.',
+    );
+  }
   return lines.join('\n');
 }
 

@@ -353,6 +353,54 @@ describe('compare: role-aware cooldowns and non-damaging casts', () => {
     );
   });
 
+  it('marks a self-buff pressed at least once a minute as maintained', () => {
+    // Real Vengeance Metamorphosis: Infynite 10 casts in 5:30 at 41.4%
+    // uptime; Avade/Teicknician/Toyhazard 9–11 casts in 3:25–4:28.
+    const meta = (seconds: number[], durationS: number, uptimePct: number) =>
+      fakeProfile({
+        durationMs: durationS * 1000,
+        abilities: [
+          {
+            name: 'Metamorphosis',
+            id: 187827,
+            castTimesMs: seconds.map((s) => s * 1000),
+          },
+          // A 2-minute defensive pressed twice.
+          { name: 'Big Wall', id: 9, castTimesMs: [30_000, 160_000] },
+        ],
+        buffUptimes: [
+          { id: 187827, name: 'Metamorphosis', uptimePct },
+          { id: 9, name: 'Big Wall', uptimePct: 8 },
+        ],
+      });
+    const r = compare(
+      input({
+        role: 'tank',
+        target: meta([3, 34, 43, 90, 136, 171, 182, 233, 262, 267], 330, 41.4),
+        tops: [
+          meta([6, 23, 47, 87, 94, 134, 147, 176, 192], 205, 55),
+          meta([6, 19, 57, 97, 107, 141, 173, 181, 207, 254, 264], 268, 53.3),
+          meta([2, 20, 61, 80, 104, 119, 139, 200, 207, 237], 258, 51),
+        ],
+      }),
+    );
+    expect(r.nonDamagingCasts.find((c) => c.name === 'Metamorphosis')).toEqual(
+      expect.objectContaining({
+        selfBuff: true,
+        maintained: true,
+        targetUptimePct: 41.4,
+        medianUptimePct: 53.3,
+      }),
+    );
+    expect(r.nonDamagingCasts.find((c) => c.name === 'Big Wall')).toEqual(
+      expect.objectContaining({
+        selfBuff: true,
+        maintained: false,
+        targetUptimePct: 8,
+      }),
+    );
+  });
+
   it('keeps an icon-only potion out of cooldowns, casts and buffs', () => {
     const icon = 'inv_12_profession_alchemy_lightpotion_yellow.jpg';
     const potted = (firstMs: number) =>

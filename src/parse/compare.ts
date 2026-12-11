@@ -128,6 +128,18 @@ export interface NonDamagingCastRow {
   usedByTops: number;
   /** Puts a same-named (or same-id) aura on the caster: a defensive or a self-buff. */
   selfBuff: boolean;
+  /**
+   * Tanks only: a self-buff the tops press at least once a minute
+   * (Vengeance Metamorphosis 2.6/min, Demon Spikes 7/min) is kept up for
+   * uptime, not saved for a damage spike like a 2–3 min defensive
+   * (Vampiric Blood, Anti-Magic Shell at ~0.3/min). A dps spec's
+   * frequent self-buff is a defensive (Power Word: Shield on a Shadow
+   * Priest, 1.7/min), so it is not marked. See MAINTAINED_PER_MIN.
+   */
+  maintained: boolean;
+  /** Uptime of the aura; null unless `selfBuff`. */
+  targetUptimePct: number | null;
+  medianUptimePct: number | null;
 }
 
 export type CooldownSource = 'damage' | 'buff' | 'none';
@@ -296,6 +308,12 @@ const MAJORITY = 0.5;
 // Talent differences only count when the tops broadly agree (plan 2.5.5).
 const TALENT_AGREEMENT = 0.6;
 const BUFF_FLAG_PP = 10;
+// A self-buff pressed this often by the median top is maintained, not
+// held: no defensive cooldown of a minute or longer can reach it, and
+// the real data splits cleanly (Metamorphosis 2.63, Death's Advance
+// 1.31, Demon Spikes 6.96 vs Vampiric Blood / Anti-Magic Shell 0.30,
+// Desperate Prayer 0.26).
+export const MAINTAINED_PER_MIN = 1;
 // See classifyCooldown.
 const OPENER_WINDOW_MS = 20_000;
 
@@ -428,6 +446,7 @@ export function compare(input: CompareInput): ComparisonResult {
     tops,
     notExecution,
     offensiveCds,
+    role,
   );
   const ignored = input.ignoredBuffs ?? {};
   const buffSources = classifyBuffs([target, ...tops], classTalents);
@@ -724,6 +743,7 @@ function compareNonDamagingCasts(
   tops: ParseProfile[],
   excluded: Set<string>,
   offensiveCds: Set<string>,
+  role: WclRole,
 ): NonDamagingCastRow[] {
   const casters = new Map<string, number>();
   for (const p of tops) {
@@ -757,14 +777,29 @@ function compareNonDamagingCasts(
     const withAura = castBy.filter(({ p, a }) =>
       p.buffUptimes.some((b) => b.name === name || b.id === a.id),
     ).length;
+    const selfBuff = castBy.length > 0 && withAura >= castBy.length * MAJORITY;
+    const medianPerMin = median(tops.map((p, i) => perMin(p, perTop[i])));
+    // The aura by name first (Fiery Brand's buff id differs from its
+    // cast id), else by the cast id; 0 when the parse never had it.
+    const uptime = (p: ParseProfile, a: ProfileAbility | undefined) =>
+      (
+        p.buffUptimes.find((b) => b.name === name) ??
+        (a ? p.buffUptimes.find((b) => b.id === a.id) : undefined)
+      )?.uptimePct ?? 0;
     rows.push({
       name,
       targetCasts: t?.casts ?? 0,
       medianCasts: median(perTop.map((a) => a?.casts ?? 0)),
       targetPerMin: perMin(target, t),
-      medianPerMin: median(tops.map((p, i) => perMin(p, perTop[i]))),
+      medianPerMin,
       usedByTops: casters.get(name) ?? 0,
-      selfBuff: castBy.length > 0 && withAura >= castBy.length * MAJORITY,
+      selfBuff,
+      maintained:
+        role === 'tank' && selfBuff && medianPerMin >= MAINTAINED_PER_MIN,
+      targetUptimePct: selfBuff ? uptime(target, t) : null,
+      medianUptimePct: selfBuff
+        ? median(tops.map((p, i) => uptime(p, perTop[i])))
+        : null,
     });
   }
   return rows.sort(

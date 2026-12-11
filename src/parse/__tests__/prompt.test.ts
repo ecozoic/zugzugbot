@@ -141,6 +141,9 @@ describe('buildParseAnalysisPrompt', () => {
     expect(tank.system).toContain('# Tanks (when the context says Role: tank)');
     expect(tank.system).toMatch(/Don't call a lower defensive cooldown count/);
     expect(tank.system).toMatch(/Never count fewer defensive/);
+    expect(tank.system).toMatch(
+      /never explain its lower uptime as holding it for spikes/,
+    );
   });
 
   it('labels a full same-tree set and a mixed set', () => {

@@ -503,6 +503,19 @@ Requested 2026-12-10, all generic and checked on the same four logs
   other pre-pull aura; "every parse" and "never cast" keep out an
   on-use trinket pressed with the potion. Only Lustrous Gleam moved in
   the four sets; consumable rows are unchanged.
+- **Frequent tank self-buffs.** The Infynite analysis read Vengeance
+  Metamorphosis (10 casts, 41% vs 53% uptime) as "may be held for
+  damage spikes". The "Defensive and utility casts" table now shows
+  uptime you vs median for every self-buff, and for tanks marks a
+  self-buff the median top presses at least once a minute as
+  `maintained` (`MAINTAINED_PER_MIN`), others as `cooldown`. Real data
+  splits cleanly: Metamorphosis 2.63/min, Demon Spikes 6.96, Death's
+  Advance 1.31 vs Vampiric Blood / Anti-Magic Shell 0.30, Desperate
+  Prayer 0.26. Tank-only because a dps spec's frequent self-buff is a
+  defensive (Power Word: Shield on Shadow, 1.7/min). Prompt: a
+  maintained tank self-buff is uptime to keep, its clear shortfall is an
+  execution (maintenance) finding without an invented damage number,
+  and only "cooldown" self-buffs may be held for spikes.
 
 Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
 it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff
