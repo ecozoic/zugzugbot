@@ -3,11 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
-const envMock: { env: Record<string, string | undefined> } = {
-  env: { BLIZZARD_CLIENT_ID: 'test-id', BLIZZARD_CLIENT_SECRET: 'test-secret' },
+const envMock: { blizzardEnv: Record<string, string | undefined> } = {
+  blizzardEnv: {
+    BLIZZARD_CLIENT_ID: 'test-id',
+    BLIZZARD_CLIENT_SECRET: 'test-secret',
+  },
 };
 
-vi.mock('../../../config/env.js', () => envMock);
+vi.mock('../../../config/blizzard-env.js', () => envMock);
 
 async function loadAuth(): Promise<typeof import('../auth.js')> {
   vi.resetModules();
@@ -24,7 +27,7 @@ function okResponse(token: string, expiresIn: number): Response {
 describe('getAccessToken', () => {
   beforeEach(() => {
     fetchMock.mockReset();
-    envMock.env = {
+    envMock.blizzardEnv = {
       BLIZZARD_CLIENT_ID: 'test-id',
       BLIZZARD_CLIENT_SECRET: 'test-secret',
     };
@@ -69,7 +72,7 @@ describe('getAccessToken', () => {
   });
 
   it('throws a clear error when env credentials are missing', async () => {
-    envMock.env = {};
+    envMock.blizzardEnv = {};
     const { getAccessToken, _resetTokenCacheForTests } = await loadAuth();
     _resetTokenCacheForTests();
 

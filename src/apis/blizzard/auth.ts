@@ -1,4 +1,4 @@
-import { env } from '../../config/env.js';
+import { blizzardEnv as env } from '../../config/blizzard-env.js';
 
 interface AccessToken {
   token: string;

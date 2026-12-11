@@ -33,3 +33,13 @@ export async function fetchStatic<T>(path: string): Promise<T> {
   }
   throw new Error(`Blizzard API rate-limited after retry on ${path}`);
 }
+
+/** Like `fetchStatic`, but a 404 (no such id, or not exposed) is `null`. */
+export async function fetchStaticOrNull<T>(path: string): Promise<T | null> {
+  try {
+    return await fetchStatic<T>(path);
+  } catch (err) {
+    if (/Blizzard API 404\b/.test((err as Error).message)) return null;
+    throw err;
+  }
+}

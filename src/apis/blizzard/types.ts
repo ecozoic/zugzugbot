@@ -76,6 +76,45 @@ export interface SpellResponse {
   description?: string;
 }
 
+export interface ItemSetEffect {
+  display_string: string;
+  required_count: number;
+}
+
+/**
+ * `/data/wow/item/{id}` (static namespace), the fields the parse
+ * comparison reads. `level` is the base item level, not the upgraded
+ * one a player wears (that comes from WCL's CombatantInfo).
+ */
+export interface ItemResponse {
+  id: number;
+  name: string;
+  level?: number;
+  quality?: { type: string; name: string };
+  inventory_type?: { type: string; name: string };
+  item_class?: { id: number; name: string };
+  item_subclass?: { id: number; name: string };
+  description?: string;
+  preview_item?: {
+    /** "Use:" / "Equip:" effects. */
+    spells?: Array<{ spell: SpellRef; description?: string }>;
+    set?: {
+      item_set: { id: number; name: string };
+      items?: Array<{ item: { id: number; name: string } }>;
+      /** Absent on class tier pieces; the item-set endpoint has them. */
+      effects?: ItemSetEffect[];
+    };
+  };
+}
+
+/** `/data/wow/item-set/{id}`. */
+export interface ItemSetResponse {
+  id: number;
+  name: string;
+  items?: Array<{ id: number; name: string }>;
+  effects?: ItemSetEffect[];
+}
+
 export interface SpellMediaResponse {
   assets: Array<{ key: string; value: string }>;
 }

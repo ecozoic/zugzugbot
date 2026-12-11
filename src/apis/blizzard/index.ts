@@ -1,4 +1,9 @@
-export { blizzardRequestCount, fetchStatic } from './client.js';
+export {
+  blizzardRequestCount,
+  fetchStatic,
+  fetchStaticOrNull,
+} from './client.js';
+export { fetchItem, fetchItemSet, fetchSpell } from './game-data.js';
 export type {
   PlayableClassIndexResponse,
   PlayableClassResponse,
@@ -12,4 +17,7 @@ export type {
   SpellTooltipFull,
   SpellResponse,
   SpellMediaResponse,
+  ItemResponse,
+  ItemSetResponse,
+  ItemSetEffect,
 } from './types.js';
