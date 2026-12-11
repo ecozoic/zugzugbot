@@ -544,6 +544,16 @@ Requested 2026-12-10, all generic and checked on the same four logs
     Command, Stomp, Bloodshed) that already line up; only the main
     pet's row is personal.
 
+Verification (all four, `--no-llm`, all WCL reads cache hits): only the
+intended rows changed; no cooldown, consumable, ability or talent row
+regressed. Opus re-runs (Infynite, Syphin, Ultrazord, ~$0.11–0.13 each;
+Celna's earlier summary didn't lean on any changed row): Infynite now
+calls Metamorphosis "a maintenance shortfall, not … saving it for
+spikes" and lists Fiery Brand as 7/8 uses; Syphin no longer cites
+Demonic Core / Mind's Eyes as execution and tags the missing item procs
+[build]; Ultrazord no longer cites Visceral Strength. Summaries 1,376 /
+1,264 / 1,166 characters.
+
 Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
 it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff
 uptimes (Arcanoweave Insight, Mind's Eyes) were flagged like
