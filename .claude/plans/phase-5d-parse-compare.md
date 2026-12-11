@@ -651,6 +651,18 @@ Buffs; Mindbender and Gorefiend's Grasp move to Talents.
 - **Buff cooldowns** (Avenging Wrath, Trueshot): missed uses get no DPS
   estimate; the impact table shows 0 for them.
 
+Opus pass (7 new + Celna and Syphin re-run, since their tables changed
+materially; $0.10–0.13 each, ~$1.05 total, 7.5–8.4k in / 3.4–4.9k out):
+summaries 1,069–1,371 characters, all under 1,500, buckets kept apart.
+Kill time led where it was large (Razukó, Biqqi, Celna); Avatar /
+Recklessness and Adrenaline Rush uptime were read as execution; Odyn's
+Fury as a talent pick; Morgannion's Hammer of Wrath buff was recognised
+as the Avenging Wrath window. Slips: Crescendo's analysis calls Frozen
+Orb "a fixed cooldown" (general knowledge, not in the tables, which
+don't treat it as one); Celna's summary scores Shadow Word: Pain hard
+casts as execution (~12.4k, hedged only in the breakdown) and reverses
+its DPS pair; Ngorongoro's switches to third person.
+
 ## 3. Module layout
 
 ```
