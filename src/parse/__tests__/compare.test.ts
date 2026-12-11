@@ -353,6 +353,42 @@ describe('compare: role-aware cooldowns and non-damaging casts', () => {
     );
   });
 
+  it('keeps an icon-only potion out of cooldowns, casts and buffs', () => {
+    const icon = 'inv_12_profession_alchemy_lightpotion_yellow.jpg';
+    const potted = (firstMs: number) =>
+      fakeProfile({
+        abilities: [
+          { name: "Light's Potential", id: 5, castTimesMs: [firstMs], icon },
+        ],
+        buffUptimes: [
+          { id: 5, name: "Light's Potential", uptimePct: 12, icon },
+        ],
+      });
+    const { target, tops } = withCooldowns(fakeProfile(), [
+      potted(1_000),
+      potted(2_000),
+      potted(500),
+    ]);
+    // detectCooldowns alone sees a once-per-fight button.
+    expect(tops[0]!.cooldowns.map((c) => c.name)).toEqual([
+      "Light's Potential",
+    ]);
+    for (const role of ['dps', 'tank'] as const) {
+      const r = compare(input({ target, tops, role }));
+      const names = [
+        ...r.cooldowns.offensive,
+        ...r.cooldowns.utility,
+        ...r.abilities,
+        ...r.nonDamagingCasts,
+        ...r.buffs,
+      ].map((x) => x.name);
+      expect(names).not.toContain("Light's Potential");
+      expect(r.consumables).toEqual([
+        expect.objectContaining({ slot: 'potion', target: 0, flagged: true }),
+      ]);
+    }
+  });
+
   it('scores a damaging cooldown once, by uses, not also by its CPM', () => {
     const r = run('tank');
     const drw = r.abilities.find((a) => a.name === 'Dancing Rune Weapon');

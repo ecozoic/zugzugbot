@@ -3,7 +3,7 @@ import type { TalentIndex } from '../sync/wcl/talent-index.js';
 import type { IgnoredBuffReason } from './buffs.js';
 import {
   compareConsumables,
-  consumableSlot,
+  consumableNames,
   type ConsumableRow,
 } from './consumables.js';
 import {
@@ -345,10 +345,12 @@ export function compare(input: CompareInput): ComparisonResult {
   const excluded = excludedNames(input);
   const missingTrinkets = missingTrinketAbilities(target, tops);
   // Other-tree hero abilities and trinkets the target doesn't wear are
-  // build choices: kept out of every execution table.
+  // build choices, and consumables are compared by slot
+  // (compareConsumables): all kept out of every execution table.
   const notExecution = new Set([
     ...excluded.names,
     ...missingTrinkets.map((t) => t.name),
+    ...consumableNames([target, ...tops]),
   ]);
 
   const output = {
@@ -598,8 +600,7 @@ function compareAbilities(
 
   const rows: AbilityRow[] = [];
   for (const name of names) {
-    // Consumables are compared by slot (compareConsumables).
-    if (excluded.has(name) || consumableSlot(name)) continue;
+    if (excluded.has(name)) continue;
     const t = abilityByName(target, name);
     const perTop = tops.map((p) => abilityByName(p, name));
     const cpms = perTop.map((a) => a?.cpm ?? 0);
@@ -688,9 +689,7 @@ function compareNonDamagingCasts(
     (a?.casts ?? 0) / (p.durationMs / 60_000);
   const rows: NonDamagingCastRow[] = [];
   for (const name of names) {
-    if (excluded.has(name) || offensiveCds.has(name) || consumableSlot(name)) {
-      continue;
-    }
+    if (excluded.has(name) || offensiveCds.has(name)) continue;
     const t = abilityByName(target, name);
     const perTop = tops.map((p) => abilityByName(p, name));
     const damaging =
@@ -732,7 +731,7 @@ function compareCooldowns(
   const minutes = target.durationMs / 60_000;
 
   for (const cd of target.cooldowns) {
-    if (excluded.has(cd.name) || consumableSlot(cd.name)) continue;
+    if (excluded.has(cd.name)) continue;
     const targetUses = cd.useTimesMs;
     const topUses = tops.map((p) =>
       distinctUses(abilityByName(p, cd.name)?.castTimesMs ?? []),
@@ -851,7 +850,7 @@ function compareBuffs(
   const rows: BuffRow[] = [];
   for (const [name, n] of counts) {
     if (n < tops.length * MAJORITY || excluded.has(name)) continue;
-    if (Object.hasOwn(ignored, name) || consumableSlot(name)) continue;
+    if (Object.hasOwn(ignored, name)) continue;
     const med = medianUptime(tops, name);
     const t = target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0;
     rows.push({

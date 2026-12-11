@@ -21,7 +21,8 @@ export type ConsumableSlot =
  *   Augmentation). Repeating "Rune of …" procs (Rune of Critical Power)
  *   are weapon enchants, not augment runes.
  * - vantus rune: "Vantus Rune: <boss>".
- * - potion: any "… Potion …" (combat potions, in-fight or pre-pull).
+ * - potion: any "… Potion …" (combat potions, in-fight or pre-pull), or
+ *   an item icon with "potion" in it (see `POTION_ICON`).
  *
  * First match wins, so the order matters only for overlapping names.
  */
@@ -37,11 +38,43 @@ export const CONSUMABLE_SLOTS: readonly ConsumableSlot[] = SLOT_PATTERNS.map(
   ([slot]) => slot,
 );
 
-export function consumableSlot(name: string): ConsumableSlot | null {
+/**
+ * Midnight combat potions often have no "Potion" in the name (Light's
+ * Potential, Liquid Luster), but WCL gives the cast and the buff the
+ * potion's item icon (`inv_12_profession_alchemy_lightpotion_yellow`,
+ * `inv_121_professions_alchemy_potion_amani_blue`). Flask icons contain
+ * "potion" too (`…_flask_sindoreipotion_white`), so flask/phial icons
+ * are excluded; flasks are matched by name first anyway.
+ */
+const POTION_ICON = /potion/i;
+const FLASK_ICON = /flask|phial/i;
+
+export function consumableSlot(
+  name: string,
+  icon?: string,
+): ConsumableSlot | null {
   for (const [slot, pattern] of SLOT_PATTERNS) {
     if (pattern.test(name)) return slot;
   }
+  if (icon && POTION_ICON.test(icon) && !FLASK_ICON.test(icon)) {
+    return 'potion';
+  }
   return null;
+}
+
+/**
+ * Names (casts, damage rows, buffs) that are consumables in any of the
+ * parses. The icon test needs the icon, which only some rows carry, so
+ * a name seen as a potion anywhere is a consumable everywhere.
+ */
+export function consumableNames(profiles: ParseProfile[]): Set<string> {
+  const out = new Set<string>();
+  for (const p of profiles) {
+    for (const x of [...p.abilities, ...p.buffUptimes]) {
+      if (consumableSlot(x.name, x.icon)) out.add(x.name);
+    }
+  }
+  return out;
 }
 
 export interface ConsumableRow {
@@ -71,7 +104,9 @@ interface SlotUse {
  * before the fight started).
  */
 export function slotUse(p: ParseProfile, slot: ConsumableSlot): SlotUse {
-  const buffs = p.buffUptimes.filter((b) => consumableSlot(b.name) === slot);
+  const buffs = p.buffUptimes.filter(
+    (b) => consumableSlot(b.name, b.icon) === slot,
+  );
   if (slot !== 'potion') {
     return {
       names: buffs.map((b) => b.name),
@@ -79,7 +114,7 @@ export function slotUse(p: ParseProfile, slot: ConsumableSlot): SlotUse {
     };
   }
   const casts = p.abilities.filter(
-    (a) => a.casts > 0 && consumableSlot(a.name) === slot,
+    (a) => a.casts > 0 && consumableSlot(a.name, a.icon) === slot,
   );
   const uses = distinctUses(
     casts.flatMap((a) => a.castTimesMs).sort((x, y) => x - y),

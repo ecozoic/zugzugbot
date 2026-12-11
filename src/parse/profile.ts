@@ -63,7 +63,7 @@ export interface ParseProfile {
   abilities: ProfileAbility[];
   /** Empty until `applyCooldowns` runs with the top-set cooldown list. */
   cooldowns: Array<{ id: number; name: string; useTimesMs: number[] }>;
-  buffUptimes: Array<{ id: number; name: string; uptimePct: number }>;
+  buffUptimes: ProfileBuff[];
   deaths: Array<{ atMs: number; killingAbility?: string }>;
   itemLevel?: number;
   stats?: {
@@ -78,6 +78,14 @@ export interface ParseProfile {
   trinketIcons?: string[];
   /** Hero talent tree slug (e.g. `voidweaver`); null without CombatantInfo or a talent index. */
   heroTree: string | null;
+}
+
+export interface ProfileBuff {
+  id: number;
+  name: string;
+  uptimePct: number;
+  /** WCL aura icon; a potion's buff carries the potion's item icon. */
+  icon?: string;
 }
 
 export interface ProfileTalent {
@@ -139,6 +147,7 @@ export function buildProfile(
         id: a.guid,
         name: a.name,
         uptimePct: Math.min(100, (a.totalUptime / durationMs) * 100),
+        ...(a.abilityIcon ? { icon: a.abilityIcon } : {}),
       }))
       .sort((a, b) => b.uptimePct - a.uptimePct),
     deaths: raw.deaths.data.entries.map((d) => {

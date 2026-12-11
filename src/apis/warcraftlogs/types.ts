@@ -133,6 +133,7 @@ export interface BuffAura {
   guid: number;
   totalUptime: number;
   totalUses: number;
+  abilityIcon?: string;
   bands?: Array<{ startTime: number; endTime: number }>;
 }
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { compareConsumables, consumableSlot } from '../consumables.js';
+import {
+  compareConsumables,
+  consumableNames,
+  consumableSlot,
+} from '../consumables.js';
 import { buildProfile, type ParseProfile } from '../profile.js';
 import { fakeProfile, loadFixture, realTalentIndex } from './helpers.js';
 
@@ -29,6 +33,46 @@ describe('consumableSlot', () => {
     'Power Infusion',
   ])('%s is not a consumable', (name) => {
     expect(consumableSlot(name)).toBeNull();
+  });
+
+  // Midnight potions without "Potion" in the name (VwnQy1WM7pAbKzg4 tops).
+  it.each([
+    ["Light's Potential", 'inv_12_profession_alchemy_lightpotion_yellow.jpg'],
+    ['Liquid Luster', 'inv_121_professions_alchemy_potion_amani_blue.jpg'],
+  ])('%s is a potion by its item icon', (name, icon) => {
+    expect(consumableSlot(name, icon)).toBe('potion');
+    expect(consumableSlot(name)).toBeNull();
+  });
+
+  it('keeps flask icons (which say "potion" too) out of the potion slot', () => {
+    expect(
+      consumableSlot(
+        'Flask of the Blood Knights',
+        'inv_12_profession_alchemy_flask_sindoreipotion_white-.jpg',
+      ),
+    ).toBe('flask');
+    expect(
+      consumableSlot(
+        'Some Flask Proc',
+        'inv_12_profession_alchemy_flask_sindoreipotion_red--.jpg',
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('consumableNames', () => {
+  it('marks a name everywhere once any parse shows it as a consumable', () => {
+    const icon = 'inv_12_profession_alchemy_lightpotion_yellow.jpg';
+    const withIcon = fakeProfile({
+      abilities: [{ name: "Light's Potential", castTimesMs: [1_000], icon }],
+    });
+    const buffOnly = fakeProfile({
+      buffUptimes: [{ id: 1, name: 'Well Fed', uptimePct: 100 }],
+    });
+    expect([...consumableNames([withIcon, buffOnly])].sort()).toEqual([
+      "Light's Potential",
+      'Well Fed',
+    ]);
   });
 });
 
@@ -79,6 +123,22 @@ describe('compareConsumables', () => {
       slot: 'potion',
       target: 1,
       median: 2,
+      topsWith: 2,
+      flagged: true,
+    });
+  });
+
+  it("counts an icon-only potion (Light's Potential) in the potion slot", () => {
+    const icon = 'inv_12_profession_alchemy_lightpotion_yellow.jpg';
+    const potted = fakeProfile({
+      abilities: [{ name: "Light's Potential", castTimesMs: [1_000], icon }],
+      buffUptimes: [{ id: 1, name: "Light's Potential", uptimePct: 12, icon }],
+    });
+    const [potion] = compareConsumables(fakeProfile(), [potted, potted]);
+    expect(potion).toMatchObject({
+      slot: 'potion',
+      target: 0,
+      median: 1,
       topsWith: 2,
       flagged: true,
     });
