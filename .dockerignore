@@ -1,2 +1,10 @@
 node_modules/
 .env
+.env.*
+.git/
+.claude/
+dist/
+tmp/
+# Local WCL responses (tens of MB); the container builds its own.
+data/wcl-cache/
+kb/.obsidian/

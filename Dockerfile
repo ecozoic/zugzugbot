@@ -18,5 +18,13 @@ FROM base
 COPY --from=build /app/node_modules /app/node_modules
 COPY --from=build /app/dist /app/dist
 COPY --from=build /app/package.json /app/package.json
+# Read at runtime, relative to /app: the /zz vector index (data/vectra,
+# when built), and for /zzparse the talent index, WCL zones and the
+# Blizzard item/spell cache (data/blizz) plus ability tooltips.
+COPY --from=build /app/data /app/data
+COPY --from=build /app/kb/wow/_abilities /app/kb/wow/_abilities
+# /zzparse's WCL response cache. Writable but ephemeral: it starts empty
+# on every deploy/restart unless a Fly volume is mounted here (README).
+RUN mkdir -p /app/data/wcl-cache
 
 CMD [ "node", "dist/index.js" ]
