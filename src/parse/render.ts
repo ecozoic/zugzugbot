@@ -261,7 +261,11 @@ function abilityNote(a: ComparisonResult['abilities'][number], n: number) {
         : `no damage from it (${a.usedByTops}/${n} tops had it: proc, pet, talent or item)`,
     );
   } else if (a.flag === 'extra') {
-    notes.push(`only ${a.usedByTops}/${n} tops used it`);
+    notes.push(
+      a.usedByTops === 0
+        ? `no top used it (0/${n})`
+        : `only ${a.usedByTops}/${n} tops used it`,
+    );
   }
   if (a.cooldown) notes.push('cooldown: scored in Cooldowns');
   return notes.join('; ');

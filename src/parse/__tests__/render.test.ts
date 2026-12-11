@@ -223,6 +223,47 @@ describe('renderReport (same tree, small sample)', () => {
   });
 });
 
+describe('renderReport (extra abilities)', () => {
+  it('says "no top used it" instead of "only 0/N"', () => {
+    // Only the first top got damage from Rare Proc; none had Odd Trinket.
+    const tops = [0, 1, 2, 3].map((i) =>
+      fakeProfile({
+        abilities: [
+          { name: 'Nuke', castTimesMs: [0], amount: 100_000 },
+          ...(i === 0 ? [{ name: 'Rare Proc', amount: 5_000 }] : []),
+        ],
+      }),
+    );
+    const target = fakeProfile({
+      abilities: [
+        { name: 'Nuke', castTimesMs: [0], amount: 90_000 },
+        { name: 'Odd Trinket', amount: 4_000 },
+        { name: 'Rare Proc', amount: 1_000 },
+      ],
+    });
+    const md = renderReport(
+      compare({
+        target,
+        tops,
+        setKind: 'same-tree',
+        scan: {
+          pagesScanned: 1,
+          pageCap: 10,
+          rowsScanned: 4,
+          sameTreeFound: 4,
+          keptRanks: [1, 2, 3, 4],
+        },
+        buildChoice: [],
+        heroAbilityTrees: {},
+      }),
+      ctx,
+    );
+    const exec = section(md, 'Execution');
+    expect(exec).toMatch(/\| Odd Trinket \|.*\| no top used it \(0\/4\) \|/);
+    expect(exec).toMatch(/\| Rare Proc \|.*\| only 1\/4 tops used it \|/);
+  });
+});
+
 describe('table / treeName', () => {
   it('escapes pipes in cells', () => {
     expect(table(['a', 'b'], [['x|y', 'z']])).toBe(
