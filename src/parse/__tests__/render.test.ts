@@ -264,6 +264,74 @@ describe('renderReport (extra abilities)', () => {
   });
 });
 
+describe('renderReport (procs and item effects)', () => {
+  it('lists procs apart from scored buffs and item damage under gear', () => {
+    // Shapes from Syphin's set (VwnQy1WM7pAbKzg4#1).
+    const parse = (eyes: number, eruption: number, tyrant: number) =>
+      fakeProfile({
+        abilities: [
+          {
+            name: 'Summon Demonic Tyrant',
+            castTimesMs: [0],
+            amount: 100_000,
+          },
+          {
+            name: 'Void Eruption',
+            amount: eruption,
+            icon: 'inv_elemental_primal_shadow.jpg',
+          },
+        ],
+        buffUptimes: [
+          { id: 1, name: 'Summon Demonic Tyrant', uptimePct: tyrant },
+          { id: 2, name: "Mind's Eyes", uptimePct: eyes },
+          {
+            id: 3,
+            name: 'Arcanoweave Insight',
+            uptimePct: eyes,
+            icon: 'inv_elemental_primal_mana.jpg',
+          },
+        ],
+      });
+    const md = renderReport(
+      compare({
+        target: parse(65, 0, 20),
+        tops: [parse(77, 4000, 35), parse(76, 4200, 34)],
+        setKind: 'same-tree',
+        scan: {
+          pagesScanned: 1,
+          pageCap: 10,
+          rowsScanned: 2,
+          sameTreeFound: 2,
+          keptRanks: [1, 2],
+        },
+        buildChoice: [],
+        heroAbilityTrees: {},
+        classTalents: ["Mind's Eyes"],
+      }),
+      ctx,
+    );
+    const buffs = section(md, 'Buffs');
+    expect(buffs).toMatch(
+      /\| Summon Demonic Tyrant \| 20\.0% \| 34\.5% \|.*\| yes \|/,
+    );
+    expect(buffs).toContain(
+      '### Procs and passives below the median (listed, not scored)',
+    );
+    expect(buffs).toMatch(
+      /\| Mind's Eyes \| talent proc \| 65\.0% \| 76\.5% \|/,
+    );
+    expect(buffs).not.toContain('Arcanoweave Insight');
+    const gear = section(md, 'Gear');
+    expect(gear).toContain(
+      'Damage from items, embellishments and enchants (gear choice, not execution): Void Eruption (you 0, median 14, 2/2 tops).',
+    );
+    expect(gear).toContain(
+      'Item and embellishment procs (listed, not scored): Arcanoweave Insight (you 65%, median 77%, 2/2 tops).',
+    );
+    expect(section(md, 'Execution')).not.toContain('Void Eruption');
+  });
+});
+
 describe('table / treeName', () => {
   it('escapes pipes in cells', () => {
     expect(table(['a', 'b'], [['x|y', 'z']])).toBe(

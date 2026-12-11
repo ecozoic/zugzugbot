@@ -77,6 +77,8 @@ export interface ParseProfile {
   talents?: ProfileTalent[];
   /** Icons of the equipped trinkets, to tell trinket abilities apart (see compare.ts). */
   trinketIcons?: string[];
+  /** Icons of every equipped item (no shirt/tabard): an item's proc carries its icon. */
+  gearIcons?: string[];
   /** Hero talent tree slug (e.g. `voidweaver`); null without CombatantInfo or a talent index. */
   heroTree: string | null;
 }
@@ -172,6 +174,15 @@ export function buildProfile(
       const item = gear[slot];
       return item && item.id > 0 && item.icon ? [item.icon] : [];
     });
+    profile.gearIcons = gear.flatMap((item, slot) =>
+      slot !== SHIRT_SLOT &&
+      slot !== TABARD_SLOT &&
+      item &&
+      item.id > 0 &&
+      item.icon
+        ? [item.icon]
+        : [],
+    );
     profile.stats = {
       crit: loadout.stats.crit,
       haste: loadout.stats.haste,

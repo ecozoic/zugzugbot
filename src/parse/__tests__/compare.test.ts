@@ -400,6 +400,78 @@ describe('compare: role-aware cooldowns and non-damaging casts', () => {
   });
 });
 
+describe('compare: procs and item effects', () => {
+  // Shapes from Infynite's set (VwnQy1WM7pAbKzg4#1): Arcanoweave Insight
+  // (embellishment), Fel Flame Fortification (talent proc), Immolation
+  // Aura (cast), Void Eruption (embellishment damage).
+  const parse = (arcano: number, eruption: number) =>
+    fakeProfile({
+      abilities: [
+        { name: 'Immolation Aura', castTimesMs: [0], amount: 1000 },
+        {
+          name: 'Void Eruption',
+          amount: eruption,
+          icon: 'inv_elemental_primal_shadow.jpg',
+        },
+      ],
+      buffUptimes: [
+        { id: 1, name: 'Immolation Aura', uptimePct: 65 },
+        { id: 2, name: 'Fel Flame Fortification', uptimePct: 65 },
+        {
+          id: 3,
+          name: 'Arcanoweave Insight',
+          uptimePct: arcano,
+          icon: 'inv_elemental_primal_mana.jpg',
+        },
+      ],
+    });
+  const tops = [parse(69, 3000), parse(70, 2500), parse(68, 2800)];
+  const target = parse(46, 0);
+  target.buffUptimes = target.buffUptimes.map((b) =>
+    b.name === 'Immolation Aura' ? { ...b, uptimePct: 50 } : b,
+  );
+  const r = compare(
+    input({ target, tops, classTalents: ['Fel Flame Fortification'] }),
+  );
+
+  it('scores only maintained buffs', () => {
+    expect(r.buffs.map((b) => [b.name, b.flagged])).toEqual([
+      ['Immolation Aura', true],
+    ]);
+  });
+
+  it('lists talent and item procs without scoring them', () => {
+    expect(r.procBuffs).toEqual([
+      {
+        name: 'Arcanoweave Insight',
+        source: 'item',
+        targetUptimePct: 46,
+        medianUptimePct: 69,
+        usedByTops: 3,
+      },
+      {
+        name: 'Fel Flame Fortification',
+        source: 'talent',
+        targetUptimePct: 65,
+        medianUptimePct: 65,
+        usedByTops: 3,
+      },
+    ]);
+  });
+
+  it('moves embellishment damage out of execution into gear', () => {
+    expect(r.abilities.map((a) => a.name)).not.toContain('Void Eruption');
+    expect(r.gear.itemEffects).toEqual([
+      {
+        name: 'Void Eruption',
+        targetAmount: 0,
+        medianAmount: 2800 / 300,
+        usedByTops: 3,
+      },
+    ]);
+  });
+});
+
 describe('missingTrinketAbilities', () => {
   const top = () =>
     fakeProfile({

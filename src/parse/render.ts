@@ -19,6 +19,7 @@ const DIFFICULTY_NAMES: Record<number, string> = {
 
 const MAX_ABILITY_ROWS = 20;
 const MAX_BUFF_ROWS = 10;
+const MAX_PROC_ROWS = 12;
 const MAX_IMPACT_ROWS = 8;
 
 export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
@@ -391,16 +392,21 @@ function renderConsumables(r: ComparisonResult): string {
 }
 
 function renderBuffs(r: ComparisonResult): string {
-  const lines = ['## Buffs', ''];
-  // A buff the target never had is usually raid composition, an enchant
-  // or a talent pick, not uptime management, so it's listed apart.
+  const lines = [
+    '## Buffs',
+    '',
+    'Scored: buffs from a button the player presses (a cast of the same name). Procs and passives are listed after, not scored.',
+    '',
+  ];
+  // A buff the target never had usually means a talent pick or a button
+  // never pressed, not uptime management, so it's listed apart.
   const absent = r.buffs.filter((b) => b.flagged && b.targetUptimePct === 0);
   const rows = r.buffs
     .filter((b) => b.delta < 0 && b.targetUptimePct > 0)
     .slice(0, MAX_BUFF_ROWS);
   if (absent.length > 0) {
     lines.push(
-      `Never active on you (raid buffs, enchant or item procs, or talents): ${absent
+      `Never active on you (a button you never pressed, or a talent you don't have): ${absent
         .map((b) => `${b.name} (median ${fmt0(b.medianUptimePct)}%)`)
         .join(', ')}.`,
       '',
@@ -418,26 +424,50 @@ function renderBuffs(r: ComparisonResult): string {
     );
   }
   if (rows.length === 0) {
-    lines.push('No other buff uptime below the set median.');
-    return lines.join('\n');
+    lines.push('No other maintained buff uptime below the set median.');
+  } else {
+    const flagged = rows.filter((b) => b.flagged);
+    lines.push(
+      flagged.length > 0
+        ? `${flagged.length} buff(s) at least 10pp below the median (flagged).`
+        : 'No buff at least 10pp below the median.',
+      '',
+      table(
+        ['Buff', 'Uptime you', 'Uptime median', 'Delta', 'Flag'],
+        rows.map((b) => [
+          b.name,
+          `${fmt1(b.targetUptimePct)}%`,
+          `${fmt1(b.medianUptimePct)}%`,
+          `${fmt1(b.delta)}pp`,
+          b.flagged ? 'yes' : '',
+        ]),
+      ),
+    );
   }
-  const flagged = rows.filter((b) => b.flagged);
-  lines.push(
-    flagged.length > 0
-      ? `${flagged.length} buff(s) at least 10pp below the median (flagged).`
-      : 'No buff at least 10pp below the median.',
-    '',
-    table(
-      ['Buff', 'Uptime you', 'Uptime median', 'Delta', 'Flag'],
-      rows.map((b) => [
-        b.name,
-        `${fmt1(b.targetUptimePct)}%`,
-        `${fmt1(b.medianUptimePct)}%`,
-        `${fmt1(b.delta)}pp`,
-        b.flagged ? 'yes' : '',
-      ]),
-    ),
-  );
+  const procs = r.procBuffs
+    .filter((b) => b.source !== 'item' && b.targetUptimePct < b.medianUptimePct)
+    .slice(0, MAX_PROC_ROWS);
+  if (procs.length > 0) {
+    lines.push(
+      '',
+      '### Procs and passives below the median (listed, not scored)',
+      '',
+      'No button of their own: uptime follows from other casts, talents, gear and luck. A talent proc can back up a cast gap shown above; on its own it is not an execution finding.',
+      '',
+      table(
+        ['Buff', 'Source', 'Uptime you', 'Uptime median', 'Tops with it'],
+        procs.map((b) => [
+          b.name,
+          b.source === 'talent'
+            ? 'talent proc'
+            : 'other (enchant, racial, passive)',
+          `${fmt1(b.targetUptimePct)}%`,
+          `${fmt1(b.medianUptimePct)}%`,
+          `${b.usedByTops}/${r.set.size}`,
+        ]),
+      ),
+    );
+  }
   return lines.join('\n');
 }
 
@@ -473,6 +503,30 @@ function renderGear(r: ComparisonResult): string {
     lines.push(
       `From trinkets you don't wear (gear choice, not execution): ${g.missingTrinketAbilities
         .map((t) => `${t.name} (${t.usedByTops}/${r.set.size} tops)`)
+        .join(', ')}.`,
+      '',
+    );
+  }
+  const n = r.set.size;
+  if (g.itemEffects.length > 0) {
+    lines.push(
+      `Damage from items, embellishments and enchants (gear choice, not execution): ${g.itemEffects
+        .map(
+          (e) =>
+            `${e.name} (you ${fmtInt(e.targetAmount)}, median ${fmtInt(e.medianAmount)}, ${e.usedByTops}/${n} tops)`,
+        )
+        .join(', ')}.`,
+      '',
+    );
+  }
+  const itemProcs = r.procBuffs.filter((b) => b.source === 'item');
+  if (itemProcs.length > 0) {
+    lines.push(
+      `Item and embellishment procs (listed, not scored): ${itemProcs
+        .map(
+          (b) =>
+            `${b.name} (you ${fmt0(b.targetUptimePct)}%, median ${fmt0(b.medianUptimePct)}%, ${b.usedByTops}/${n} tops)`,
+        )
         .join(', ')}.`,
       '',
     );

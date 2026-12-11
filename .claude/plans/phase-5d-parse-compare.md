@@ -456,6 +456,41 @@ Requested 2026-12-10, all generic and checked on the same four logs
 
 - **Charge cooldowns:** see 2.4. Only Infynite's tables changed (Fiery
   Brand now a cooldown row, 7/8 uses, ~450 lost).
+- **Procs and item effects** (`src/parse/sources.ts`). The Buffs table
+  has no aura source, CombatantInfo `auras` only lists auras at the
+  pull, and there is no item → spell data, so the source is inferred:
+  - A buff is **maintained** (scored, as before) only when some parse
+    in the set casts a spell of its name or id (Immolation Aura,
+    Metamorphosis, Voidform, Death and Decay, Demonic Tyrant).
+  - Otherwise it is a **talent proc** when the name is a talent of the
+    target's class (`classTalentNames`, all specs and hero trees: Mind's
+    Eyes is a Diabolist hero talent, not an item), an **item proc** when
+    its icon is an equipped item's icon (`ParseProfile.gearIcons`, every
+    slot but shirt/tabard: Devastating Power) or Blizzard item art
+    (`inv_…profession|trinket|enchanting|inscription|jewelcrafting…`,
+    `inv_elemental_primal_…` used by embellishments: Arcanoweave
+    Insight), else **other** (enchants with spell icons, racials, class
+    passives the talent index lacks: Rune of Critical Power, Visage,
+    Soul Fragments, Demonic Core).
+  - Procs are listed, never scored: talent/other procs below the median
+    in a "Procs and passives" table under Buffs, item procs in Gear.
+    The "never active" line now covers maintained buffs only.
+  - Damage rows that no parse casts, aren't a class talent and carry
+    item art or an equipped item's icon (Void Eruption, Omnium Folio,
+    Acidbrood Scourge, Venomfang, Vexhul's Everflowing Gland) move from
+    execution to Gear, like trinket abilities. Class passives with spell
+    icons (Shadow Weaving, Blood Plague) and pets stay.
+  - Prompt: only the scored Buffs table is execution; a proc's uptime
+    is never a cause on its own, a talent proc may back up a cast gap.
+  - Before/after: Infynite's flagged buffs 4 → 2 (Arcanoweave Insight
+    and Fel Flame Fortification out; Immolation Aura, Metamorphosis
+    stay); Celna 7 → 1 (Idol of Y'Shaarj, Mental Fortitude, Thing from
+    Beyond, Voidheart, Screams of the Void, Entropic Rift are talent
+    procs; Void Volley stays); Syphin 2 → 0 (Mind's Eyes talent proc,
+    Demonic Core other); Ultrazord 4 → 1 (Death and Decay stays).
+    Also fixed: a buff name with several aura ids (Voidfall ×3) was
+    counted once per id, which put Holy Bulwark / Stampeding Roar into
+    the "not scored" list on the strength of duplicate auras.
 
 Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
 it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff

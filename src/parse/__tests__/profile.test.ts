@@ -153,6 +153,7 @@ describe('buildProfile (real Celna parse)', () => {
     const gear = [...(info.gear ?? [])];
     gear[12] = { id: 250215, icon: 'inv_alchemy_90_flask_red.jpg' };
     gear[13] = { id: 0, icon: 'inv_axe_02.jpg' };
+    gear[3] = { id: 151116, icon: 'inv_shirt_06.jpg' };
     const casts = {
       data: {
         ...celna.raw.casts.data,
@@ -174,6 +175,8 @@ describe('buildProfile (real Celna parse)', () => {
     });
     // Empty slot (id 0) is skipped.
     expect(p.trinketIcons).toEqual(['inv_alchemy_90_flask_red.jpg']);
+    // Every equipped item except empty slots.
+    expect(p.gearIcons).toEqual(['inv_alchemy_90_flask_red.jpg']);
     expect(
       p.abilities.find((a) => a.name === "Freightrunner's Flask")?.icon,
     ).toBe('inv_alchemy_90_flask_red.jpg');

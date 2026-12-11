@@ -42,11 +42,13 @@ describe('compare: ignored buffs', () => {
       { id: 139, name: 'Renew', uptimePct: renew },
       { id: 1, name: 'Voidform', uptimePct: 20 },
     ];
+    // Voidform is cast, so it is a maintained (scored) buff.
+    const voidform = [{ name: 'Voidform', id: 1, castTimesMs: [0] }];
     const r = compare({
-      target: fakeProfile({ buffUptimes: buffs(5) }),
+      target: fakeProfile({ buffUptimes: buffs(5), abilities: voidform }),
       tops: [
-        fakeProfile({ buffUptimes: buffs(40) }),
-        fakeProfile({ buffUptimes: buffs(50) }),
+        fakeProfile({ buffUptimes: buffs(40), abilities: voidform }),
+        fakeProfile({ buffUptimes: buffs(50), abilities: voidform }),
       ],
       setKind: 'same-tree',
       scan: {

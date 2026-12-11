@@ -14,6 +14,7 @@ import {
   type ProfileAbility,
   type ProfileTalent,
 } from './profile.js';
+import { classifyBuffs, itemDamageNames, type BuffSource } from './sources.js';
 
 export type SetKind = 'same-tree' | 'mixed';
 
@@ -55,6 +56,27 @@ export interface CompareInput {
   ignoredBuffs?: Record<string, IgnoredBuffReason>;
   /** The spec's role (SPECS); defaults to dps. Tanks score only damaging cooldowns. */
   role?: WclRole;
+  /** Every talent name of the target's class (`classTalentNames`): tells talent procs from item procs. */
+  classTalents?: string[];
+}
+
+/** A buff that isn't a button: listed with uptimes, never scored (see `BuffSource`). */
+export interface ProcBuffRow {
+  name: string;
+  source: Exclude<BuffSource, 'maintained'>;
+  targetUptimePct: number;
+  medianUptimePct: number;
+  /** Tops that had it at all. */
+  usedByTops: number;
+}
+
+/** Damage from an item, embellishment or enchant (see `itemDamageNames`): gear, not execution. */
+export interface ItemEffectRow {
+  name: string;
+  /** Damage/healing per second from it. */
+  targetAmount: number;
+  medianAmount: number;
+  usedByTops: number;
 }
 
 export interface IgnoredBuffRow extends IgnoredBuffReason {
@@ -233,7 +255,10 @@ export interface ComparisonResult {
     utility: UtilityCooldownRow[];
   };
   nonDamagingCasts: NonDamagingCastRow[];
+  /** Buffs the player maintains by casting (scored). */
   buffs: BuffRow[];
+  /** Talent, item and other procs and passives: listed, not scored. */
+  procBuffs: ProcBuffRow[];
   /** Flask, food, rune, potion: by slot, so any flask covers the flask slot. */
   consumables: ConsumableRow[];
   /** Buffs left out of `buffs` because others cast them on the player. */
@@ -248,6 +273,8 @@ export interface ComparisonResult {
     primary: Spread | null;
     /** Trinket abilities the tops used from a trinket the target doesn't wear. */
     missingTrinketAbilities: TrinketAbility[];
+    /** Damage from items, embellishments and enchants, kept out of execution. */
+    itemEffects: ItemEffectRow[];
     secondaries: Array<{
       stat: 'crit' | 'haste' | 'mastery' | 'vers';
       target: number;
@@ -347,13 +374,25 @@ export function compare(input: CompareInput): ComparisonResult {
   const role = input.role ?? 'dps';
   const excluded = excludedNames(input);
   const missingTrinkets = missingTrinketAbilities(target, tops);
-  // Other-tree hero abilities and trinkets the target doesn't wear are
-  // build choices, and consumables are compared by slot
-  // (compareConsumables): all kept out of every execution table.
+  const classTalents = new Set(input.classTalents ?? []);
+  const consumables = consumableNames([target, ...tops]);
+  const itemDamage = [
+    ...itemDamageNames([target, ...tops], classTalents),
+  ].filter(
+    (n) =>
+      !consumables.has(n) &&
+      !excluded.names.has(n) &&
+      !missingTrinkets.some((t) => t.name === n),
+  );
+  // Other-tree hero abilities, trinkets the target doesn't wear and
+  // item/embellishment damage are build choices, and consumables are
+  // compared by slot (compareConsumables): all kept out of every
+  // execution table.
   const notExecution = new Set([
     ...excluded.names,
     ...missingTrinkets.map((t) => t.name),
-    ...consumableNames([target, ...tops]),
+    ...itemDamage,
+    ...consumables,
   ]);
 
   const output = {
@@ -391,12 +430,21 @@ export function compare(input: CompareInput): ComparisonResult {
     offensiveCds,
   );
   const ignored = input.ignoredBuffs ?? {};
-  const buffs = compareBuffs(target, tops, notExecution, ignored);
+  const buffSources = classifyBuffs([target, ...tops], classTalents);
+  const buffs = compareBuffs(target, tops, notExecution, ignored, buffSources);
+  const procBuffs = listProcBuffs(
+    target,
+    tops,
+    notExecution,
+    ignored,
+    buffSources,
+  );
   const ignoredBuffRows = listIgnoredBuffs(target, tops, ignored);
   const talents = compareTalents(target, tops);
   const gear = {
     ...compareGear(target, tops),
     missingTrinketAbilities: missingTrinkets,
+    itemEffects: listItemEffects(target, tops, itemDamage),
   };
   const deaths = target.deaths.map((d) => ({
     ...d,
@@ -479,6 +527,7 @@ export function compare(input: CompareInput): ComparisonResult {
     cooldowns,
     nonDamagingCasts,
     buffs,
+    procBuffs,
     consumables: compareConsumables(target, tops),
     ignoredBuffs: ignoredBuffRows,
     talents,
@@ -839,11 +888,12 @@ function driftMs(
   return total / (uses.length - 1);
 }
 
+/** Tops that had each buff name (a name with several aura ids counts once per top). */
 function buffCounts(tops: ParseProfile[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const p of tops) {
-    for (const b of p.buffUptimes) {
-      counts.set(b.name, (counts.get(b.name) ?? 0) + 1);
+    for (const name of new Set(p.buffUptimes.map((b) => b.name))) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
     }
   }
   return counts;
@@ -860,12 +910,14 @@ function compareBuffs(
   tops: ParseProfile[],
   excluded: Set<string>,
   ignored: Record<string, IgnoredBuffReason>,
+  sources: Map<string, BuffSource>,
 ): BuffRow[] {
   const counts = buffCounts(tops);
   const rows: BuffRow[] = [];
   for (const [name, n] of counts) {
     if (n < tops.length * MAJORITY || excluded.has(name)) continue;
     if (Object.hasOwn(ignored, name)) continue;
+    if (sources.get(name) !== 'maintained') continue;
     const med = medianUptime(tops, name);
     const t = target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0;
     rows.push({
@@ -877,6 +929,68 @@ function compareBuffs(
     });
   }
   return rows.sort((a, b) => a.delta - b.delta);
+}
+
+/**
+ * Buffs that aren't a button (talent, item and other procs and
+ * passives) that most tops had, or that the target had and at least one
+ * top had too (a proc only the target had says nothing about the gap).
+ * Sorted by uptime vs the median, biggest shortfall first.
+ */
+function listProcBuffs(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+  ignored: Record<string, IgnoredBuffReason>,
+  sources: Map<string, BuffSource>,
+): ProcBuffRow[] {
+  const counts = buffCounts(tops);
+  const names = new Set<string>();
+  for (const b of target.buffUptimes) {
+    if ((counts.get(b.name) ?? 0) > 0) names.add(b.name);
+  }
+  for (const [name, n] of counts) {
+    if (n >= tops.length * MAJORITY) names.add(name);
+  }
+  const rows: ProcBuffRow[] = [];
+  for (const name of names) {
+    const source = sources.get(name);
+    if (!source || source === 'maintained') continue;
+    if (excluded.has(name) || Object.hasOwn(ignored, name)) continue;
+    rows.push({
+      name,
+      source,
+      targetUptimePct:
+        target.buffUptimes.find((b) => b.name === name)?.uptimePct ?? 0,
+      medianUptimePct: medianUptime(tops, name),
+      usedByTops: counts.get(name) ?? 0,
+    });
+  }
+  return rows.sort(
+    (a, b) =>
+      a.targetUptimePct -
+        a.medianUptimePct -
+        (b.targetUptimePct - b.medianUptimePct) || a.name.localeCompare(b.name),
+  );
+}
+
+function listItemEffects(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  names: string[],
+): ItemEffectRow[] {
+  const perSecond = (p: ParseProfile, name: string) =>
+    (abilityByName(p, name)?.amount ?? 0) / (p.durationMs / 1000);
+  return names
+    .map((name) => ({
+      name,
+      targetAmount: perSecond(target, name),
+      medianAmount: median(tops.map((p) => perSecond(p, name))),
+      usedByTops: tops.filter((p) => (abilityByName(p, name)?.amount ?? 0) > 0)
+        .length,
+    }))
+    .filter((r) => r.targetAmount > 0 || r.usedByTops > 0)
+    .sort((a, b) => b.medianAmount - a.medianAmount);
 }
 
 /** Ignored buffs the target had or most tops had, for the "not scored" list. */
@@ -959,7 +1073,7 @@ const SECONDARIES = ['crit', 'haste', 'mastery', 'vers'] as const;
 function compareGear(
   target: ParseProfile,
   tops: ParseProfile[],
-): Omit<ComparisonResult['gear'], 'missingTrinketAbilities'> {
+): Omit<ComparisonResult['gear'], 'missingTrinketAbilities' | 'itemEffects'> {
   const ilvls = tops
     .map((p) => p.itemLevel)
     .filter((v): v is number => v !== undefined);

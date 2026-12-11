@@ -88,6 +88,8 @@ describe('buildParseAnalysisPrompt', () => {
     expect(system).toMatch(/target swaps/);
     expect(system).toMatch(/small-sample/);
     expect(system).toMatch(/Don't give generic rotation advice/);
+    expect(system).toMatch(/never rank a proc's lower uptime as a cause/);
+    expect(system).toMatch(/damage from items, embellishments and enchants/);
   });
 
   it('asks for a short summary, then the delimiter, then the breakdown', () => {

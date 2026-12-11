@@ -8,6 +8,7 @@ import { loadRateLimit, type RateLimit } from '../src/parse/fetch.js';
 import { DEFAULT_PAGE_CAP, loadComparisonSet } from '../src/parse/pipeline.js';
 import { renderReport } from '../src/parse/render.js';
 import { clampTop } from '../src/parse/resolve.js';
+import { classTalentNames } from '../src/parse/sources.js';
 import { parseReportUrl } from '../src/parse/url.js';
 import { loadTalentIndex } from '../src/sync/wcl/talent-index.js';
 import {
@@ -173,6 +174,7 @@ async function main(): Promise<void> {
     buildChoice: set.buildChoice,
     heroAbilityTrees: heroAbilityTrees(talentIndex, set.spec.classSlug),
     role: set.spec.role,
+    classTalents: classTalentNames(talentIndex, set.spec.classSlug),
     ignoredBuffs: ignoredBuffs(
       talentIndex,
       set.spec.classSlug,
