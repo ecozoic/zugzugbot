@@ -1,5 +1,12 @@
-import { VoyageAIClient } from 'voyageai';
+import { createRequire } from 'node:module';
 import { env } from '../config/env.js';
+
+// voyageai 0.2.1's ESM build imports directories, which plain Node
+// rejects (ERR_UNSUPPORTED_DIR_IMPORT); tsx tolerates it, so only
+// `node dist/index.js` (Docker/Fly) broke. Its CommonJS build is fine.
+const { VoyageAIClient } = createRequire(import.meta.url)(
+  'voyageai',
+) as typeof import('voyageai');
 
 const client = new VoyageAIClient({ apiKey: env.VOYAGE_API_KEY });
 const MODEL = 'voyage-3-lite';
