@@ -539,7 +539,8 @@ Requested 2026-12-10, all generic and checked on the same four logs
   - Baseline warlock demons (Imp 688, Felhunter 691) are not in the
     talent index, so two Syphin tops' demons now read "Permanent pet
     (spell 688/691)" instead of "Summon Imp/Felhunter". No table row
-    changed in the four sets (those were minority pets).
+    changed in the four sets (those were minority pets). Named again
+    since 2.10 (`BASELINE_SUMMON_NAMES`).
   - BM hunters with several pets also get ability-named rows (Kill
     Command, Stomp, Bloodshed) that already line up; only the main
     pet's row is personal.
@@ -558,6 +559,97 @@ Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
 it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff
 uptimes (Arcanoweave Insight, Mind's Eyes) were flagged like
 self-maintained buffs.
+
+### 2.10 Seven more dps logs (same fight)
+
+Batch-tested 2026-12-10 on the same Heroic Nek'zali kill: Razukó
+(Assassination, Fatebound), Dahood and Morgannion (Retribution, Herald
+of the Sun), Vaihalla (Fury, Mountain Thane: 10 same-tree parses at
+overall ranks 12 to 122, the overall top 10 are all Slayer), Biqqi
+(Outlaw, Trickster), Crescendo (Frost, Spellslinger), Ngorongoro
+(Marksmanship, Sentinel). ~560 WCL points cold. Spec, hero tree,
+same-tree sets, consumables, trinkets and item effects worked for all
+seven. Fixed (all generic):
+
+- **Accent-insensitive names** (`findPlayer`): "Razuko" now finds
+  "Razukó". Exact case-insensitive match first; an accent fold only
+  when exactly one player folds to the name.
+- **Composite Casts rows** (`castEntries` in `profile.ts`): a Casts
+  row's own `total` counts only its own spell, and WCL folds other
+  spells in as subentries: Thunder Clap held 18 Thunder Blasts as
+  "total 1" (Vaihalla's top "lost DPS" row was a false 16.9k on
+  Thunder Clap), Mind Blast holds Void Blast, Shadow Bolt holds
+  Infernal Bolt. A subentry counts as its own spell unless its name
+  extends the row's (Odyn's Fury Off-Hand), it is also its own row, or
+  most of its casts land within 20ms of another spell's cast (a proc
+  logged as a cast: Fatebound Coin flips ride on the finisher).
+- **Auto attacks logged as casts** (`AUTO_ATTACK_CAST_IDS`): Crusading
+  Strikes (408385) swings were ~46 "casts" a minute, padding Ret CPM
+  (84.8 vs 106.4, mostly swings) and covering every gap with a GCD.
+  Left out of active time and total CPM; the ability row stays. Hunter
+  Auto Shot isn't in the Casts table. Add ids only when seen in a log.
+- **Maintained = most parses with the buff cast it** (`classifyBuffs`):
+  "any parse casts it" scored Mountain Thane's Whirlwind buff (from
+  Thunder Blast; 1/11 cast Whirlwind) and Outlaw Slice and Dice (~97%
+  on tops, 1/8 cast it; Biqqi's 0% read "a button you never pressed").
+- **Self-buff kinds** (`NonDamagingCastRow.offensive`, `compareBuffs`):
+  - *offensive* (dps/healer): no fixed cooldown found, the median top
+    first presses it within 20s and has it up ≥ 20% of the fight
+    (`OFFENSIVE_SELF_BUFF_MIN_UPTIME_PCT`). Avatar / Recklessness
+    (Anger Management) and Adrenaline Rush (Restless Blades) fail the
+    45s cooldown test and had been listed as defensive cooldowns. Real
+    medians 53–99% at 0–5s (Roll the Bones too); defensives and
+    movement 3–29% starting at 20–65s (Divine Protection 11% at ~22s,
+    Sprint, Shadowstep, Spell Reflection). Uptime scored in Buffs.
+  - *cooldown* (defensive/movement, not maintained, not offensive):
+    no longer a scored Buffs row (Sprint, Cloak of Shadows, Divine
+    Protection "never active", Divine Steed, Unending Resolve,
+    Anti-Magic Shell); its uptime is in the defensive and utility table.
+  - an offensive cooldown's own buff (Avenging Wrath, Kingsbane,
+    Moonlight Chakram, Voracious Heart) stays in Buffs, unflagged,
+    "cooldown: scored in Cooldowns", so a missed use isn't counted twice.
+- **Abilities from untaken talents** (`untalentedAbilities`): an
+  ability most tops used, named after a class talent the target
+  doesn't have and never used, moves to the Talents section (Odyn's
+  Fury for Vaihalla, ~6.4k "never cast" before; also Celna's Mindbender
+  and Ultrazord's Gorefiend's Grasp). Needs the target's CombatantInfo.
+- **Bloodlust family** (`EXTERNAL_BUFFS`): Bloodlust, Heroism, Time
+  Warp, Fury of the Aspects, Primal Rage read as "other" procs.
+- **Baseline warlock demons** (`BASELINE_SUMMON_NAMES`): Imp 688,
+  Felhunter 691, Voidwalker 697, Sayaad 366222 read "Summon Imp" etc.
+  instead of "Permanent pet (spell 688)". 688/691/366222 checked in the
+  cached Demonology tops; 697 not seen in these logs.
+
+Regression check on the earlier four (`--no-llm`, all cache hits):
+only intended rows changed. Celna gains a Void Blast row (3.8 vs 6.7
+CPM, ~4.8k) and her Mind Blast row shrinks to Mind Blast alone; Syphin
+gains Infernal Bolt and her Shadow Bolt estimate drops 5,111 → 2,001;
+cooldown buffs are labelled; Unending Resolve / Anti-Magic Shell leave
+Buffs; Mindbender and Gorefiend's Grasp move to Talents.
+
+**Known limits** (documented, not fixed):
+- **Very different kill times.** Razukó +74%, Biqqi +53%, Celna +54%
+  vs the set median. Per-minute CPM is skewed by fixed per-fight casts
+  (opener, pre-pull, execute windows, DoTs re-applied after Vanish), and
+  an ability's loss cap (its own DPS gap) includes kill-time dilution.
+  Razukó's Garrote (2.5 vs 3.4 CPM, ~7.4k) is likely overstated. No
+  debuff uptimes are fetched, so DoT maintenance can't be checked
+  directly.
+- **A buff that mirrors a cooldown window** is still scored on its
+  own: Ret's Hammer of Wrath buff has Avenging Wrath's exact uptime
+  (36.4% vs 46.8%), so Morgannion's missed Avenging Wrath shows in
+  Cooldowns and as a flagged Hammer of Wrath buff.
+- **Item procs with spell icons or odd names** still read as "other"
+  (Brittle Torga Totem, 50-Lb Midnight Salmon, Seriously Sharp
+  Seashell, Light's Justice, Searing Lightwood, Fury of the Dead): listed,
+  never scored, but mislabelled "enchant, racial, passive".
+- **Energy and resource-capped specs**: active time measures GCD use,
+  so resource starvation counts as idle. Comparable within a spec (the
+  tops starve too), not across specs.
+- **Channels whose aura id differs from the cast id** (Rapid Fire)
+  only count their 1.5s GCD as active, for target and tops alike.
+- **Buff cooldowns** (Avenging Wrath, Trueshot): missed uses get no DPS
+  estimate; the impact table shows 0 for them.
 
 ## 3. Module layout
 
