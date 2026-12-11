@@ -1,6 +1,6 @@
 # Phase 5d — Parse comparison ("why is my parse lower than the top parses?")
 
-**Status:** Draft
+**Status:** 5d-1 to 5d-3 done; 5d-4 built, not deployed
 **Parent plan:** `v2-rebuild.md` (Phase 5)
 **Depends on:** Phase 5c WCL client + rankings (`src/apis/warcraftlogs/`, `src/sync/wcl/rankings.ts`)
 **Goal:** given a Warcraft Logs report URL and a player name, pull the top
@@ -1027,6 +1027,74 @@ hedging or general-knowledge phrases.
 - The build share counts talent names, not points; a wholesale
   different build in few nodes could stay under 20%.
 
+### 2.15 Discord `/zzparse` (5d-4, built 2026-12-10, not deployed)
+
+```
+/zzparse report:<url> player:<name> [top:<5-25>] [ilvl_bracket:<bool>]
+```
+
+`ilvl_bracket` kept: the pipeline still supports it (`loadZoneBrackets`,
+bracket in the rankings cache key).
+
+- **One code path** (`src/parse/run.ts`, `runParseAnalysis`): the old
+  body of `scripts/parse.ts`. The CLI keeps args, stdout/stderr, the
+  report file and stats; the bot keeps Discord. `onProgress` stages:
+  `fetching-log`, `finding-tops` (with loaded/wanted, repeated as parses
+  load), `game-data`, `analyzing`. `analyze` is swappable (dry runs). The
+  CLI's `--no-llm` Ultrazord report was byte-identical before and after.
+- **Typed errors** (`src/parse/errors.ts`): `ParseInputError` with a kind
+  (bad-url, report-not-found, fight-not-found, no-kills, trash-fight,
+  player-not-found + player list, unknown-spec, no-rankings) and
+  `AnalysisError` around the Anthropic call. Messages unchanged for the
+  CLI. An empty top set is now `no-rankings` instead of a compare over
+  nothing.
+- **Command** (`src/commands/zzparse.ts`, pure parts in
+  `zzparse-core.ts`, queue in `serial-queue.ts`): deferReply, then
+  progress edits (same-stage edits throttled to one per 2s, serialized,
+  dropped after the final reply). Final reply = header line (player,
+  spec, hero tree, boss, difficulty, kill/wipe, set label: "vs top 10
+  San'layn parses", "vs 3 Voidweaver parses (small sample)", "vs top 10
+  parses (mixed hero trees)") + the summary cut at a bullet boundary to
+  ≤ 2,000 chars + a `-#` note; the full report (analysis, tables,
+  post-check) attached as `zzparse-<player>-<code>-<fight>.md`
+  (ASCII-folded name).
+- **Limits:** one run at a time per process (`SerialQueue`, max 5;
+  position shown and updated). Before each run, WCL `rateLimitData`; under
+  600 points left → refusal with the reset as `<t:…:R>`. Hard timeout 12
+  min from the command (tokens last 15); a run that outlives it keeps its
+  queue slot so WCL calls never overlap; a queued run past its deadline
+  is skipped.
+- **Errors:** fixed friendly text per error kind, WCL 429, other WCL
+  errors, Anthropic failure, timeout; raw messages and stacks only in the
+  server log. Player-not-found lists the fight's players (≤ 900 chars).
+- **Mentions:** `allowedMentions: { parse: [] }` as the Client default
+  and on every `/zzparse` editReply (`replyPayload`), since replies echo
+  the player option, log names and the LLM summary (security review).
+- **Env:** `src/config/bot-env.ts` (used by `env.ts`) requires
+  WCL_CLIENT_ID/SECRET and BLIZZARD_CLIENT_ID/SECRET for the bot; CLI
+  scripts unchanged.
+- **Docker:** the final stage now copies `data/` (blizz indexes + item
+  cache; `data/vectra/` when built) and `kb/wow/_abilities/`; creates
+  `data/wcl-cache/`. `.dockerignore` skips `.git`, `.claude`, `dist`,
+  `tmp`, `.env.*`, the local `data/wcl-cache/`. Image not built locally
+  (Docker daemon not running).
+- **Found on the way:** `node dist/index.js` crashed at import
+  (`ERR_UNSUPPORTED_DIR_IMPORT` in voyageai 0.2.1's ESM build; tsx hides
+  it). `embed.ts` now loads voyageai's CommonJS build via
+  `createRequire`. Also: `data/vectra/` is not in git (README says it
+  is), so `/zz` in a fresh image fails until `npm run build:kb` is run
+  before deploying.
+
+**Dry run** (`npm run zzparse:dry`, fake interactions, all WCL reads
+cache hits): Ultrazord with Opus (~40s, 14,245 in / 4,724 out, ~$0.15;
+summary 1,144 chars, final message 1,322 chars, attachment 26,856
+bytes, no post-check warnings); Celna stubbed while queued behind it
+(position 1, then progress, 3-parse small-sample header); a stub summary
+over 2,000 chars cut to 1,954 at a bullet; "Nobody"/"@everyone" list the
+14 players; `fight=2` → trash message; a wowhead URL → bad-link message.
+`dist/` smoke: `commands/zz.js` and `zzparse.js` import, a `--no-llm`
+run from `dist/parse/run.js` completes.
+
 ## 3. Module layout
 
 ```
@@ -1043,11 +1111,16 @@ src/parse/
   blizzard-data.ts  item, item-set and spell lookups + data/blizz/cache (2.14)
   tooltips.ts       ability-file tooltips by class and name (2.14)
   game-data.ts      game data section + build framing (pure, 2.14)
+  run.ts            runParseAnalysis: the shared CLI/bot code path (2.15)
+  errors.ts         ParseInputError (kinds) + AnalysisError (2.15)
   __tests__/        url, profile, compare, render, prompt, items, game-data, tooltips (fixtures from real cached responses)
 scripts/
   parse.ts          CLI entrypoint (npm run parse)
+  zzparse-dry.ts    /zzparse handler against fake interactions (npm run zzparse:dry)
 src/commands/
-  zzparse.ts        5d-4 only
+  zzparse.ts        /zzparse discord.js wrapper (5d-4)
+  zzparse-core.ts   options, header/summary/progress formatting, error mapping (pure)
+  serial-queue.ts   one-at-a-time run queue
 ```
 
 **Env gotcha:** `src/config/env.ts` likely requires Discord vars at
@@ -1072,6 +1145,7 @@ Done: `wcl-env.ts` (5d-1) and `anthropic-env.ts` (5d-3).
   agrees with what we'd conclude by hand.
 - **5d-4 — Discord `/zzparse`.** Command + register + deferReply +
   file attachment + deploy. Separate PR after the CLI is tuned.
+  **Built and dry-run locally (2.15); not registered, not deployed.**
 
 ## 5. Branch
 
