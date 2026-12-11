@@ -251,7 +251,8 @@ describe('buildProfile: composite damage rows', () => {
         entry('Shadow Bolt', 686, 1_086_457),
       ]),
       // A pet row never lists itself: Felstorm damage stays on the pet.
-      entry('Summon Felguard', 30_146, 2_059_901, [
+      // The Felguard's row carries its random name and the summon id.
+      entry('Neelkrill', 30_146, 2_059_901, [
         entry('Melee', 1, 1_108_027),
         entry('Felstorm', 89_753, 951_874),
       ]),
@@ -274,6 +275,15 @@ describe('buildProfile: composite damage rows', () => {
     expect(byName('Infernal Bolt')).toBeUndefined();
     expect(byName('Summon Felguard')?.amount).toBe(2_059_901);
     expect(byName('Felstorm')).toMatchObject({ casts: 3, amount: 0 });
+  });
+
+  it('names a permanent pet row after its summon, not its random name', () => {
+    expect(byName('Neelkrill')).toBeUndefined();
+    expect(byName('Summon Felguard')).toMatchObject({
+      id: 30_146,
+      casts: 0,
+      amount: 2_059_901,
+    });
   });
 
   it('keeps the fight total unchanged', () => {

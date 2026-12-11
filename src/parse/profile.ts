@@ -215,6 +215,28 @@ export function detectHeroTree(
 }
 
 /**
+ * Summon spell id → row name, for permanent pets. WCL names a permanent
+ * pet's damage row after the pet's own random name (a Felguard called
+ * Neelkrill, a Felhunter called Luuphom) with the summon spell id as
+ * the row's guid, so the same demon never lined up across parses: the
+ * target's "Neelkrill" read as an ability no top used. Keyed by the
+ * guid, so the row is named after the summon. Sayaad rows already come
+ * named "Summon Sayaad"; listed so all warlock demons read alike.
+ *
+ * Warlock demons only, seen in Midnight logs (2026-12). Temporary pets
+ * (Wild Imps, Dreadstalkers, Raise Dead's ghoul) are already named
+ * after their spell. Hunter pets and the Unholy ghoul probably have the
+ * same problem but no log has shown their guids yet.
+ */
+export const PERMANENT_PET_SUMMONS: Readonly<Record<number, string>> = {
+  688: 'Summon Imp',
+  691: 'Summon Felhunter',
+  697: 'Summon Voidwalker',
+  30146: 'Summon Felguard',
+  366222: 'Summon Sayaad',
+};
+
+/**
  * Merge the Casts and DamageDone/Healing tables by ability *name*: the
  * same spell often has different ids in the two tables (cast id vs
  * damage-effect id), so joining on id would split one ability in two.
@@ -257,7 +279,8 @@ function buildAbilities(
       get(sub.name, sub.guid, sub.abilityIcon).amount += sub.total;
       rest -= sub.total;
     }
-    get(e.name, e.guid, e.abilityIcon).amount += rest;
+    const name = PERMANENT_PET_SUMMONS[e.guid] ?? e.name;
+    get(name, e.guid, e.abilityIcon).amount += rest;
   }
 
   const castTimesById = new Map<number, number[]>();
