@@ -1,43 +1,15 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { wclEnv } from '../src/config/wcl-env.js';
 import { blizzardRequestCount } from '../src/apis/blizzard/index.js';
-import {
-  createBlizzardCache,
-  loadItemCatalog,
-  loadSpellInfo,
-} from '../src/parse/blizzard-data.js';
-import { ignoredBuffs } from '../src/parse/buffs.js';
-import {
-  selectGameData,
-  unexplainedAuras,
-  type SpellInfo,
-} from '../src/parse/game-data.js';
-import type { ItemCatalog } from '../src/parse/items.js';
-import { loadTooltipIndex } from '../src/parse/tooltips.js';
-import { createCache, hoursToMs } from '../src/parse/cache.js';
-import { compare, heroAbilityTrees } from '../src/parse/compare.js';
+import type { Completion } from '../src/llm/anthropic.js';
 import { loadRateLimit, type RateLimit } from '../src/parse/fetch.js';
-import { DEFAULT_PAGE_CAP, loadComparisonSet } from '../src/parse/pipeline.js';
-import { postCheck } from '../src/parse/postcheck.js';
-import { renderReport } from '../src/parse/render.js';
-import { clampTop } from '../src/parse/resolve.js';
-import { classTalentNames } from '../src/parse/sources.js';
-import { parseReportUrl } from '../src/parse/url.js';
-import { loadTalentIndex } from '../src/sync/wcl/talent-index.js';
+import { DEFAULT_PAGE_CAP } from '../src/parse/pipeline.js';
 import {
-  ANALYSIS_MAX_TOKENS,
-  ANALYSIS_MODEL,
-  completeWithUsage,
-  type Completion,
-} from '../src/llm/anthropic.js';
-import {
-  buildParseAnalysisPrompt,
-  splitAnalysis,
-  SUMMARY_DELIMITER,
   SUMMARY_MAX_CHARS,
   SUMMARY_TARGET_CHARS,
 } from '../src/parse/prompt.js';
+import { clampTop } from '../src/parse/resolve.js';
+import { runParseAnalysis } from '../src/parse/run.js';
 
 const USAGE =
   'Usage: npm run parse -- <wcl-report-url> <player-name> [--top N] [--page-cap N] [--ilvl-bracket] [--no-llm] [--model <id>] [--refresh]';
@@ -118,25 +90,6 @@ function costLine(c: Completion): string {
   return `Anthropic: ${c.model}, ${tokens}, ~$${usd.toFixed(3)}`;
 }
 
-function analysisMarkdown(c: Completion, tables: string): string {
-  const { summary, breakdown } = splitAnalysis(c.text);
-  return [
-    `# Parse analysis (${c.model})`,
-    '',
-    '## Summary',
-    '',
-    summary,
-    '',
-    SUMMARY_DELIMITER,
-    '',
-    breakdown || '_(no full breakdown returned)_',
-    '',
-    '---',
-    '',
-    tables,
-  ].join('\n');
-}
-
 async function rateLimitOrNull(): Promise<RateLimit | null> {
   try {
     return await loadRateLimit();
@@ -153,25 +106,25 @@ function reportFileName(code: string, fightId: number, player: string): string {
 
 async function main(): Promise<void> {
   const args = parseArgs();
-  const report = parseReportUrl(args.url);
-  const cache = createCache({ refresh: args.refresh });
-  const ctx = {
-    cache,
-    parseTtlMs: hoursToMs(wclEnv.WCL_CACHE_TTL_PARSE_HOURS),
-    rankingsTtlMs: hoursToMs(wclEnv.WCL_CACHE_TTL_RANKINGS_HOURS),
-  };
-  const talentIndex = await loadTalentIndex();
   const before = await rateLimitOrNull();
 
-  const set = await loadComparisonSet(ctx, {
-    report,
+  const run = await runParseAnalysis({
+    url: args.url,
     player: args.player,
     top: args.top,
     pageCap: args.pageCap,
     ilvlBracket: args.ilvlBracket,
-    talentIndex,
+    noLlm: args.noLlm,
+    refresh: args.refresh,
+    ...(args.model !== null ? { model: args.model } : {}),
     log: (m) => console.error(m),
+    onProgress: (p) => {
+      if (p.stage === 'analyzing') {
+        console.error(`Running analysis with ${p.model}...`);
+      }
+    },
   });
+  const { set } = run;
   for (const w of set.warnings) console.error(`WARNING: ${w}`);
   for (const s of set.skipped) {
     console.error(
@@ -179,85 +132,13 @@ async function main(): Promise<void> {
     );
   }
 
-  const blizzCache = createBlizzardCache();
-  const profiles = [set.target.profile, ...set.tops.map((t) => t.profile)];
-  let items: ItemCatalog | undefined;
-  try {
-    items = await loadItemCatalog(blizzCache, profiles);
-  } catch (err) {
-    console.error(
-      `WARNING: item data unavailable (${(err as Error).message}); item effects fall back to icons`,
-    );
-  }
-
-  const result = compare({
-    target: set.target.profile,
-    tops: set.tops.map((t) => t.profile),
-    setKind: set.setKind,
-    ...(set.setNote !== undefined ? { setNote: set.setNote } : {}),
-    scan: set.scan,
-    buildChoice: set.buildChoice,
-    heroAbilityTrees: heroAbilityTrees(talentIndex, set.spec.classSlug),
-    role: set.spec.role,
-    ...(set.healerFilter ? { healerFilter: set.healerFilter } : {}),
-    classTalents: classTalentNames(talentIndex, set.spec.classSlug),
-    ignoredBuffs: ignoredBuffs(
-      talentIndex,
-      set.spec.classSlug,
-      set.target.profile,
-    ),
-    ...(items ? { items } : {}),
-  });
-  const tooltips = await loadTooltipIndex();
-  let spells = new Map<number, SpellInfo | null>();
-  try {
-    spells = await loadSpellInfo(
-      blizzCache,
-      unexplainedAuras(result).flatMap((a) => (a.id !== null ? [a.id] : [])),
-    );
-  } catch (err) {
-    console.error(
-      `WARNING: spell tooltips unavailable (${(err as Error).message})`,
-    );
-  }
-  result.gameData = selectGameData({
-    result,
-    classSlug: set.spec.classSlug,
-    target: set.target.profile,
-    tops: set.tops.map((t) => t.profile),
-    tooltips,
-    items: items ?? null,
-    spells,
-  });
-
-  const renderCtx = {
-    className: set.spec.className,
-    specName: set.spec.specName,
-    bossName: set.fight.name,
-    difficulty: set.fight.difficulty ?? 0,
-    kill: set.fight.kill === true,
-    metric: set.spec.metric,
-  };
-  const tables = renderReport(result, renderCtx);
-
-  let markdown = tables;
-  if (args.noLlm) {
-    console.log(tables);
+  if (!run.analysis) {
+    console.log(run.tables);
   } else {
-    const prompt = buildParseAnalysisPrompt(result, {
-      ...renderCtx,
-      requestedTop: args.top,
-    });
-    const model = args.model ?? ANALYSIS_MODEL;
-    console.error(`Running analysis with ${model}...`);
-    const completion = await completeWithUsage(prompt.system, prompt.user, {
-      model,
-      maxTokens: ANALYSIS_MAX_TOKENS,
-    });
+    const { completion, summary, breakdown, checks } = run.analysis;
     if (completion.stopReason === 'max_tokens') {
       console.error('WARNING: analysis hit max_tokens and is truncated');
     }
-    const { summary, breakdown } = splitAnalysis(completion.text);
     if (breakdown === '') {
       console.error('WARNING: no summary delimiter in the analysis output');
     }
@@ -268,24 +149,14 @@ async function main(): Promise<void> {
     }
     console.log(summary);
     console.error(costLine(completion));
-    markdown = analysisMarkdown(completion, tables);
-    const checks = postCheck(summary, completion.text, prompt.user);
-    for (const w of checks)
+    for (const w of checks) {
       console.error(`POST-CHECK (${w.kind}): ${w.message}`);
-    if (checks.length > 0) {
-      markdown += [
-        '',
-        '## Post-check (automated, warnings only)',
-        '',
-        ...checks.map((w) => `- ${w.kind}: ${w.message}`),
-        '',
-      ].join('\n');
     }
   }
 
   await mkdir(REPORT_DIR, { recursive: true });
   const base = reportFileName(
-    report.code,
+    run.report.code,
     set.fight.id,
     set.target.profile.player,
   );
@@ -296,14 +167,14 @@ async function main(): Promise<void> {
       ? base.replace(/\.md$/, `-${args.model}.md`)
       : base,
   );
-  await writeFile(path, markdown);
+  await writeFile(path, run.markdown);
   console.error(`\nReport written to ${path}`);
 
-  const s = cache.stats();
+  const s = run.wclCache;
   console.error(
     `WCL cache: ${s.hits} hit, ${s.misses} miss, ${s.expired} expired, ${s.staleFallbacks} stale-fallback`,
   );
-  const b = blizzCache.stats();
+  const b = run.blizzardCache;
   console.error(
     `Blizzard data: ${b.hits} cached, ${b.misses + b.expired} loaded, ${blizzardRequestCount()} API requests`,
   );

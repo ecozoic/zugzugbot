@@ -6,6 +6,7 @@ import type {
   ZoneBrackets,
 } from '../apis/warcraftlogs/index.js';
 import { SPECS, type SpecEntry } from '../sync/wcl/specs.js';
+import { ParseInputError } from './errors.js';
 
 export interface SelectedFight {
   fight: ReportFight;
@@ -25,7 +26,8 @@ export function selectFight(
     const kills = fights.filter((f) => f.encounterID > 0 && f.kill === true);
     const last = kills[kills.length - 1];
     if (!last) {
-      throw new Error(
+      throw new ParseInputError(
+        'no-kills',
         'Report has no boss kills; pass a ?fight=N URL to pick a specific pull',
       );
     }
@@ -33,12 +35,14 @@ export function selectFight(
   }
   const fight = fights.find((f) => f.id === fightId);
   if (!fight) {
-    throw new Error(
+    throw new ParseInputError(
+      'fight-not-found',
       `Fight ${fightId} not in report (fights: ${fights.map((f) => f.id).join(', ')})`,
     );
   }
   if (fight.encounterID === 0) {
-    throw new Error(
+    throw new ParseInputError(
+      'trash-fight',
       `Fight ${fightId} ("${fight.name}") is a trash fight, not a boss encounter`,
     );
   }
@@ -79,11 +83,12 @@ export function findPlayer(
     players.find((p) => p.name.toLowerCase() === wanted) ??
     (folded.length === 1 ? folded[0] : undefined);
   if (!match) {
-    const names = players
-      .map((p) => p.name)
-      .sort()
-      .join(', ');
-    throw new Error(`Player "${name}" not in this fight. Players: ${names}`);
+    const names = players.map((p) => p.name).sort();
+    throw new ParseInputError(
+      'player-not-found',
+      `Player "${name}" not in this fight. Players: ${names.join(', ')}`,
+      names,
+    );
   }
   return match;
 }
@@ -95,7 +100,8 @@ export function resolveSpec(player: PlayerDetail): SpecEntry {
     (s) => s.className === player.type && s.specName === specName,
   );
   if (!spec) {
-    throw new Error(
+    throw new ParseInputError(
+      'unknown-spec',
       `Unknown class/spec for ${player.name}: ${player.type}/${specName ?? '?'}`,
     );
   }

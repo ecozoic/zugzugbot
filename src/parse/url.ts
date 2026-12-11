@@ -1,3 +1,5 @@
+import { ParseInputError } from './errors.js';
+
 export interface ReportUrl {
   code: string;
   fightId: number | 'last';
@@ -18,18 +20,20 @@ export function parseReportUrl(input: string): ReportUrl {
   try {
     url = new URL(input.trim());
   } catch {
-    throw new Error(`Not a valid URL: "${input}"`);
+    throw new ParseInputError('bad-url', `Not a valid URL: "${input}"`);
   }
   if (
     url.hostname !== 'warcraftlogs.com' &&
     !url.hostname.endsWith('.warcraftlogs.com')
   ) {
-    throw new Error(`Not a Warcraft Logs URL: "${input}"`);
+    throw new ParseInputError('bad-url', `Not a Warcraft Logs URL: "${input}"`);
   }
   const match = REPORT_PATH.exec(url.pathname);
   const code = match?.[1];
   if (!code) {
-    throw new Error(
+    throw new ParseInputError(
+      'bad-url',
+
       `Expected a report URL like https://www.warcraftlogs.com/reports/<code>?fight=N, got "${input}"`,
     );
   }
@@ -40,7 +44,9 @@ export function parseReportUrl(input: string): ReportUrl {
     return { code, fightId: 'last' };
   }
   if (!/^\d+$/.test(rawFight)) {
-    throw new Error(
+    throw new ParseInputError(
+      'bad-url',
+
       `fight must be a number or "last", got "${rawFight}" in "${input}"`,
     );
   }

@@ -99,7 +99,29 @@ export interface LoadComparisonSetArgs {
   talentIndex?: TalentIndex;
   /** Progress lines for the CLI. */
   log?: (message: string) => void;
+  /** Coarse stages for `/zzparse`'s progress message. */
+  onProgress?: (progress: ParseProgress) => void;
 }
+
+/**
+ * Run stages, in order. `finding-tops` repeats as parses load
+ * (`loaded` of `wanted`); the last two come from `runParseAnalysis`.
+ */
+export type ParseProgress =
+  | { stage: 'fetching-log' }
+  | {
+      stage: 'finding-tops';
+      player: string;
+      className: string;
+      specName: string;
+      heroTree: string | null;
+      bossName: string;
+      difficulty: number;
+      loaded: number;
+      wanted: number;
+    }
+  | { stage: 'game-data' }
+  | { stage: 'analyzing'; model: string };
 
 /**
  * Execution is compared like with like: any same-tree parse found
@@ -132,9 +154,11 @@ export async function loadComparisonSet(
   args: LoadComparisonSetArgs,
 ): Promise<ComparisonSet> {
   const log = args.log ?? (() => undefined);
+  const onProgress = args.onProgress ?? (() => undefined);
   const { code } = args.report;
   const { pageCap, talentIndex } = args;
 
+  onProgress({ stage: 'fetching-log' });
   const meta = await loadReportMeta(ctx, code);
   const { fight, warnings } = selectFight(meta.fights, args.report.fightId);
   const players = await loadFightPlayers(ctx, code, fight.id);
@@ -175,6 +199,20 @@ export async function loadComparisonSet(
   log(
     `Target: ${player.name} (${spec.specName} ${spec.className}, ${targetTree ?? 'unknown hero tree'}) on ${fight.name}, fight ${fight.id}, difficulty ${fight.difficulty}`,
   );
+  const difficulty = fight.difficulty;
+  const topsProgress = (loaded: number) =>
+    onProgress({
+      stage: 'finding-tops',
+      player: player.name,
+      className: spec.className,
+      specName: spec.specName,
+      heroTree: targetTree,
+      bossName: fight.name,
+      difficulty,
+      loaded,
+      wanted: args.top,
+    });
+  topsProgress(0);
 
   let bracket: number | undefined;
   if (args.ilvlBracket) {
@@ -240,6 +278,7 @@ export async function loadComparisonSet(
           log(
             `  #${rank} ${ranking.name} ${Math.round(ranking.amount)} -> kept`,
           );
+          topsProgress(w.sameTree.length);
         } catch (err) {
           if (isRateLimitError(err)) throw err;
           const reason = (err as Error).message;
@@ -320,6 +359,7 @@ export async function loadComparisonSet(
             warnings,
           ),
         );
+        topsProgress(tops.length);
       } catch (err) {
         if (isRateLimitError(err)) throw err;
         skipped.push({ ranking: row.ranking, reason: (err as Error).message });

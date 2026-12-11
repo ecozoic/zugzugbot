@@ -17,6 +17,7 @@ import type {
 import { fetchEncounterRankings } from '../sync/wcl/rankings.js';
 import type { WclMetric } from '../sync/wcl/specs.js';
 import type { WclCache } from './cache.js';
+import { ParseInputError } from './errors.js';
 import type { RaidContext, RawDebuffData, RawParseData } from './profile.js';
 import { flattenPlayerDetails } from './resolve.js';
 
@@ -66,7 +67,10 @@ export async function loadReportMeta(
     const res = await graphql<ReportMetaResponse>(REPORT_META_QUERY, { code });
     const report = res.reportData.report;
     if (!report) {
-      throw new Error(`Report ${code} not found (private or deleted?)`);
+      throw new ParseInputError(
+        'report-not-found',
+        `Report ${code} not found (private or deleted?)`,
+      );
     }
     return {
       code,
@@ -436,7 +440,8 @@ export async function loadRankings(
       ...(args.filter !== undefined ? { filter: args.filter } : {}),
     });
     if (!blob) {
-      throw new Error(
+      throw new ParseInputError(
+        'no-rankings',
         `No rankings for encounter ${args.encounterId} ${args.className}/${args.specName}`,
       );
     }

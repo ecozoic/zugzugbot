@@ -80,6 +80,9 @@ describe('selectFight', () => {
 
   it('rejects trash fights', () => {
     expect(() => selectFight(fights, 2)).toThrow(/trash/);
+    expect(() => selectFight(fights, 2)).toThrow(
+      expect.objectContaining({ kind: 'trash-fight' }),
+    );
   });
 
   it('allows wipes with a warning', () => {
@@ -106,6 +109,12 @@ describe('findPlayer', () => {
   it('lists the fight players when not found', () => {
     expect(() => findPlayer(players, 'Nobody')).toThrow(
       /Players: Celna, Jameswarren/,
+    );
+    expect(() => findPlayer(players, 'Nobody')).toThrow(
+      expect.objectContaining({
+        kind: 'player-not-found',
+        players: ['Celna', 'Jameswarren'],
+      }),
     );
   });
 
