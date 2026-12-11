@@ -12,6 +12,26 @@ export interface WriteAbilityOptions {
   patch: string;
   syncedAt: string;
   dryRun: boolean;
+  /**
+   * Icon already known from a previous sync. Skips the media request, which
+   * would otherwise be one Blizzard call per ability file (~3,200). `null`
+   * means the previous sync found no icon.
+   */
+  knownIconUrl?: string | null;
+}
+
+/**
+ * The `icon_url` frontmatter value of an ability file written by
+ * `writeAbilityFile`: the URL, `null` for `~`, `undefined` when absent.
+ */
+export function iconUrlFromAbilityFile(
+  content: string,
+): string | null | undefined {
+  const match = /^icon_url: (.*)$/m.exec(content);
+  if (!match?.[1]) return undefined;
+  const raw = match[1].trim();
+  if (raw === '~') return null;
+  return raw.startsWith('"') ? (JSON.parse(raw) as string) : raw;
 }
 
 export interface WriteAbilityResult {
@@ -23,16 +43,18 @@ export interface WriteAbilityResult {
 export async function writeAbilityFile(
   opts: WriteAbilityOptions,
 ): Promise<WriteAbilityResult> {
-  const { ref, patch, syncedAt, dryRun } = opts;
+  const { ref, patch, syncedAt, dryRun, knownIconUrl } = opts;
 
-  let iconUrl: string | undefined;
-  try {
-    const media = await fetchStatic<SpellMediaResponse>(
-      `/data/wow/media/spell/${ref.spellId}`,
-    );
-    iconUrl = media.assets.find((a) => a.key === 'icon')?.value;
-  } catch {
-    // 404 on media — many spells lack icons. Continue without.
+  let iconUrl: string | undefined = knownIconUrl ?? undefined;
+  if (knownIconUrl === undefined) {
+    try {
+      const media = await fetchStatic<SpellMediaResponse>(
+        `/data/wow/media/spell/${ref.spellId}`,
+      );
+      iconUrl = media.assets.find((a) => a.key === 'icon')?.value;
+    } catch {
+      // 404 on media — many spells lack icons. Continue without.
+    }
   }
 
   const normalized = normalizeSpellName(ref.spellName);

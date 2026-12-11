@@ -1,4 +1,4 @@
-export { fetchStatic } from './client.js';
+export { blizzardRequestCount, fetchStatic } from './client.js';
 export type {
   PlayableClassIndexResponse,
   PlayableClassResponse,

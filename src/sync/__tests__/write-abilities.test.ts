@@ -15,7 +15,10 @@ vi.mock('node:fs/promises', () => ({
   mkdir: (...args: unknown[]) => mkdirMock(...args),
 }));
 
-import { writeAbilityFile } from '../write-abilities.js';
+import {
+  iconUrlFromAbilityFile,
+  writeAbilityFile,
+} from '../write-abilities.js';
 
 const SPELL_ID = 255937;
 const SYNCED_AT = '2026-04-26T18:00:00Z';
@@ -233,6 +236,30 @@ describe('writeAbilityFile', () => {
     expect(result.ok).toBe(true);
     expect(writeFileMock).not.toHaveBeenCalled();
     expect(mkdirMock).not.toHaveBeenCalled();
+  });
+
+  it('uses a known icon without fetching media', async () => {
+    withMediaResponse(new Error('should not be called'));
+
+    await writeAbilityFile({
+      ref: baseRef,
+      patch: PATCH,
+      syncedAt: SYNCED_AT,
+      dryRun: false,
+      knownIconUrl: 'https://example.test/icon.jpg',
+    });
+
+    expect(fetchStaticMock).not.toHaveBeenCalled();
+    const [, content] = writeFileMock.mock.calls[0]!;
+    expect(content).toContain('icon_url: "https://example.test/icon.jpg"');
+  });
+
+  it('reads the icon back from a written file', () => {
+    expect(
+      iconUrlFromAbilityFile('---\nicon_url: "https://x.test/a.jpg"\n---'),
+    ).toBe('https://x.test/a.jpg');
+    expect(iconUrlFromAbilityFile('---\nicon_url: ~\n---')).toBeNull();
+    expect(iconUrlFromAbilityFile('---\ngame: wow\n---')).toBeUndefined();
   });
 
   it('produces filename keyed by spell id and normalized name', async () => {

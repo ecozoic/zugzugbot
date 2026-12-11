@@ -5,11 +5,19 @@ import {
   type SpellRef,
   type TalentRef,
 } from '../src/sync/walk-catalog.js';
-import { writeAbilityFile } from '../src/sync/write-abilities.js';
+import { readdir, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  iconUrlFromAbilityFile,
+  writeAbilityFile,
+} from '../src/sync/write-abilities.js';
 import { writeSpellIndex } from '../src/sync/build-spell-index.js';
 import { writeTalentIndex } from '../src/sync/build-talent-index.js';
 import { loadOverrides } from '../src/sync/load-overrides.js';
-import { fetchStatic } from '../src/apis/blizzard/index.js';
+import {
+  blizzardRequestCount,
+  fetchStatic,
+} from '../src/apis/blizzard/index.js';
 import type { SpellResponse } from '../src/apis/blizzard/index.js';
 
 interface Args {
@@ -21,9 +29,32 @@ interface Args {
   patch: string;
 }
 
-const DEFAULT_PATCH = '12.0.5';
+const DEFAULT_PATCH = '12.1.7';
 const POOL_SIZE = 8;
 const OVERRIDES_PATH = 'kb/wow/_overrides.json';
+const ABILITIES_DIR = 'kb/wow/_abilities';
+
+/** Existing ability files: filename list and spell id → icon url. */
+async function readExistingAbilities(): Promise<{
+  filenames: string[];
+  icons: Map<number, string | null>;
+}> {
+  let filenames: string[] = [];
+  try {
+    filenames = (await readdir(ABILITIES_DIR)).filter((f) => f.endsWith('.md'));
+  } catch {
+    return { filenames, icons: new Map() };
+  }
+  const icons = new Map<number, string | null>();
+  for (const filename of filenames) {
+    const id = Number(filename.split('-')[0]);
+    if (!Number.isFinite(id)) continue;
+    const content = await readFile(path.join(ABILITIES_DIR, filename), 'utf-8');
+    const icon = iconUrlFromAbilityFile(content);
+    if (icon !== undefined) icons.set(id, icon);
+  }
+  return { filenames, icons };
+}
 
 function parseArgs(): Args {
   const argv = process.argv.slice(2);
@@ -207,6 +238,8 @@ async function main(): Promise<void> {
   const warnings: string[] = [];
   let written = 0;
   let failed = 0;
+  const existing = await readExistingAbilities();
+  const writtenNames = new Set<string>();
 
   const entries: Array<[number, SpellRef]> = [...catalog.entries()];
   const workers = Array.from({ length: POOL_SIZE }, async () => {
@@ -214,13 +247,16 @@ async function main(): Promise<void> {
       const next = entries.shift();
       if (!next) return;
       const [, ref] = next;
+      const knownIconUrl = existing.icons.get(ref.spellId);
       try {
         const result = await writeAbilityFile({
           ref,
           patch: args.patch,
           syncedAt,
           dryRun: args.dryRun,
+          ...(knownIconUrl !== undefined ? { knownIconUrl } : {}),
         });
+        writtenNames.add(result.filename);
         written++;
         if (result.warning) warnings.push(result.warning);
       } catch (err) {
@@ -236,6 +272,15 @@ async function main(): Promise<void> {
   if (!args.dryRun && !filtered) {
     await writeSpellIndex(catalog, { syncedAt, patch: args.patch });
     await writeTalentIndex(walkedTalents, { syncedAt, patch: args.patch });
+    // Spells gone from the talent trees (or renamed, which changes the
+    // filename) would otherwise linger in the KB with old text.
+    const stale =
+      failed > 0 ? [] : existing.filenames.filter((f) => !writtenNames.has(f));
+    for (const f of stale) await rm(path.join(ABILITIES_DIR, f));
+    console.log(`\nRemoved ${stale.length} stale ability files.`);
+    if (stale.length > 0) {
+      console.log(`  ${stale.slice(0, 20).join(', ')}`);
+    }
   } else if (!args.dryRun && filtered) {
     console.log(
       '\n[skipped index write — filtered run; rerun without filters to refresh spell-index.json + talent-index.json]',
@@ -245,6 +290,7 @@ async function main(): Promise<void> {
   console.log(
     `\nWrote ${written} ability files (${failed} failed, ${warnings.length} warnings).`,
   );
+  console.log(`Blizzard API requests: ${blizzardRequestCount()}.`);
   if (warnings.length > 0) {
     console.log('\nWarnings:');
     warnings.slice(0, 50).forEach((w) => console.log(`  - ${w}`));
