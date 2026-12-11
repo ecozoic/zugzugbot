@@ -5,6 +5,7 @@ import type {
   CombatantInfoData,
   CombatantInfoGearItem,
   DeathsTable,
+  TableAbilityEntry,
 } from '../apis/warcraftlogs/index.js';
 import { summarizeHeroTrees } from '../sync/wcl/aggregate.js';
 import { extractLoadout, TRINKET_SLOTS } from '../sync/wcl/loadouts.js';
@@ -249,8 +250,14 @@ function buildAbilities(
     acc.castIds.add(e.guid);
     acc.casts += e.total;
   }
+  const castNames = new Set(raw.casts.data.entries.map((e) => e.name));
   for (const e of raw.amountTable.data.entries) {
-    get(e.name, e.guid, e.abilityIcon).amount += e.total;
+    let rest = e.total;
+    for (const sub of splitSubentries(e, castNames)) {
+      get(sub.name, sub.guid, sub.abilityIcon).amount += sub.total;
+      rest -= sub.total;
+    }
+    get(e.name, e.guid, e.abilityIcon).amount += rest;
   }
 
   const castTimesById = new Map<number, number[]>();
@@ -276,6 +283,27 @@ function buildAbilities(
       ...(a.icon ? { icon: a.icon } : {}),
     }))
     .sort((a, b) => b.amount - a.amount || b.casts - a.casts);
+}
+
+/**
+ * Subentries of a damage/healing row that are spells of their own.
+ * WCL folds related spells into one row: Hand of Gul'dan holds
+ * Ruination, which Diabolists cast as its own button, so the Ruination
+ * cast would read as non-damaging and Hand of Gul'dan's damage per cast
+ * would be inflated. A subentry is split out when the row is a spell
+ * family (one subentry carries the row's own name) and the player cast
+ * a spell of the subentry's name. Pet rows (a Felguard's Felstorm,
+ * Dancing Rune Weapon copying Death Strike) never list their own name,
+ * so pet damage stays on the pet. Subentries never cast (Infernal Bolt
+ * is logged as a Shadow Bolt cast) stay merged.
+ */
+export function splitSubentries(
+  entry: TableAbilityEntry,
+  castNames: Set<string>,
+): TableAbilityEntry[] {
+  const subs = entry.subentries ?? [];
+  if (!subs.some((s) => s.name === entry.name)) return [];
+  return subs.filter((s) => s.name !== entry.name && castNames.has(s.name));
 }
 
 /**

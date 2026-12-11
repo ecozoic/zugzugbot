@@ -118,6 +118,12 @@ export interface TableAbilityEntry {
   abilityIcon?: string;
   uses?: number;
   sources?: Array<{ name: string; type: string }>;
+  /**
+   * DamageDone/Healing only: what WCL folded into this row. A spell
+   * family lists itself plus related spells (Hand of Gul'dan holds Hand
+   * of Gul'dan and Ruination); a pet row lists the pet's attacks.
+   */
+  subentries?: TableAbilityEntry[];
 }
 
 export interface AbilityTable {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import type { TableAbilityEntry } from '../../apis/warcraftlogs/index.js';
 import {
   buildTalentIndex,
   loadTalentIndex,
@@ -210,6 +211,74 @@ describe('buildProfile (real Celna parse)', () => {
         celna.raw,
       ),
     ).toThrow(/duration/);
+  });
+});
+
+describe('buildProfile: composite damage rows', () => {
+  // Shapes and totals from Syphin, Diabolist Demonology (VwnQy1WM7pAbKzg4#1).
+  const entry = (
+    name: string,
+    guid: number,
+    total: number,
+    subentries?: TableAbilityEntry[],
+  ): TableAbilityEntry => ({
+    name,
+    guid,
+    type: 32,
+    total,
+    ...(subentries ? { subentries } : {}),
+  });
+  const table = (entries: TableAbilityEntry[]) => ({
+    data: { entries, totalTime: 330_000 },
+  });
+  const raw: RawParseData = {
+    ...celna.raw,
+    castEvents: [],
+    casts: table([
+      entry("Hand of Gul'dan", 105_174, 64),
+      entry('Ruination', 434_635, 6),
+      entry('Shadow Bolt', 686, 37),
+      entry('Felstorm', 89_751, 3),
+    ]),
+    amountTable: table([
+      entry("Hand of Gul'dan", 105_174, 2_340_658, [
+        entry("Hand of Gul'dan", 86_040, 1_382_694),
+        entry('Ruination', 434_636, 957_964),
+      ]),
+      // Infernal Bolt is logged as a Shadow Bolt cast: stays merged.
+      entry('Shadow Bolt', 686, 2_774_901, [
+        entry('Infernal Bolt', 434_506, 1_688_444),
+        entry('Shadow Bolt', 686, 1_086_457),
+      ]),
+      // A pet row never lists itself: Felstorm damage stays on the pet.
+      entry('Summon Felguard', 30_146, 2_059_901, [
+        entry('Melee', 1, 1_108_027),
+        entry('Felstorm', 89_753, 951_874),
+      ]),
+    ]),
+  };
+  const ref = { ...celna.ref, fightEndMs: celna.ref.fightStartMs + 330_000 };
+  const p = buildProfile(ref, raw);
+  const byName = (name: string) => p.abilities.find((a) => a.name === name);
+
+  it('splits a separately cast spell out of its family row', () => {
+    expect(byName('Ruination')).toMatchObject({ casts: 6, amount: 957_964 });
+    expect(byName("Hand of Gul'dan")).toMatchObject({
+      casts: 64,
+      amount: 1_382_694,
+    });
+  });
+
+  it('keeps never-cast subentries and pet attacks on their row', () => {
+    expect(byName('Shadow Bolt')?.amount).toBe(2_774_901);
+    expect(byName('Infernal Bolt')).toBeUndefined();
+    expect(byName('Summon Felguard')?.amount).toBe(2_059_901);
+    expect(byName('Felstorm')).toMatchObject({ casts: 3, amount: 0 });
+  });
+
+  it('keeps the fight total unchanged', () => {
+    const total = p.abilities.reduce((s, a) => s + a.amount, 0);
+    expect(total).toBe(2_340_658 + 2_774_901 + 2_059_901);
   });
 });
 
