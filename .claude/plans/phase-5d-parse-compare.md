@@ -491,6 +491,18 @@ Requested 2026-12-10, all generic and checked on the same four logs
     Also fixed: a buff name with several aura ids (Voidfall ×3) was
     counted once per id, which put Holy Bulwark / Stampeding Roar into
     the "not scored" list on the strength of duplicate auras.
+- **Secondary consumable buffs** (`consumableSlots` in
+  `consumables.ts`). Liquid Luster also applies Lustrous Gleam (own id
+  1295147, a spell icon, no "potion" in the name), which read as a buff
+  Syphin "never had" (7/10 tops). Profiles now keep each buff's band
+  start times (`ProfileBuff.bandStartsMs`). A buff joins a consumable's
+  slot when no parse casts it, some parse applies it in combat, and in
+  every parse that has it a consumable buff of one slot has the same
+  uptime (±1pp) and starts with each in-combat application (≤ 1s).
+  In-combat only, because flask/food/rune start at the pull with every
+  other pre-pull aura; "every parse" and "never cast" keep out an
+  on-use trinket pressed with the potion. Only Lustrous Gleam moved in
+  the four sets; consumable rows are unchanged.
 
 Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
 it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff

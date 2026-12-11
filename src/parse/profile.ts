@@ -89,6 +89,8 @@ export interface ProfileBuff {
   uptimePct: number;
   /** WCL aura icon; a potion's buff carries the potion's item icon. */
   icon?: string;
+  /** When each application started, ms from fight start (≤ 0 for pre-pull). */
+  bandStartsMs?: number[];
 }
 
 export interface ProfileTalent {
@@ -151,6 +153,11 @@ export function buildProfile(
         name: a.name,
         uptimePct: Math.min(100, (a.totalUptime / durationMs) * 100),
         ...(a.abilityIcon ? { icon: a.abilityIcon } : {}),
+        ...(a.bands && a.bands.length > 0
+          ? {
+              bandStartsMs: a.bands.map((b) => b.startTime - ref.fightStartMs),
+            }
+          : {}),
       }))
       .sort((a, b) => b.uptimePct - a.uptimePct),
     deaths: raw.deaths.data.entries.map((d) => {

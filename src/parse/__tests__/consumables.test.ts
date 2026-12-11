@@ -3,6 +3,7 @@ import {
   compareConsumables,
   consumableNames,
   consumableSlot,
+  consumableSlots,
 } from '../consumables.js';
 import { buildProfile, type ParseProfile } from '../profile.js';
 import { fakeProfile, loadFixture, realTalentIndex } from './helpers.js';
@@ -142,6 +143,102 @@ describe('compareConsumables', () => {
       topsWith: 2,
       flagged: true,
     });
+  });
+
+  // Syphin's tops (VwnQy1WM7pAbKzg4#1): Liquid Luster (1295132) also
+  // applies Lustrous Gleam (1295147, spell icon), same starts and uptime.
+  const lusterIcon = 'inv_121_professions_alchemy_potion_amani_blue.jpg';
+  const luster = (starts: number[], uptimePct: number, cast: boolean) =>
+    fakeProfile({
+      abilities: cast
+        ? [{ name: 'Liquid Luster', castTimesMs: starts, icon: lusterIcon }]
+        : [],
+      buffUptimes: [
+        {
+          id: 1235111,
+          name: 'Flask of the Shattered Sun',
+          uptimePct: 100,
+          bandStartsMs: [-2_000],
+        },
+        {
+          id: 1295132,
+          name: 'Liquid Luster',
+          uptimePct,
+          icon: lusterIcon,
+          bandStartsMs: starts,
+        },
+        {
+          id: 1295147,
+          name: 'Lustrous Gleam',
+          uptimePct,
+          icon: 'ability_malkorok_blightofyshaarj_yellow.jpg',
+          bandStartsMs: starts.map((s) => s + 2),
+        },
+      ],
+    });
+
+  it('puts a potion’s secondary buff (Lustrous Gleam) in the potion slot', () => {
+    // 닭콤: two potions; Dodepmaster: pre-pull, no cast.
+    const tops = [
+      luster([3_000, 317_000], 12.2, true),
+      luster([0], 10.1, false),
+      luster([5_000], 9.8, true),
+    ];
+    const slots = consumableSlots(tops);
+    expect(slots.get('Lustrous Gleam')).toBe('potion');
+    expect(slots.get('Liquid Luster')).toBe('potion');
+    expect(consumableNames(tops)).toContain('Lustrous Gleam');
+    const potion = compareConsumables(fakeProfile(), tops).find(
+      (r) => r.slot === 'potion',
+    );
+    expect(potion).toMatchObject({ median: 1, topsWith: 3 });
+  });
+
+  it('keeps a buff that only sometimes starts with the potion out', () => {
+    // A trinket proc that fired with the potion once, and alone in
+    // another parse (no potion there), is not the potion's.
+    const withPot = luster([4_000], 10, true);
+    withPot.buffUptimes.push({
+      id: 9,
+      name: 'Trinket Proc',
+      uptimePct: 10,
+      bandStartsMs: [4_000],
+    });
+    const alone = fakeProfile({
+      buffUptimes: [
+        { id: 9, name: 'Trinket Proc', uptimePct: 6, bandStartsMs: [90_000] },
+      ],
+    });
+    expect(consumableSlots([withPot, alone]).has('Trinket Proc')).toBe(false);
+    // A cast buff (on-use trinket pressed with the potion) is never one.
+    const used = luster([4_000], 10, true);
+    used.abilities.push({
+      id: 8,
+      name: 'On Use',
+      casts: 1,
+      cpm: 0,
+      amount: 0,
+      sharePct: 0,
+      castTimesMs: [4_000],
+    });
+    used.buffUptimes.push({
+      id: 8,
+      name: 'On Use',
+      uptimePct: 10,
+      bandStartsMs: [4_000],
+    });
+    expect(consumableSlots([used]).has('On Use')).toBe(false);
+  });
+
+  it('does not tie pre-pull auras to the flask', () => {
+    const p = luster([4_000], 10, true);
+    p.buffUptimes.push({
+      id: 7,
+      name: 'Fury of the Dead',
+      uptimePct: 100,
+      bandStartsMs: [-2_000],
+    });
+    expect(consumableSlots([p]).has('Fury of the Dead')).toBe(false);
   });
 
   it('flags a flask uptime 10pp or more under the median', () => {

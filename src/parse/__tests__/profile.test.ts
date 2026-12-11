@@ -99,6 +99,12 @@ describe('buildProfile (real Celna parse)', () => {
     expect(flask?.uptimePct).toBeCloseTo(100, 0);
     const pi = profile.buffUptimes.find((b) => b.name === 'Power Infusion');
     expect(pi?.uptimePct).toBeCloseTo((60_047 / 329_775) * 100, 5);
+    // Band starts are fight-relative (consumables.ts secondary buffs).
+    expect(pi?.bandStartsMs?.length).toBeGreaterThan(0);
+    for (const s of pi?.bandStartsMs ?? []) {
+      expect(s).toBeGreaterThanOrEqual(-60_000);
+      expect(s).toBeLessThanOrEqual(profile.durationMs);
+    }
   });
 
   it('reads ilvl and stats from CombatantInfo', () => {
