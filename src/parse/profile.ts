@@ -147,10 +147,27 @@ export interface ParseProfile {
   trinketIcons?: string[];
   /** Icons of every equipped item (no shirt/tabard): an item's proc carries its icon. */
   gearIcons?: string[];
+  /** Equipped items (no shirt/tabard, no empty slots), for item and set data. */
+  gear?: GearPiece[];
   /** Hero talent tree slug (e.g. `voidweaver`); null without CombatantInfo or a talent index. */
   heroTree: string | null;
   /** Set for hps (healer) parses only. */
   healer?: HealerProfile;
+}
+
+/** One equipped item, from CombatantInfo. */
+export interface GearPiece {
+  /** CombatantInfo slot index (0 head … 12/13 trinkets, 15/16 weapons). */
+  slot: number;
+  id: number;
+  itemLevel?: number;
+  icon?: string;
+  /** WCL's set id; the Blizzard item's own set wins when known. */
+  setId?: number;
+  bonusIds?: number[];
+  /** Enchant id: no Blizzard Game Data endpoint resolves it. */
+  enchantId?: number;
+  gemIds?: number[];
 }
 
 export interface ProfileBuff {
@@ -305,6 +322,7 @@ export function buildProfile(
         ? [item.icon]
         : [],
     );
+    profile.gear = gearPieces(gear);
     profile.stats = {
       crit: loadout.stats.crit,
       haste: loadout.stats.haste,
@@ -335,6 +353,24 @@ export function buildProfile(
   }
 
   return profile;
+}
+
+/** CombatantInfo gear → `GearPiece`s: empty slots, shirt and tabard dropped. */
+export function gearPieces(gear: CombatantInfoGearItem[]): GearPiece[] {
+  return gear.flatMap((item, slot) => {
+    if (!item || item.id <= 0 || slot === SHIRT_SLOT || slot === TABARD_SLOT) {
+      return [];
+    }
+    const piece: GearPiece = { slot, id: item.id };
+    if (item.itemLevel !== undefined) piece.itemLevel = item.itemLevel;
+    if (item.icon) piece.icon = item.icon;
+    if (item.setID) piece.setId = item.setID;
+    if (item.bonusIDs?.length) piece.bonusIds = item.bonusIDs;
+    if (item.permanentEnchant) piece.enchantId = item.permanentEnchant;
+    const gems = (item.gems ?? []).map((g) => g.id).filter((id) => id > 0);
+    if (gems.length > 0) piece.gemIds = gems;
+    return [piece];
+  });
 }
 
 const MANA_RESOURCE_TYPE = 0;

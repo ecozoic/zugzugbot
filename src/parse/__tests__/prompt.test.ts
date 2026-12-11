@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { compare, type CompareInput } from '../compare.js';
+import {
+  compare,
+  type CompareInput,
+  type ComparisonResult,
+} from '../compare.js';
 import {
   buildParseAnalysisPrompt,
   executionSetLabel,
@@ -225,6 +229,51 @@ describe('prompt fact-check rules', () => {
       'Talent nodes not taken, but shows in your log (you have it; never call it missing): Shadowfiend',
     );
     expect(user).toMatch(/Kill time: 5:00 vs set median 5:00/);
+  });
+});
+
+describe('game data in the prompt', () => {
+  it('tells the model to cite the game data and frame heavy builds first', () => {
+    const { system } = buildParseAnalysisPrompt(result(), ctx);
+    expect(system).toMatch(/"Game data" section quotes Blizzard's own text/);
+    expect(system).toMatch(/cite that text/);
+    expect(system).toMatch(/may be another spec's bonus" must not be applied/);
+    expect(system).toContain(
+      '# Build choice first when the build differs heavily',
+    );
+  });
+
+  it('puts the build line in the context and the game data in the report', () => {
+    const r: ComparisonResult = {
+      ...result(),
+      gameData: {
+        entries: [
+          {
+            group: 'aura',
+            name: 'Fury of the Dead',
+            why: 'buff, you 0% vs median 100%; no item or class talent of this name',
+            source: 'spell',
+            text: 'The spirits within the Venomous Abyss aid you.',
+          },
+        ],
+        build: {
+          differing: 16,
+          total: 62,
+          sharePct: 25.8,
+          heavy: true,
+          linked: [{ name: 'Vivify', talents: ['Vital Clarity'] }],
+        },
+      },
+    };
+    const { user } = buildParseAnalysisPrompt(r, ctx);
+    expect(user).toContain(
+      'Build differs heavily: 16 of the 62 non-hero talents you run differ',
+    );
+    expect(user).toContain('Vivify (Vital Clarity)');
+    expect(user).toContain('## Game data (Blizzard tooltips and item text)');
+    expect(user).toContain(
+      '- **Fury of the Dead** (buff, you 0% vs median 100%',
+    );
   });
 });
 

@@ -15,6 +15,17 @@ import {
   type ProfileAbility,
   type ProfileTalent,
 } from './profile.js';
+import type { GameDataSection } from './game-data.js';
+import {
+  buildItemMatcher,
+  effectQuery,
+  itemMatchLabel,
+  mentions,
+  setPieceCounts,
+  type ItemCatalog,
+  type ItemMatch,
+  type ItemMatcher,
+} from './items.js';
 import {
   classifyBuffs,
   classifyDebuffs,
@@ -67,6 +78,8 @@ export interface CompareInput {
   classTalents?: string[];
   /** Healers: the same-healer-count rankings filter (see HealerFilterInfo in pipeline.ts). */
   healerFilter?: { filter: string; applied: boolean; found: number };
+  /** Blizzard item and set data for the worn gear; without it, item effects are told apart by icon only. */
+  items?: ItemCatalog;
 }
 
 /** Healer mode: context the healer doesn't control, then their own execution. */
@@ -115,11 +128,15 @@ export interface HealerComparison {
 /** A buff that isn't a button: listed with uptimes, never scored (see `BuffSource`). */
 export interface ProcBuffRow {
   name: string;
+  /** An aura id of it (the target's when the target had it). */
+  id?: number;
   source: Exclude<BuffSource, 'maintained'>;
   targetUptimePct: number;
   medianUptimePct: number;
   /** Tops that had it at all. */
   usedByTops: number;
+  /** The item or set it comes from, when the item data says (see `buildItemMatcher`). */
+  item?: string;
 }
 
 /** Damage from an item, embellishment or enchant (see `itemDamageNames`): gear, not execution. */
@@ -129,6 +146,30 @@ export interface ItemEffectRow {
   targetAmount: number;
   medianAmount: number;
   usedByTops: number;
+  /** The item or set it comes from, when the item data says. */
+  item?: string;
+}
+
+/** A gear set (tier or otherwise) the target or most tops wear 2+ pieces of. */
+export interface SetRow {
+  id: number;
+  name: string;
+  targetPieces: number;
+  /** Pieces per top, same order as `set.players`. */
+  topPieces: number[];
+  bonuses: Array<{
+    pieces: number;
+    text: string;
+    target: boolean;
+    /** Tops with this bonus active. */
+    tops: number;
+  }>;
+  /**
+   * True when no bonus text names anything in the logs or talents of the
+   * set. Blizzard's item-set endpoint lists one spec's bonuses per class
+   * set (Outlaw gets Subtlety's), so the text may not be this spec's.
+   */
+  textMayBeOtherSpec: boolean;
 }
 
 export interface IgnoredBuffRow extends IgnoredBuffReason {
@@ -175,6 +216,8 @@ export interface AbilityRow {
   /** Healing rows: overheal share of raw healing (null when that parse had none of it). */
   targetOverhealPct?: number | null;
   medianOverhealPct?: number | null;
+  /** A set bonus the target has active (Divine Arbiter): kept in execution, labelled. */
+  setBonus?: string;
 }
 
 /** A cast that deals no damage itself: defensives, utility, taunts. Listed, never scored. */
@@ -277,12 +320,14 @@ export interface DebuffRow {
 
 export interface ProcDebuffRow {
   name: string;
+  id?: number;
   source: 'talent' | 'item' | 'other';
   targetAllPct: number;
   medianAllPct: number;
   targetBossPct: number | null;
   medianBossPct: number | null;
   usedByTops: number;
+  item?: string;
 }
 
 export interface DebuffComparison {
@@ -406,6 +451,8 @@ export interface ComparisonResult {
     missingButUsed: TalentDiff[];
     /** Abilities most tops used from a talent the target didn't take: build choice, kept out of execution. */
     untalentedAbilities: TrinketAbility[];
+    /** Non-hero talent names the target runs; null without CombatantInfo. */
+    targetNonHero: number | null;
   };
   gear: {
     itemLevel: Spread | null;
@@ -414,6 +461,10 @@ export interface ComparisonResult {
     missingTrinketAbilities: TrinketAbility[];
     /** Damage from items, embellishments and enchants, kept out of execution. */
     itemEffects: ItemEffectRow[];
+    /** Sets with bonuses (tier); empty without item data. */
+    sets: SetRow[];
+    /** False when no Blizzard item data was supplied. */
+    itemDataAvailable: boolean;
     secondaries: Array<{
       stat: 'crit' | 'haste' | 'mastery' | 'vers';
       target: number;
@@ -428,6 +479,8 @@ export interface ComparisonResult {
     timeLostMs: number;
   }>;
   impacts: Impact[];
+  /** Tooltips, item and set text for the analysis; set by the caller after `compare` (see `selectGameData`). */
+  gameData?: GameDataSection;
 }
 
 // "≥ half the tops" (plan 2.5.2) for missed/extra abilities and buffs.
@@ -537,10 +590,21 @@ export function compare(input: CompareInput): ComparisonResult {
     (a) => !excluded.names.has(a.name),
   );
   const consumables = consumableNames([target, ...tops]);
+  const all = [target, ...tops];
+  const matcher = input.items ? buildItemMatcher(all, input.items) : null;
+  const itemSources = matchItemDamage(
+    all,
+    classTalents,
+    matcher,
+    input.items ?? null,
+  );
   const itemDamage = [
-    ...itemDamageNames([target, ...tops], classTalents),
+    ...itemDamageNames(all, classTalents),
+    ...itemSources.gear.keys(),
   ].filter(
-    (n) =>
+    (n, i, list) =>
+      list.indexOf(n) === i &&
+      !itemSources.setBonus.has(n) &&
       !consumables.has(n) &&
       !excluded.names.has(n) &&
       !missingTrinkets.some((t) => t.name === n),
@@ -591,14 +655,26 @@ export function compare(input: CompareInput): ComparisonResult {
     offensiveCds,
     role,
   );
+  const debuffSources = refineItemSources(
+    classifyDebuffs(all, classTalents),
+    matcher,
+    all,
+    (p) => p.debuffUptimes ?? [],
+  );
   const scoredDebuffs = compareDebuffs(
     target,
     tops,
     notExecution,
-    classifyDebuffs([target, ...tops], classTalents),
+    debuffSources.sources,
     offensiveCds,
     new Set(nonDamagingCasts.map((c) => c.name)),
   );
+  for (const d of scoredDebuffs.procs) {
+    const m = debuffSources.matches.get(d.name);
+    if (m) d.item = itemMatchLabel(m);
+    const id = firstId(all, d.name, (p) => p.debuffUptimes ?? []);
+    if (id !== undefined) d.id = id;
+  }
   // A healer's DoTs (Flame Shock on a Restoration Shaman) are damage on
   // the side: shown, never flagged.
   const debuffs =
@@ -611,9 +687,18 @@ export function compare(input: CompareInput): ComparisonResult {
   const abilities = applyDotUptime(
     compareAbilities(target, tops, notExecution, offensiveCds),
     debuffs,
-  );
+  ).map((a) => {
+    const set = itemSources.setBonus.get(a.name);
+    return set ? { ...a, setBonus: set } : a;
+  });
   const ignored = input.ignoredBuffs ?? {};
-  const buffSources = classifyBuffs([target, ...tops], classTalents);
+  const buffMatch = refineItemSources(
+    classifyBuffs(all, classTalents),
+    matcher,
+    all,
+    (p) => p.buffUptimes,
+  );
+  const buffSources = buffMatch.sources;
   const defensiveSelfBuffs = new Set(
     nonDamagingCasts
       .filter((c) => c.selfBuff && !c.maintained && !c.offensive)
@@ -634,7 +719,15 @@ export function compare(input: CompareInput): ComparisonResult {
     notExecution,
     ignored,
     buffSources,
-  );
+  ).map((b) => {
+    const m = buffMatch.matches.get(b.name);
+    const id = firstId(all, b.name, (p) => p.buffUptimes);
+    return {
+      ...b,
+      ...(id !== undefined ? { id } : {}),
+      ...(m ? { item: itemMatchLabel(m) } : {}),
+    };
+  });
   const ignoredBuffRows = listIgnoredBuffs(target, tops, ignored);
   const talents = {
     ...compareTalents(target, tops),
@@ -643,7 +736,12 @@ export function compare(input: CompareInput): ComparisonResult {
   const gear = {
     ...compareGear(target, tops),
     missingTrinketAbilities: missingTrinkets,
-    itemEffects: listItemEffects(target, tops, itemDamage),
+    itemEffects: listItemEffects(target, tops, itemDamage).map((e) => {
+      const m = itemSources.labels.get(e.name);
+      return m ? { ...e, item: m } : e;
+    }),
+    sets: input.items ? compareSets(target, tops, input.items) : [],
+    itemDataAvailable: input.items !== undefined,
   };
   const deaths = target.deaths.map((d) => ({
     ...d,
@@ -749,6 +847,155 @@ export function compare(input: CompareInput): ComparisonResult {
 
 function fmt1(n: number): string {
   return n.toFixed(1);
+}
+
+type AuraRow = { id: number; name: string; icon?: string };
+
+/**
+ * Re-labels `other` and icon-based `item` auras with Blizzard item data
+ * (plan 2.14): a match makes the source `item` and records the item or
+ * set. Maintained, talent and channel sources stay: a class talent of
+ * that name is definitive, and a cast is a button.
+ */
+function refineItemSources<S extends BuffSource | DebuffSource>(
+  sources: Map<string, S>,
+  matcher: ItemMatcher | null,
+  profiles: ParseProfile[],
+  rows: (p: ParseProfile) => AuraRow[],
+): { sources: Map<string, S>; matches: Map<string, ItemMatch> } {
+  const matches = new Map<string, ItemMatch>();
+  if (!matcher) return { sources, matches };
+  const out = new Map(sources);
+  for (const [name, source] of sources) {
+    if (source !== 'other' && source !== 'item') continue;
+    const m = matcher(effectQuery(name, profiles, rows));
+    if (!m) continue;
+    matches.set(name, m);
+    out.set(name, 'item' as S);
+  }
+  return { sources: out, matches };
+}
+
+function firstId(
+  profiles: ParseProfile[],
+  name: string,
+  rows: (p: ParseProfile) => AuraRow[],
+): number | undefined {
+  for (const p of profiles) {
+    const hit = rows(p).find((r) => r.name === name);
+    if (hit) return hit.id;
+  }
+  return undefined;
+}
+
+/**
+ * Damage/healing rows no parse casts and no class talent explains,
+ * attributed to an item or set by name, spell id or text (the strong
+ * matches only; see `buildItemMatcher`). A set bonus the target has
+ * active (Divine Arbiter from the Retribution set) stays in execution
+ * with a label; any other match is gear. `labels` names the item for
+ * every attributed row, icon-based ones included.
+ */
+function matchItemDamage(
+  profiles: ParseProfile[],
+  classTalents: ReadonlySet<string>,
+  matcher: ItemMatcher | null,
+  catalog: ItemCatalog | null,
+): {
+  gear: Map<string, string>;
+  setBonus: Map<string, string>;
+  labels: Map<string, string>;
+} {
+  const gear = new Map<string, string>();
+  const setBonus = new Map<string, string>();
+  const labels = new Map<string, string>();
+  if (!matcher || !catalog) return { gear, setBonus, labels };
+  const cast = new Set<string>();
+  const damage = new Set<string>();
+  for (const p of profiles) {
+    for (const a of p.abilities) {
+      if (a.casts > 0) cast.add(a.name);
+      if (a.amount > 0) damage.add(a.name);
+    }
+  }
+  const rows = (p: ParseProfile) => p.abilities;
+  const target = profiles[0]!;
+  const targetSets = setPieceCounts(target.gear ?? [], catalog);
+  for (const name of damage) {
+    if (cast.has(name) || classTalents.has(name)) continue;
+    const q = effectQuery(name, profiles, rows);
+    const strong = matcher(q, { strongOnly: true });
+    if (strong) {
+      const label = itemMatchLabel(strong);
+      labels.set(name, label);
+      if (
+        strong.kind === 'set' &&
+        (targetSets.get(strong.id) ?? 0) >= (strong.pieces ?? Infinity)
+      ) {
+        setBonus.set(name, `${label}, you have it`);
+      } else {
+        gear.set(name, label);
+      }
+      continue;
+    }
+    const weak = matcher(q);
+    if (weak?.basis === 'icon') labels.set(name, itemMatchLabel(weak));
+  }
+  return { gear, setBonus, labels };
+}
+
+/**
+ * Sets with bonuses that the target, or most tops, wear 2+ pieces of
+ * (tier, weapon sets): pieces per parse and which bonuses are active.
+ */
+export function compareSets(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  catalog: ItemCatalog,
+): SetRow[] {
+  const counts = [target, ...tops].map((p) =>
+    setPieceCounts(p.gear ?? [], catalog),
+  );
+  const [targetCounts, ...topCounts] = counts;
+  const ids = new Set<number>();
+  for (const [id, n] of targetCounts!) if (n >= 2) ids.add(id);
+  const topIds = new Map<number, number>();
+  for (const c of topCounts) {
+    for (const [id, n] of c) {
+      if (n >= 2) topIds.set(id, (topIds.get(id) ?? 0) + 1);
+    }
+  }
+  for (const [id, n] of topIds) if (n >= tops.length * MAJORITY) ids.add(id);
+  const names = new Set<string>();
+  for (const p of [target, ...tops]) {
+    for (const a of p.abilities) names.add(a.name);
+    for (const b of p.buffUptimes) names.add(b.name);
+    for (const d of p.debuffUptimes ?? []) names.add(d.name);
+    for (const t of p.talents ?? []) if (t.name) names.add(t.name);
+  }
+  const rows: SetRow[] = [];
+  for (const id of [...ids].sort((a, b) => a - b)) {
+    const set = catalog.sets.get(id);
+    if (!set || set.bonuses.length === 0) continue;
+    const targetPieces = targetCounts!.get(id) ?? 0;
+    const topPieces = topCounts.map((c) => c.get(id) ?? 0);
+    rows.push({
+      id,
+      name: set.name,
+      targetPieces,
+      topPieces,
+      bonuses: set.bonuses.map((b) => ({
+        pieces: b.pieces,
+        text: b.text,
+        target: targetPieces >= b.pieces,
+        tops: topPieces.filter((n) => n >= b.pieces).length,
+      })),
+      textMayBeOtherSpec: !set.bonuses.some((b) =>
+        [...names].some((n) => mentions(b.text, n)),
+      ),
+    });
+  }
+  return rows;
 }
 
 /**
@@ -1638,6 +1885,9 @@ function compareTalents(
   const running = target.talents
     ? [...new Set(target.talents.map(talentKey))].sort()
     : null;
+  const targetNonHero = targetTalents
+    ? new Set(targetTalents.map(talentKey)).size
+    : null;
   if (!targetTalents || topTalents.length === 0) {
     return {
       sampleSize: topTalents.length,
@@ -1645,6 +1895,7 @@ function compareTalents(
       extra: [],
       running,
       missingButUsed: [],
+      targetNonHero,
     };
   }
   const counts = new Map<string, number>();
@@ -1683,6 +1934,7 @@ function compareTalents(
     extra: extra.sort((a, b) => a.topsPct - b.topsPct),
     running,
     missingButUsed: missing.filter((d) => used.has(d.name)).sort(byPct),
+    targetNonHero,
   };
 }
 
@@ -1691,7 +1943,10 @@ const SECONDARIES = ['crit', 'haste', 'mastery', 'vers'] as const;
 function compareGear(
   target: ParseProfile,
   tops: ParseProfile[],
-): Omit<ComparisonResult['gear'], 'missingTrinketAbilities' | 'itemEffects'> {
+): Omit<
+  ComparisonResult['gear'],
+  'missingTrinketAbilities' | 'itemEffects' | 'sets' | 'itemDataAvailable'
+> {
   const ilvls = tops
     .map((p) => p.itemLevel)
     .filter((v): v is number => v !== undefined);

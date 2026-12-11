@@ -1,7 +1,20 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { wclEnv } from '../src/config/wcl-env.js';
+import { blizzardRequestCount } from '../src/apis/blizzard/index.js';
+import {
+  createBlizzardCache,
+  loadItemCatalog,
+  loadSpellInfo,
+} from '../src/parse/blizzard-data.js';
 import { ignoredBuffs } from '../src/parse/buffs.js';
+import {
+  selectGameData,
+  unexplainedAuras,
+  type SpellInfo,
+} from '../src/parse/game-data.js';
+import type { ItemCatalog } from '../src/parse/items.js';
+import { loadTooltipIndex } from '../src/parse/tooltips.js';
 import { createCache, hoursToMs } from '../src/parse/cache.js';
 import { compare, heroAbilityTrees } from '../src/parse/compare.js';
 import { loadRateLimit, type RateLimit } from '../src/parse/fetch.js';
@@ -166,6 +179,17 @@ async function main(): Promise<void> {
     );
   }
 
+  const blizzCache = createBlizzardCache();
+  const profiles = [set.target.profile, ...set.tops.map((t) => t.profile)];
+  let items: ItemCatalog | undefined;
+  try {
+    items = await loadItemCatalog(blizzCache, profiles);
+  } catch (err) {
+    console.error(
+      `WARNING: item data unavailable (${(err as Error).message}); item effects fall back to icons`,
+    );
+  }
+
   const result = compare({
     target: set.target.profile,
     tops: set.tops.map((t) => t.profile),
@@ -182,7 +206,30 @@ async function main(): Promise<void> {
       set.spec.classSlug,
       set.target.profile,
     ),
+    ...(items ? { items } : {}),
   });
+  const tooltips = await loadTooltipIndex();
+  let spells = new Map<number, SpellInfo | null>();
+  try {
+    spells = await loadSpellInfo(
+      blizzCache,
+      unexplainedAuras(result).flatMap((a) => (a.id !== null ? [a.id] : [])),
+    );
+  } catch (err) {
+    console.error(
+      `WARNING: spell tooltips unavailable (${(err as Error).message})`,
+    );
+  }
+  result.gameData = selectGameData({
+    result,
+    classSlug: set.spec.classSlug,
+    target: set.target.profile,
+    tops: set.tops.map((t) => t.profile),
+    tooltips,
+    items: items ?? null,
+    spells,
+  });
+
   const renderCtx = {
     className: set.spec.className,
     specName: set.spec.specName,
@@ -255,6 +302,10 @@ async function main(): Promise<void> {
   const s = cache.stats();
   console.error(
     `WCL cache: ${s.hits} hit, ${s.misses} miss, ${s.expired} expired, ${s.staleFallbacks} stale-fallback`,
+  );
+  const b = blizzCache.stats();
+  console.error(
+    `Blizzard data: ${b.hits} cached, ${b.misses + b.expired} loaded, ${blizzardRequestCount()} API requests`,
   );
   const after = await rateLimitOrNull();
   if (before && after) {

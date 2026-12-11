@@ -1,5 +1,6 @@
 import type { ComparisonResult, Spread } from './compare.js';
 import type { ConsumableSlot } from './consumables.js';
+import { buildFramingLine, renderGameData } from './game-data.js';
 
 export interface RenderContext {
   className: string;
@@ -38,6 +39,7 @@ export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
     renderTalents(r),
     renderGear(r),
     renderDeaths(r),
+    ...(r.gameData ? [renderGameData(r.gameData)] : []),
   ];
   return sections.join('\n\n') + '\n';
 }
@@ -409,6 +411,7 @@ function abilityNote(a: ComparisonResult['abilities'][number], n: number) {
     );
   }
   if (a.cooldown) notes.push('cooldown: scored in Cooldowns');
+  if (a.setBonus) notes.push(a.setBonus);
   if (a.dotUptime) {
     notes.push(
       `debuff: loss from ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime you ${fmt1(a.dotUptime.targetPct)}% vs median ${fmt1(a.dotUptime.medianPct)}%, not casts`,
@@ -642,7 +645,9 @@ function renderBuffs(r: ComparisonResult): string {
           b.name,
           b.source === 'talent'
             ? 'talent proc'
-            : 'other (enchant, racial, passive)',
+            : r.gear.itemDataAvailable
+              ? 'other: no item or class talent matches (enchant, racial, zone or class passive)'
+              : 'other (enchant, racial, passive)',
           `${fmt1(b.targetUptimePct)}%`,
           `${fmt1(b.medianUptimePct)}%`,
           `${b.usedByTops}/${r.set.size}`,
@@ -728,7 +733,7 @@ function renderDebuffs(r: ComparisonResult, ctx: RenderContext): string {
         procs
           .map(
             (x) =>
-              `${x.name} [${x.source === 'talent' ? 'talent proc' : x.source}] (you ${fmt0(x.targetAllPct)}% vs median ${fmt0(x.medianAllPct)}% any enemy, ${x.usedByTops}/${d.topsWithData} tops)`,
+              `${x.name} [${x.source === 'talent' ? 'talent proc' : (x.item ?? x.source)}] (you ${fmt0(x.targetAllPct)}% vs median ${fmt0(x.medianAllPct)}% any enemy, ${x.usedByTops}/${d.topsWithData} tops)`,
           )
           .join(', ') +
         '.',
@@ -740,6 +745,8 @@ function renderDebuffs(r: ComparisonResult, ctx: RenderContext): string {
 function renderTalents(r: ComparisonResult): string {
   const t = r.talents;
   const lines = ['## Talents (non-hero differences)', ''];
+  const build = r.gameData?.build;
+  if (build) lines.push(buildFramingLine(build), '');
   if (t.untalentedAbilities.length > 0) {
     lines.push(
       `Abilities from talents you don't have (build choice, not missed casts): ${t.untalentedAbilities
@@ -795,7 +802,7 @@ function renderGear(r: ComparisonResult): string {
       `Damage from items, embellishments and enchants (gear choice, not execution): ${g.itemEffects
         .map(
           (e) =>
-            `${e.name} (you ${fmtInt(e.targetAmount)}, median ${fmtInt(e.medianAmount)}, ${e.usedByTops}/${n} tops)`,
+            `${e.name}${e.item ? ` [${e.item}]` : ''} (you ${fmtInt(e.targetAmount)}, median ${fmtInt(e.medianAmount)}, ${e.usedByTops}/${n} tops)`,
         )
         .join(', ')}.`,
       '',
@@ -807,11 +814,40 @@ function renderGear(r: ComparisonResult): string {
       `Item and embellishment procs (listed, not scored): ${itemProcs
         .map(
           (b) =>
-            `${b.name} (you ${fmt0(b.targetUptimePct)}%, median ${fmt0(b.medianUptimePct)}%, ${b.usedByTops}/${n} tops)`,
+            `${b.name}${b.item ? ` [${b.item}]` : ''} (you ${fmt0(b.targetUptimePct)}%, median ${fmt0(b.medianUptimePct)}%, ${b.usedByTops}/${n} tops)`,
         )
         .join(', ')}.`,
       '',
     );
+  }
+  if (g.sets.length > 0) {
+    lines.push(
+      'Set bonuses (Blizzard item-set data; pieces counted from the gear each parse wears):',
+      '',
+      table(
+        ['Set', 'Pieces you', 'Pieces median', 'Bonus', 'You', 'Tops with it'],
+        g.sets.flatMap((s) =>
+          s.bonuses.map((b) => [
+            s.name,
+            String(s.targetPieces),
+            String(median0(s.topPieces)),
+            `${b.pieces}pc`,
+            b.target ? 'yes' : 'no',
+            `${b.tops}/${s.topPieces.length}`,
+          ]),
+        ),
+      ),
+      '',
+    );
+    const other = g.sets.filter((s) => s.textMayBeOtherSpec);
+    if (other.length > 0) {
+      lines.push(
+        `Bonus text not checkable for this spec: ${other.map((s) => s.name).join(', ')}. Its text names nothing in these logs or talents; Blizzard lists one spec's bonuses per class set, so it may be another spec's.`,
+        '',
+      );
+    }
+  } else if (!g.itemDataAvailable) {
+    lines.push('Item data (sets, item effects) unavailable for this run.', '');
   }
   if (!g.itemLevel && !g.primary) {
     lines.push('Gear data unavailable.');
@@ -909,6 +945,13 @@ function fmt2(n: number): string {
 
 function fmtNum(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+function median0(values: number[]): number {
+  if (values.length === 0) return 0;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
 function signedPct(pct: number | null): string {

@@ -9,6 +9,7 @@ import {
   type CompareInput,
   type ComparisonResult,
 } from '../compare.js';
+import type { ItemCatalog } from '../items.js';
 import {
   applyCooldowns,
   buildProfile,
@@ -629,6 +630,7 @@ describe('compare: procs and item effects', () => {
     expect(r.procBuffs).toEqual([
       {
         name: 'Arcanoweave Insight',
+        id: 3,
         source: 'item',
         targetUptimePct: 46,
         medianUptimePct: 69,
@@ -636,6 +638,7 @@ describe('compare: procs and item effects', () => {
       },
       {
         name: 'Fel Flame Fortification',
+        id: 2,
         source: 'talent',
         targetUptimePct: 65,
         medianUptimePct: 65,
@@ -830,5 +833,176 @@ describe('compare: cooldowns, deaths, talents, build choice', () => {
     expect(b.unknownTree).toBe(1);
     expect(b.trees[0]?.inferred).toBe(2);
     expect(b.targetTreeVsBestPct).toBeCloseTo(((250 - 290) / 290) * 100, 6);
+  });
+});
+
+describe('compare with item data', () => {
+  // Retribution set and Gebbo's Bottomless Bag, as in Morgannion's set.
+  const items: ItemCatalog = {
+    items: new Map([
+      [
+        271465,
+        {
+          id: 271465,
+          name: 'Warhelm of the Consecrated Flame',
+          slot: 'Head',
+          baseItemLevel: 219,
+          quality: 'Epic',
+          setId: 2062,
+          effects: [],
+        },
+      ],
+      [
+        270164,
+        {
+          id: 270164,
+          name: "Gebbo's Bottomless Bag",
+          slot: 'Trinket',
+          baseItemLevel: 219,
+          quality: 'Epic',
+          setId: null,
+          effects: [
+            {
+              spellId: 1292291,
+              spellName: "Gebbo's Bottomless Bag",
+              text: 'Equip: You have a chance to pull an artifact of questionable value out of the bag.',
+            },
+          ],
+        },
+      ],
+    ]),
+    sets: new Map([
+      [
+        2062,
+        {
+          id: 2062,
+          name: 'Radiance of the Consecrated Flame',
+          itemIds: [271465, 271463, 271464, 271466, 271468],
+          bonuses: [
+            {
+              pieces: 2,
+              text: 'Set: consuming it grants Divine Power, increasing Holy damage done by 10%.',
+            },
+            {
+              pieces: 4,
+              text: 'Set: Consuming Divine Purpose grants Divine Arbiter.',
+            },
+          ],
+        },
+      ],
+    ]),
+  };
+  const tier = (n: number) =>
+    [271465, 271463, 271464, 271466, 271468]
+      .slice(0, n)
+      .map((id, slot) => ({ slot, id, setId: 2062 }));
+  const ret = (pieces: number, bag: boolean) =>
+    fakeProfile({
+      abilities: [
+        { name: 'Final Verdict', castTimesMs: [0, 10_000], amount: 500 },
+        { name: 'Divine Arbiter', id: 1306162, amount: 200 },
+      ],
+      buffUptimes: [
+        { id: 1305230, name: 'Divine Power', uptimePct: 90 },
+        ...(bag
+          ? [{ id: 1292300, name: 'Brittle Torga Totem', uptimePct: 20 }]
+          : []),
+      ],
+      gear: [...tier(pieces), ...(bag ? [{ slot: 12, id: 270164 }] : [])],
+    });
+
+  it('labels set-bonus procs, item procs and counts set pieces', () => {
+    const r = compare(
+      input({
+        target: ret(4, false),
+        tops: [ret(5, true), ret(5, true), ret(5, false)],
+        items,
+      }),
+    );
+    expect(r.gear.itemDataAvailable).toBe(true);
+    const arbiter = r.abilities.find((a) => a.name === 'Divine Arbiter');
+    expect(arbiter?.setBonus).toBe(
+      'set: Radiance of the Consecrated Flame 4pc (the set bonus grants it), you have it',
+    );
+    const torga = r.procBuffs.find((b) => b.name === 'Brittle Torga Totem');
+    expect(torga).toMatchObject({
+      source: 'item',
+      id: 1292300,
+      item: "item: Gebbo's Bottomless Bag (spell id next to the item's)",
+    });
+    expect(r.procBuffs.find((b) => b.name === 'Divine Power')?.item).toBe(
+      'set: Radiance of the Consecrated Flame 2pc (the set bonus grants it)',
+    );
+    expect(r.gear.sets).toEqual([
+      {
+        id: 2062,
+        name: 'Radiance of the Consecrated Flame',
+        targetPieces: 4,
+        topPieces: [5, 5, 5],
+        bonuses: [
+          {
+            pieces: 2,
+            text: items.sets.get(2062)!.bonuses[0]!.text,
+            target: true,
+            tops: 3,
+          },
+          {
+            pieces: 4,
+            text: items.sets.get(2062)!.bonuses[1]!.text,
+            target: true,
+            tops: 3,
+          },
+        ],
+        textMayBeOtherSpec: false,
+      },
+    ]);
+  });
+
+  it('moves a set-bonus damage row to gear when the target lacks the bonus', () => {
+    const r = compare(
+      input({ target: ret(2, false), tops: [ret(5, false)], items }),
+    );
+    expect(r.abilities.some((a) => a.name === 'Divine Arbiter')).toBe(false);
+    expect(
+      r.gear.itemEffects.find((e) => e.name === 'Divine Arbiter')?.item,
+    ).toBe(
+      'set: Radiance of the Consecrated Flame 4pc (the set bonus grants it)',
+    );
+    expect(r.gear.sets[0]?.bonuses.map((b) => b.target)).toEqual([true, false]);
+  });
+
+  it('flags set text that names nothing in the logs as maybe another spec', () => {
+    const sub: ItemCatalog = {
+      items: new Map(),
+      sets: new Map([
+        [
+          2064,
+          {
+            id: 2064,
+            name: "Chosen Bloodslayer's Hexweave",
+            itemIds: [],
+            bonuses: [
+              { pieces: 2, text: 'Set: Backstab has 100% increased damage.' },
+            ],
+          },
+        ],
+      ]),
+    };
+    const rogue = () =>
+      fakeProfile({
+        abilities: [{ name: 'Dispatch', castTimesMs: [0], amount: 100 }],
+        gear: [1, 2, 3, 4].map((id, slot) => ({ slot, id, setId: 2064 })),
+      });
+    const r = compare(input({ target: rogue(), tops: [rogue()], items: sub }));
+    expect(r.gear.sets[0]?.textMayBeOtherSpec).toBe(true);
+  });
+
+  it('without item data, sets are empty and nothing is relabelled', () => {
+    const r = compare(input({ target: ret(4, false), tops: [ret(5, true)] }));
+    expect(r.gear.itemDataAvailable).toBe(false);
+    expect(r.gear.sets).toEqual([]);
+    expect(r.abilities.find((a) => a.name === 'Divine Arbiter')?.setBonus).toBe(
+      undefined,
+    );
   });
 });
