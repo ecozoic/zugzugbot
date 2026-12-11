@@ -1,10 +1,11 @@
 import { REST, Routes } from 'discord.js';
 import { env } from '../src/config/env.js';
 import * as zz from '../src/commands/zz.js';
+import * as zzparse from '../src/commands/zzparse.js';
 
 const rest = new REST({ version: '10' }).setToken(env.BOT_TOKEN);
 
-const body = [zz.data.toJSON()];
+const body = [zz.data.toJSON(), zzparse.data.toJSON()];
 
 const route = env.DISCORD_GUILD_ID
   ? Routes.applicationGuildCommands(env.DISCORD_CLIENT_ID, env.DISCORD_GUILD_ID)

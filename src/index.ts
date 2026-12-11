@@ -1,6 +1,20 @@
-import { Client, Events, GatewayIntentBits } from 'discord.js';
+import {
+  Client,
+  Events,
+  GatewayIntentBits,
+  type ChatInputCommandInteraction,
+} from 'discord.js';
 import { env } from './config/env.js';
 import * as zz from './commands/zz.js';
+import * as zzparse from './commands/zzparse.js';
+
+const commands: Record<
+  string,
+  (interaction: ChatInputCommandInteraction) => Promise<void>
+> = {
+  [zz.data.name]: (i) => zz.execute(i),
+  [zzparse.data.name]: (i) => zzparse.execute(i),
+};
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds],
@@ -12,18 +26,28 @@ client.once(Events.ClientReady, (c) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
-  if (interaction.commandName !== zz.data.name) return;
+  const handler = commands[interaction.commandName];
+  if (!handler) return;
   try {
-    await zz.execute(interaction);
+    await handler(interaction);
   } catch (err) {
-    console.error('[/zz] handler threw:', err);
-    if (interaction.deferred || interaction.replied) {
-      await interaction.editReply('Something went wrong. Try again in a sec.');
-    } else {
-      await interaction.reply({
-        content: 'Something went wrong. Try again in a sec.',
-        ephemeral: true,
-      });
+    console.error(`[/${interaction.commandName}] handler threw:`, err);
+    try {
+      if (interaction.deferred || interaction.replied) {
+        await interaction.editReply(
+          'Something went wrong. Try again in a sec.',
+        );
+      } else {
+        await interaction.reply({
+          content: 'Something went wrong. Try again in a sec.',
+          ephemeral: true,
+        });
+      }
+    } catch (replyErr) {
+      console.error(
+        `[/${interaction.commandName}] fallback reply failed:`,
+        replyErr,
+      );
     }
   }
 });

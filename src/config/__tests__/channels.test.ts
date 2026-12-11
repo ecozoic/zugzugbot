@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// env.ts requires the /zzparse API credentials too.
+function setApiKeys(): void {
+  process.env.WCL_CLIENT_ID = 'test';
+  process.env.WCL_CLIENT_SECRET = 'test';
+  process.env.BLIZZARD_CLIENT_ID = 'test';
+  process.env.BLIZZARD_CLIENT_SECRET = 'test';
+}
+
 describe('listMappedChannels', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -17,6 +25,7 @@ describe('listMappedChannels', () => {
     process.env.DISCORD_CLIENT_ID = 'test';
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
     process.env.VOYAGE_API_KEY = 'pa-test';
+    setApiKeys();
     const { listMappedChannels } = await import('../channels.js');
     expect(listMappedChannels()).toEqual([]);
   });
@@ -31,6 +40,7 @@ describe('listMappedChannels', () => {
     process.env.DISCORD_CLIENT_ID = 'test';
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
     process.env.VOYAGE_API_KEY = 'pa-test';
+    setApiKeys();
     const { listMappedChannels } = await import('../channels.js');
     expect(listMappedChannels()).toEqual([
       { channelId: '111', game: 'wow' },
