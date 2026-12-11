@@ -63,7 +63,7 @@ export interface ParseProfile {
   cpm: number;
   abilities: ProfileAbility[];
   /** Empty until `applyCooldowns` runs with the top-set cooldown list. */
-  cooldowns: Array<{ id: number; name: string; useTimesMs: number[] }>;
+  cooldowns: Array<DetectedCooldown & { useTimesMs: number[] }>;
   buffUptimes: ProfileBuff[];
   deaths: Array<{ atMs: number; killingAbility?: string }>;
   itemLevel?: number;
@@ -436,6 +436,15 @@ export function averageItemLevel(
 // small one, where a median of two or three values swings on one parse.
 export const COOLDOWN_AGREEMENT = 0.75;
 
+export interface DetectedCooldown {
+  id: number;
+  name: string;
+  /** Set only for a charge cooldown (2 charges); absent means 1. */
+  charges?: number;
+  /** Recharge time; set only with `charges` (single-charge cooldowns are estimated in compare.ts). */
+  cooldownMs?: number;
+}
+
 /**
  * Data-driven cooldown list. A cooldown can never be pressed again
  * sooner than its cooldown, so per parse we take the SHORTEST gap
@@ -447,33 +456,147 @@ export const COOLDOWN_AGREEMENT = 0.75;
  * other maintenance casts out: Vampiric Touch is hard-cast rarely
  * (other spells spread it), so its median spacing can exceed 45s, but
  * a top re-applying it on a new target a few seconds later gives a
- * shortest gap far below any cooldown. Known miss: a long cooldown
- * with charges, spent back to back, reads as a short gap.
+ * shortest gap far below any cooldown.
+ *
+ * Abilities that fail that test get a second look as charge cooldowns
+ * (see `chargeCooldown`): Fiery Brand has two charges, so its shortest
+ * gap is ~20s even though it recharges in ~48s.
  *
  * Only abilities a majority of the tops cast count, so a minority's
  * utility button (e.g. shields on a few players) doesn't make the list.
  */
-export function detectCooldowns(
-  tops: ParseProfile[],
-): Array<{ id: number; name: string }> {
+export function detectCooldowns(tops: ParseProfile[]): DetectedCooldown[] {
   if (tops.length === 0) return [];
-  const spacings = new Map<string, { id: number; values: number[] }>();
+  const byName = new Map<string, { id: number; uses: TopUses[] }>();
   for (const p of tops) {
     for (const a of p.abilities) {
       if (a.castTimesMs.length === 0) continue;
-      const spacing = shortestSpacingMs(a.castTimesMs, p.durationMs);
-      const entry = spacings.get(a.name) ?? { id: a.id, values: [] };
-      entry.values.push(spacing);
-      spacings.set(a.name, entry);
+      const entry = byName.get(a.name) ?? { id: a.id, uses: [] };
+      entry.uses.push({
+        uses: distinctUses(a.castTimesMs),
+        durationMs: p.durationMs,
+      });
+      byName.set(a.name, entry);
     }
   }
-  const out: Array<{ id: number; name: string }> = [];
-  for (const [name, { id, values }] of spacings) {
-    if (values.length <= tops.length / 2) continue;
-    const clear = values.filter((v) => v >= COOLDOWN_MIN_INTERVAL_MS).length;
-    if (clear >= values.length * COOLDOWN_AGREEMENT) out.push({ id, name });
+  const out: DetectedCooldown[] = [];
+  for (const [name, { id, uses }] of byName) {
+    if (uses.length <= tops.length / 2) continue;
+    const clear = uses.filter(
+      (u) =>
+        shortestSpacingMs(u.uses, u.durationMs) >= COOLDOWN_MIN_INTERVAL_MS,
+    ).length;
+    if (clear >= uses.length * COOLDOWN_AGREEMENT) {
+      out.push({ id, name });
+      continue;
+    }
+    const charged = chargeCooldown(uses);
+    if (charged) out.push({ id, name, ...charged });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+interface TopUses {
+  /** Distinct uses, ms from fight start. */
+  uses: number[];
+  durationMs: number;
+}
+
+// Share of the possible uses the median casting top must reach for a
+// cooldown model to explain the tops' usage (see chargeCooldown).
+export const CHARGE_MODEL_UTILIZATION = 0.8;
+export const MAX_CHARGES = 2;
+
+/**
+ * Most uses possible in a fight with `charges` charges and a `cooldownMs`
+ * recharge: every charge at the pull, then one per recharge. With one
+ * charge this is the familiar floor(duration / cooldown) + 1.
+ */
+export function possibleUses(
+  durationMs: number,
+  cooldownMs: number,
+  charges = 1,
+): number {
+  return charges + Math.floor(durationMs / cooldownMs);
+}
+
+/**
+ * Longest recharge a parse's uses allow with `charges` charges. A window
+ * holding k uses needs (k − charges) recharges inside it (every charge
+ * may be full at its start), so recharge ≤ span / (k − charges) for every
+ * window of more than `charges` uses; this is the minimum of that bound.
+ * With one charge it is the ordinary shortest gap. Null with too few uses.
+ */
+export function rechargeBoundMs(
+  uses: number[],
+  charges: number,
+): number | null {
+  if (uses.length <= charges) return null;
+  let min = Infinity;
+  for (let i = 0; i < uses.length; i++) {
+    for (let j = i + charges; j < uses.length; j++) {
+      const recharges = j - i + 1 - charges;
+      min = Math.min(min, (uses[j]! - uses[i]!) / recharges);
+    }
+  }
+  return min;
+}
+
+/**
+ * A cooldown with charges, from the tops' cast times alone. The
+ * Blizzard ability sync has no charge counts (and no cooldown at all for
+ * Fiery Brand, Sigil of Spite or Mind Blast), so this is data-driven.
+ *
+ * Two models are fitted to the casting tops, and the one that explains
+ * how often they press the button wins:
+ * 1. One charge, cooldown = median of the tops' shortest gaps. If the
+ *    median top reaches ≥ 80% of the uses that allows, the button is a
+ *    short single-charge cooldown (Fel Devastation, ~41s, 5–7 uses in
+ *    3.5–4.5 min) and not a charge cooldown.
+ * 2. Two charges, recharge = the lowest `rechargeBoundMs` over the tops
+ *    (the longest recharge every top's uses allow). It counts when that
+ *    is ≥ 45s, at least 3/4 of the casting tops used it three times, and
+ *    the median top reaches ≥ 80% of 2 + floor(duration / recharge) uses. Real Fiery Brand set: shortest gaps 18–36s, which
+ *    under one charge leaves every top at 60–75% of its uses; with two
+ *    charges and a 48s recharge (Down in Flames: 60s − 12s, +1 charge)
+ *    8 of 10 tops are at 100%.
+ *
+ * Capped at two charges: a frequently pressed self-buff (Vengeance
+ * Metamorphosis, 9–12 casts per kill) eventually fits a three-charge
+ * model with a long recharge, which would be wrong.
+ */
+export function chargeCooldown(
+  tops: TopUses[],
+): { charges: number; cooldownMs: number } | null {
+  const utilization = (charges: number, cooldownMs: number) =>
+    median(
+      tops.map((t) =>
+        Math.min(
+          1,
+          t.uses.length / possibleUses(t.durationMs, cooldownMs, charges),
+        ),
+      ),
+    );
+  const gaps1 = tops
+    .map((t) => rechargeBoundMs(t.uses, 1))
+    .filter((v): v is number => v !== null);
+  if (gaps1.length === 0) return null;
+  const single = median(gaps1);
+  if (single <= 0 || utilization(1, single) >= CHARGE_MODEL_UTILIZATION) {
+    return null;
+  }
+  for (let charges = 2; charges <= MAX_CHARGES; charges++) {
+    const bounds = tops
+      .map((t) => rechargeBoundMs(t.uses, charges))
+      .filter((v): v is number => v !== null);
+    if (bounds.length < tops.length * COOLDOWN_AGREEMENT) return null;
+    const cooldownMs = Math.min(...bounds);
+    if (cooldownMs < COOLDOWN_MIN_INTERVAL_MS) continue;
+    if (utilization(charges, cooldownMs) >= CHARGE_MODEL_UTILIZATION) {
+      return { charges, cooldownMs };
+    }
+  }
+  return null;
 }
 
 /** Shortest gap between distinct uses, or the fight length for a single use. */
@@ -488,15 +611,14 @@ export function shortestSpacingMs(
 /** Matches by name, since `abilities` is merged by name (see buildAbilities). */
 export function applyCooldowns(
   profile: ParseProfile,
-  cooldowns: Array<{ id: number; name: string }>,
+  cooldowns: DetectedCooldown[],
 ): ParseProfile {
   return {
     ...profile,
-    cooldowns: cooldowns.map(({ id, name }) => ({
-      id,
-      name,
+    cooldowns: cooldowns.map((cd) => ({
+      ...cd,
       useTimesMs: distinctUses(
-        profile.abilities.find((a) => a.name === name)?.castTimesMs ?? [],
+        profile.abilities.find((a) => a.name === cd.name)?.castTimesMs ?? [],
       ),
     })),
   };

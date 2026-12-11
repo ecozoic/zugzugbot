@@ -336,7 +336,8 @@ function renderCooldowns(r: ComparisonResult, ctx: RenderContext): string {
         offensive.map((c) => [
           c.name,
           c.source,
-          `${Math.round(c.cooldownMs / 1000)}s`,
+          `${Math.round(c.cooldownMs / 1000)}s` +
+            (c.charges > 1 ? ` (${c.charges} charges)` : ''),
           `${c.targetUses} / ${c.possibleUses}`,
           fmt2(c.targetUsesPerMin),
           fmt2(c.medianUsesPerMin),

@@ -9,6 +9,7 @@ import {
 import {
   distinctUses,
   median,
+  possibleUses,
   type ParseProfile,
   type ProfileAbility,
   type ProfileTalent,
@@ -113,8 +114,10 @@ export interface OffensiveCooldownRow {
   name: string;
   /** Why it counts as offensive (see `classifyCooldown`). */
   source: Exclude<CooldownSource, 'none'>;
-  /** Estimated cooldown, from the tops' shortest gaps. */
+  /** Estimated cooldown (recharge for a charge cooldown), from the tops' cast times. */
   cooldownMs: number;
+  /** 1, or 2 for a charge cooldown (see `chargeCooldown`). */
+  charges: number;
   targetUses: number;
   possibleUses: number;
   missedUses: number;
@@ -750,14 +753,15 @@ function compareCooldowns(
       continue;
     }
 
-    const estimated = estimateCooldownMs(topUses);
+    const charges = cd.charges ?? 1;
+    const estimated = cd.cooldownMs ?? estimateCooldownMs(topUses);
     const cooldownMs = estimated ?? median(tops.map((p) => p.durationMs));
     // No top used it twice: treat it as once per fight (potions).
-    const possibleUses =
+    const possible =
       estimated === null
         ? Math.max(...topUses.map((u) => u.length))
-        : Math.floor(target.durationMs / cooldownMs) + 1;
-    const missedUses = Math.max(0, possibleUses - targetUses.length);
+        : possibleUses(target.durationMs, cooldownMs, charges);
+    const missedUses = Math.max(0, possible - targetUses.length);
     const perUse = median(
       tops
         .map((p, i) => {
@@ -769,15 +773,16 @@ function compareCooldowns(
     );
     const usedTops = topUses.filter((u) => u.length > 0);
     const topDrifts = usedTops
-      .map((u) => driftMs(u, cooldownMs))
+      .map((u) => driftMs(u, cooldownMs, charges))
       .filter((d): d is number => d !== null);
 
     offensive.push({
       name: cd.name,
       source,
       cooldownMs,
+      charges,
       targetUses: targetUses.length,
-      possibleUses,
+      possibleUses: possible,
       missedUses,
       targetUsesPerMin: targetUses.length / minutes,
       medianUsesPerMin: median(
@@ -786,7 +791,7 @@ function compareCooldowns(
       targetFirstUseMs: targetUses[0] ?? null,
       medianFirstUseMs:
         usedTops.length > 0 ? median(usedTops.map((u) => u[0]!)) : null,
-      targetDriftMs: driftMs(targetUses, cooldownMs),
+      targetDriftMs: driftMs(targetUses, cooldownMs, charges),
       medianDriftMs: topDrifts.length > 0 ? median(topDrifts) : null,
       estLoss:
         source === 'damage'
@@ -815,8 +820,18 @@ function estimateCooldownMs(topUses: number[][]): number | null {
   return shortest.length > 0 ? median(shortest) : null;
 }
 
-function driftMs(uses: number[], cooldownMs: number): number | null {
-  if (uses.length < 2) return null;
+/**
+ * Mean delay past the cooldown between consecutive uses. Null for a
+ * charge cooldown: whether a gap is a delay depends on how many charges
+ * were banked, which the cast times alone don't show (uses vs possible
+ * uses still scores it).
+ */
+function driftMs(
+  uses: number[],
+  cooldownMs: number,
+  charges = 1,
+): number | null {
+  if (charges > 1 || uses.length < 2) return null;
   let total = 0;
   for (let i = 1; i < uses.length; i++) {
     total += Math.max(0, uses[i]! - uses[i - 1]! - cooldownMs);

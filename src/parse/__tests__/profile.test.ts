@@ -11,10 +11,13 @@ import {
   applyCooldowns,
   averageItemLevel,
   buildProfile,
+  chargeCooldown,
   detectCooldowns,
   detectHeroTree,
   distinctUses,
   median,
+  possibleUses,
+  rechargeBoundMs,
   type ParseProfile,
   type ParseRef,
   type RawParseData,
@@ -441,6 +444,83 @@ describe('detectCooldowns', () => {
 
   it('returns [] with no tops', () => {
     expect(detectCooldowns([])).toEqual([]);
+  });
+
+  // Real Vengeance execution set for Infynite (VwnQy1WM7pAbKzg4#1):
+  // fight length and use times (s) of Fiery Brand (2 charges) and Fel
+  // Devastation (~40s, one charge) for the 10 Annihilator tops.
+  const vengeanceTops: Array<[number, number[], number[]]> = [
+    [205, [1, 45, 90, 123, 175, 197], [12, 54, 99, 140, 198]],
+    [268, [4, 42, 95, 133, 166, 199, 253], [11, 53, 101, 146, 190, 259]],
+    [258, [1, 19, 57, 97, 171, 200, 243], [230]],
+    [267, [2, 23, 50, 98, 170, 195, 243], [12, 54, 95, 139, 180, 221, 262]],
+    [222, [1, 53, 119, 146, 178, 218], [3, 56, 99, 148, 194]],
+    [210, [3, 44, 106, 151, 174, 203], [7, 50, 93, 135, 181]],
+    [221, [1, 30, 84, 135, 170, 215], [58]],
+    [216, [5, 34, 85, 113, 181], [61, 201]],
+    [252, [2, 40, 69, 125, 164, 212, 243], [23, 139, 202]],
+    [258, [1, 62, 108, 144, 214, 251], []],
+  ];
+  const sec = (s: number[]) => s.map((x) => x * 1000);
+  const vengeance = vengeanceTops.map(([d, brand, felDev]) =>
+    fakeProfile(d * 1000, [
+      { id: 204021, name: 'Fiery Brand', castTimesMs: sec(brand) },
+      { id: 212084, name: 'Fel Devastation', castTimesMs: sec(felDev) },
+    ]),
+  );
+
+  it('detects a charge cooldown spent staggered (real Fiery Brand)', () => {
+    expect(detectCooldowns(vengeance)).toEqual([
+      { id: 204021, name: 'Fiery Brand', charges: 2, cooldownMs: 48_000 },
+    ]);
+  });
+
+  it('keeps a ~40s single-charge cooldown out (real Fel Devastation)', () => {
+    const felDev = vengeance.map((p) => ({
+      uses: p.abilities.find((a) => a.name === 'Fel Devastation')!.castTimesMs,
+      durationMs: p.durationMs,
+    }));
+    expect(chargeCooldown(felDev.filter((t) => t.uses.length > 0))).toBeNull();
+  });
+
+  it('detects charges spent back to back', () => {
+    // Pairs every 100s: two charges recharging in ~50s each. The window
+    // 0s..202s holds 6 uses, so the recharge is at most 202 / 4 = 50.5s.
+    const pairs = [0, 2_000, 100_000, 102_000, 200_000, 202_000];
+    const tops = [0, 1, 2].map(() =>
+      fakeProfile(300_000, [{ id: 5, name: 'Twin', castTimesMs: pairs }]),
+    );
+    expect(detectCooldowns(tops)).toEqual([
+      { id: 5, name: 'Twin', charges: 2, cooldownMs: 50_500 },
+    ]);
+  });
+
+  it('does not read a frequent self-buff as a charge cooldown', () => {
+    // Real Vengeance Metamorphosis (Avade, Teicknician, Toyhazard).
+    const meta = [
+      [205, [6, 23, 47, 87, 94, 134, 147, 176, 192]],
+      [268, [6, 19, 57, 97, 107, 141, 173, 181, 207, 254, 264]],
+      [258, [2, 20, 61, 80, 104, 119, 139, 200, 207, 237]],
+    ] as const;
+    const tops = meta.map(([d, t]) =>
+      fakeProfile(d * 1000, [
+        { id: 187827, name: 'Metamorphosis', castTimesMs: sec([...t]) },
+      ]),
+    );
+    expect(detectCooldowns(tops)).toEqual([]);
+  });
+
+  it('possibleUses: every charge at the pull plus one per recharge', () => {
+    expect(possibleUses(330_000, 48_000, 2)).toBe(8);
+    expect(possibleUses(300_000, 60_000)).toBe(6);
+  });
+
+  it('rechargeBoundMs: longest recharge the uses allow', () => {
+    // One charge: the shortest gap.
+    expect(rechargeBoundMs([0, 10, 50, 55, 200], 1)).toBe(5);
+    // Two charges: 0..55 holds 4 uses (2 recharges) → 27.5.
+    expect(rechargeBoundMs([0, 10, 50, 55, 200], 2)).toBe(27.5);
+    expect(rechargeBoundMs([0, 10], 2)).toBeNull();
   });
 
   it('treats back-to-back casts (self + ally Power Infusion) as one use', () => {

@@ -182,7 +182,29 @@ interface ParseProfile {
   hard-cast because other spells spread it, as a 45s "cooldown" on a
   3-parse set: per-top medians of [87s, 13.5s]. A real cooldown is
   never re-pressed sooner than its cooldown; a DoT re-applied to a new
-  target is. Known miss: long cooldowns with charges spent back to back.)
+  target is.)
+- **Charge cooldowns** (added after 5d-3, `chargeCooldown` in
+  `profile.ts`): an ability that fails the 45s test gets a second look.
+  The Blizzard ability sync has no charge data (frontmatter `cooldown`
+  is the base tooltip text for ~330 talents, null for charge spells
+  like Fiery Brand, Sigil of Spite and Mind Blast, and blind to talent
+  reductions), so this is fitted from the tops' cast times:
+  1. One charge, cooldown = median shortest gap. If the median top
+     reaches ≥ 80% of the uses that allows, it is a short single-charge
+     cooldown and stays out (Fel Devastation: ~41s, tops at 83–100%).
+  2. Two charges, recharge = the longest recharge every top's uses
+     allow (`rechargeBoundMs`: a window of k uses needs k − 2
+     recharges). Counts when ≥ 45s, ≥ 3/4 of casting tops used it 3+
+     times, and the median top reaches ≥ 80% of 2 + floor(duration /
+     recharge).
+  Possible uses = charges + floor(duration / recharge); drift is not
+  reported for charge cooldowns (it depends on banked charges). Real
+  Fiery Brand: tops stagger the charges (shortest gaps 18–36s), one
+  charge would leave them at 60–75%; two charges at 48s (Down in
+  Flames: 60s − 12s, +1 charge) puts 8/10 at 100%. Infynite: 7/8 uses,
+  ~450 dps lost, replacing the ~760 CPM-based estimate. Capped at two
+  charges, since Vengeance Metamorphosis (9–12 casts) would fit a
+  three-charge model.
 - **Talent names** via the existing talent index
   (`src/sync/wcl/talent-index.ts`).
 - Everything per-minute normalized so fight length doesn't skew counts.
@@ -427,11 +449,18 @@ comparing its uptime is right. Fixed (all generic):
   the summon; hunter pets / Unholy ghoul not seen yet.
 - Anonymized ranking rows (`a:` code) are skipped before any request.
 
-Known misses, left as is: Fiery Brand has two charges, so it isn't
-detected as a cooldown and its CPM drop in a longer kill reads as ~760
-lost (about 1 real missed use, ~400). Proc/embellishment buff uptimes
-(Arcanoweave Insight, Mind's Eyes) are flagged like self-maintained
-buffs.
+### 2.9 Robustness fixes (before `/zzparse`)
+
+Requested 2026-12-10, all generic and checked on the same four logs
+(`--no-llm` tables diffed against the previous run).
+
+- **Charge cooldowns:** see 2.4. Only Infynite's tables changed (Fiery
+  Brand now a cooldown row, 7/8 uses, ~450 lost).
+
+Known misses at the time, fixed in 2.9: Fiery Brand's two charges hid
+it as a cooldown (CPM drop read as ~760 lost); proc/embellishment buff
+uptimes (Arcanoweave Insight, Mind's Eyes) were flagged like
+self-maintained buffs.
 
 ## 3. Module layout
 

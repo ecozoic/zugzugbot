@@ -470,6 +470,36 @@ describe('compare: cooldowns, deaths, talents, build choice', () => {
     expect(nuke.estLoss).toBeCloseTo((4 * 100_000) / 300, 6);
   });
 
+  it('counts possible uses of a charge cooldown with its charges', () => {
+    // Staggered 2-charge pattern (Fiery Brand shape), 48s recharge.
+    const brand = [2_000, 23_000, 50_000, 98_000, 146_000, 194_000, 242_000];
+    const tops = [0, 1, 2].map(() =>
+      fakeProfile({
+        durationMs: 260_000,
+        abilities: [
+          { name: 'Brand', castTimesMs: brand, amount: brand.length * 1000 },
+        ],
+      }),
+    );
+    const target = fakeProfile({
+      durationMs: 330_000,
+      abilities: [
+        { name: 'Brand', castTimesMs: [0, 15_000, 88_000], amount: 3000 },
+      ],
+    });
+    const { target: t, tops: ts } = withCooldowns(target, tops);
+    const row = compare(input({ target: t, tops: ts })).cooldowns.offensive[0];
+    expect(row).toMatchObject({
+      name: 'Brand',
+      charges: 2,
+      cooldownMs: 48_000,
+      // 2 charges at the pull + floor(330 / 48) recharges
+      possibleUses: 8,
+      missedUses: 5,
+      targetDriftMs: null,
+    });
+  });
+
   it('reports time lost to a death', () => {
     const target = fakeProfile({
       abilities: [{ name: 'Nuke', amount: 300_000 }],
