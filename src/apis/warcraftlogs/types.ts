@@ -117,6 +117,8 @@ export interface TableAbilityEntry {
   /** e.g. `inv_121_trinket_raid_ulatek_heart.jpg`; matches the item's gear icon for item abilities. */
   abilityIcon?: string;
   uses?: number;
+  /** Healing tables only: healing lost to overheal (not in `total`). */
+  overheal?: number;
   sources?: Array<{ name: string; type: string }>;
   /**
    * DamageDone/Healing only: what WCL folded into this row. A spell
@@ -175,6 +177,37 @@ export interface CastEvent {
   abilityGameID: number;
   fight?: number;
   fake?: boolean;
+  /**
+   * Only with `includeResources: true`: the caster's resources at the
+   * cast. Type 0 is mana (amount/max in raw points, `cost` on spells that
+   * spend it); death knights get runes (type 5) and Runic Power (type 6,
+   * scaled ×10: 200/1250 = 20/125).
+   */
+  classResources?: ClassResource[];
+}
+
+export interface ClassResource {
+  amount: number;
+  max: number;
+  type: number;
+  cost?: number;
+}
+
+/**
+ * One entry of a raid-wide (no sourceID) Healing or DamageTaken table:
+ * one row per player, `total` is that player's effective healing done
+ * or damage taken.
+ */
+export interface RaidTableEntry {
+  name: string;
+  id: number;
+  type: string;
+  total: number;
+  overheal?: number;
+}
+
+export interface RaidTable {
+  data: { entries: RaidTableEntry[]; totalTime: number };
 }
 
 export interface EventsPage<T> {

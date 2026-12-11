@@ -125,6 +125,89 @@ export function classifyBuffs(
 }
 
 /**
+ * Where a debuff on enemies comes from, as far as the logs tell:
+ * - `maintained`: the player casts a spell of its name or id (Shadow
+ *   Word: Pain, Vampiric Touch, Garrote, Rupture). Same majority rule as
+ *   buffs (`classifyBuffs`). Scored.
+ * - `applied`: never cast by name, but the player's own damage row of
+ *   that name exists and it is neither a class talent nor an item effect:
+ *   a class DoT applied by another button (Blood Plague from Blood Boil).
+ *   Scored like `maintained`.
+ * - `channel`: the debuff of a channel (Mind Flay, Void Torrent, Rapid
+ *   Fire): the same-named buff sits on the caster for the same time, so
+ *   its uptime is cast time, already in the casts table. Left out.
+ * - `talent`, `item`, `other`: procs and passives, listed, not scored
+ *   (Horrific Visions, Caustic Spatter, Rune of Lingering).
+ */
+export type DebuffSource =
+  | 'maintained'
+  | 'applied'
+  | 'channel'
+  | 'talent'
+  | 'item'
+  | 'other';
+
+// A channel's debuff and its buff on the caster cover the same time.
+const CHANNEL_MATCH_PP = 3;
+
+export function classifyDebuffs(
+  profiles: ParseProfile[],
+  classTalents: ReadonlySet<string>,
+): Map<string, DebuffSource> {
+  const have = new Map<string, number>();
+  const cast = new Map<string, number>();
+  const damage = new Map<string, number>();
+  const withBuff = new Map<string, number>();
+  const channelLike = new Map<string, number>();
+  const item = new Set<string>();
+  for (const p of profiles) {
+    const casts = p.abilities.filter((a) => a.casts > 0);
+    const castIds = new Set(casts.map((a) => a.id));
+    const castNamesHere = new Set(casts.map((a) => a.name));
+    const damageNames = new Set(
+      p.abilities.filter((a) => a.amount > 0).map((a) => a.name),
+    );
+    const bump = (m: Map<string, number>, k: string) =>
+      m.set(k, (m.get(k) ?? 0) + 1);
+    for (const d of p.debuffUptimes ?? []) {
+      bump(have, d.name);
+      if (castNamesHere.has(d.name) || castIds.has(d.id)) bump(cast, d.name);
+      if (damageNames.has(d.name)) bump(damage, d.name);
+      if (isItemEffect(d.icon, p.gearIcons)) item.add(d.name);
+      const buff = p.buffUptimes.find((b) => b.name === d.name);
+      if (buff) {
+        bump(withBuff, d.name);
+        if (Math.abs(buff.uptimePct - d.uptimePct) <= CHANNEL_MATCH_PP) {
+          bump(channelLike, d.name);
+        }
+      }
+    }
+  }
+  const out = new Map<string, DebuffSource>();
+  for (const [name, n] of have) {
+    const half = (m: Map<string, number>, of = n) =>
+      (m.get(name) ?? 0) * 2 >= of;
+    if (
+      (withBuff.get(name) ?? 0) > 0 &&
+      half(channelLike, withBuff.get(name))
+    ) {
+      out.set(name, 'channel');
+    } else if (half(cast)) {
+      out.set(name, 'maintained');
+    } else if (classTalents.has(name)) {
+      out.set(name, 'talent');
+    } else if (item.has(name)) {
+      out.set(name, 'item');
+    } else if (half(damage)) {
+      out.set(name, 'applied');
+    } else {
+      out.set(name, 'other');
+    }
+  }
+  return out;
+}
+
+/**
  * Damage/healing rows from items, embellishments and enchants (Void
  * Eruption, Acidbrood Scourge, Omnium Folio, Venomfang): no parse casts
  * them, they aren't a class talent, and their icon is item art or an

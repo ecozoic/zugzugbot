@@ -16,7 +16,7 @@ import type {
 import { fetchEncounterRankings } from '../sync/wcl/rankings.js';
 import type { WclMetric } from '../sync/wcl/specs.js';
 import type { WclCache } from './cache.js';
-import type { RawParseData } from './profile.js';
+import type { RawDebuffData, RawParseData } from './profile.js';
 import { flattenPlayerDetails } from './resolve.js';
 
 export interface WclFetchContext {
@@ -221,6 +221,73 @@ export async function loadParseData(
         deaths: report.deaths,
         castEvents,
         combatantInfo: report.combatant.data[0] ?? null,
+      };
+    },
+  );
+}
+
+/**
+ * Debuffs the player put on enemies. On WCL's aura tables the player
+ * filter is `targetID`, not `sourceID` (sourceID picks the aura's
+ * bearer: the enemy), so `targetID: player` is "applied by the player",
+ * merged over every enemy. `boss` narrows it to the enemy named after the
+ * fight (`target.name` in the filter expression is the bearer); empty
+ * when no enemy carries the fight's name (some council fights). Checked
+ * on Celna, Heroic Nek'zali: Shadow Word: Pain 97.8% on all enemies,
+ * 79.1% on Nek'zali, identical to `sourceID: <boss actor>`.
+ */
+const DEBUFFS_QUERY = `
+  query Debuffs($code: String!, $fight: Int!, $source: Int!, $bossFilter: String!) {
+    reportData {
+      report(code: $code) {
+        all: table(dataType: Debuffs, hostilityType: Enemies, fightIDs: [$fight], targetID: $source)
+        boss: table(dataType: Debuffs, hostilityType: Enemies, fightIDs: [$fight], targetID: $source, filterExpression: $bossFilter)
+      }
+    }
+  }
+`;
+
+interface DebuffsResponse {
+  reportData: {
+    report: { all: BuffsTable; boss: BuffsTable } | null;
+  };
+}
+
+/** WCL filter-expression string literal. */
+export function bossFilterExpression(bossName: string): string {
+  return `target.name = "${bossName.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * Its own cached query (`debuffs:<code>:<fight>:<source>`), not part of
+ * the batched `parse:` query: adding it there would change every cached
+ * parse entry's shape and force a refetch of the much bigger cast-event
+ * and table payloads for every parse already on disk. Two small tables
+ * cost about a point per parse.
+ */
+export async function loadDebuffs(
+  ctx: WclFetchContext,
+  args: { code: string; fight: ReportFight; sourceId: number },
+): Promise<RawDebuffData> {
+  const { code, fight, sourceId } = args;
+  return ctx.cache.cached(
+    `debuffs:${code}:${fight.id}:${sourceId}`,
+    ctx.parseTtlMs,
+    async () => {
+      const res = await graphql<DebuffsResponse>(DEBUFFS_QUERY, {
+        code,
+        fight: fight.id,
+        source: sourceId,
+        bossFilter: bossFilterExpression(fight.name),
+      });
+      const report = res.reportData.report;
+      if (!report) {
+        throw new Error(`Report ${code} not found (private or deleted?)`);
+      }
+      return {
+        bossName: fight.name,
+        all: report.all.data.auras,
+        boss: report.boss.data.auras,
       };
     },
   );

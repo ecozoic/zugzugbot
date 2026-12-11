@@ -22,5 +22,8 @@ export type {
   DeathEntry,
   DeathsTable,
   CastEvent,
+  ClassResource,
   EventsPage,
+  RaidTable,
+  RaidTableEntry,
 } from './types.js';

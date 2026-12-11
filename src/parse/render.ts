@@ -33,6 +33,7 @@ export function renderReport(r: ComparisonResult, ctx: RenderContext): string {
     renderNonDamagingCasts(r),
     renderConsumables(r),
     renderBuffs(r),
+    renderDebuffs(r, ctx),
     renderTalents(r),
     renderGear(r),
     renderDeaths(r),
@@ -270,6 +271,11 @@ function abilityNote(a: ComparisonResult['abilities'][number], n: number) {
     );
   }
   if (a.cooldown) notes.push('cooldown: scored in Cooldowns');
+  if (a.dotUptime) {
+    notes.push(
+      `debuff: loss from ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime ${fmt1(a.dotUptime.targetPct)}% vs ${fmt1(a.dotUptime.medianPct)}%, not casts`,
+    );
+  }
   return notes.join('; ');
 }
 
@@ -502,6 +508,88 @@ function renderBuffs(r: ComparisonResult): string {
           `${b.usedByTops}/${r.set.size}`,
         ]),
       ),
+    );
+  }
+  return lines.join('\n');
+}
+
+const MAX_DEBUFF_PROC_ROWS = 8;
+
+function renderDebuffs(r: ComparisonResult, ctx: RenderContext): string {
+  const d = r.debuffs;
+  const lines = ['## Debuffs on enemies (DoT uptime)', ''];
+  if (!d.available) {
+    lines.push('Debuff data unavailable.');
+    return lines.join('\n');
+  }
+  const n = r.set.size;
+  const basis = d.bossIdentified
+    ? `Scored on uptime on the boss (${ctx.bossName}), the main target; "any enemy" counts the debuff on at least one enemy, adds included.`
+    : `The boss (an enemy named ${ctx.bossName}) wasn't found for you and most tops, so uptime is on any enemy, adds included.`;
+  lines.push(
+    `Scored: debuffs you apply by casting them, or class DoTs another button applies (no cast of their own, but your own damage row). ${basis} Channel debuffs (cast time) are left out. A row marked "cooldown" is an offensive cooldown's debuff: its uses are scored in Cooldowns.`,
+    '',
+  );
+  if (d.topsWithData < n) {
+    lines.push(
+      `Medians over the ${d.topsWithData}/${n} tops with debuff data.`,
+      '',
+    );
+  }
+  if (d.rows.length === 0) {
+    lines.push('No maintained debuffs in common with the tops.');
+  } else {
+    const flagged = d.rows.filter((x) => x.flagged).length;
+    lines.push(
+      flagged > 0
+        ? `${flagged} debuff(s) at least 10pp below the median (flagged).`
+        : 'No debuff at least 10pp below the median.',
+      '',
+      table(
+        [
+          'Debuff',
+          d.bossIdentified ? 'Boss uptime you' : 'Uptime you',
+          d.bossIdentified ? 'Boss uptime median' : 'Uptime median',
+          'Delta',
+          'Any enemy you',
+          'Any enemy median',
+          'Tops with it',
+          'Flag',
+        ],
+        d.rows.map((x) => [
+          x.name +
+            (x.source === 'applied' ? ' (applied by another spell)' : ''),
+          `${fmt1(x.targetUptimePct)}%`,
+          `${fmt1(x.medianUptimePct)}%`,
+          `${fmt1(x.delta)}pp`,
+          `${fmt1(x.targetAllPct)}%`,
+          `${fmt1(x.medianAllPct)}%`,
+          `${x.usedByTops}/${d.topsWithData}`,
+          x.flagged
+            ? x.targetAllPct === 0
+              ? 'yes (never applied)'
+              : 'yes'
+            : x.cooldown
+              ? 'cooldown: scored in Cooldowns'
+              : '',
+        ]),
+      ),
+    );
+  }
+  const procs = d.procs
+    .filter((x) => x.medianAllPct - x.targetAllPct >= PROC_MIN_SHORTFALL_PP)
+    .slice(0, MAX_DEBUFF_PROC_ROWS);
+  if (procs.length > 0) {
+    lines.push(
+      '',
+      'Proc, talent and item debuffs below the median (listed, not scored): ' +
+        procs
+          .map(
+            (x) =>
+              `${x.name} [${x.source === 'talent' ? 'talent proc' : x.source}] (you ${fmt0(x.targetAllPct)}% vs median ${fmt0(x.medianAllPct)}% any enemy, ${x.usedByTops}/${d.topsWithData} tops)`,
+          )
+          .join(', ') +
+        '.',
     );
   }
   return lines.join('\n');

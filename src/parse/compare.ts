@@ -14,7 +14,13 @@ import {
   type ProfileAbility,
   type ProfileTalent,
 } from './profile.js';
-import { classifyBuffs, itemDamageNames, type BuffSource } from './sources.js';
+import {
+  classifyBuffs,
+  classifyDebuffs,
+  itemDamageNames,
+  type BuffSource,
+  type DebuffSource,
+} from './sources.js';
 
 export type SetKind = 'same-tree' | 'mixed';
 
@@ -115,6 +121,11 @@ export interface AbilityRow {
   flag?: 'missed' | 'extra';
   /** An offensive cooldown: scored in `cooldowns.offensive`, not here. */
   cooldown?: boolean;
+  /**
+   * Set when the ability is a scored DoT (see `applyDotUptime`): its
+   * loss comes from uptime, not cast rate.
+   */
+  dotUptime?: { basis: 'boss' | 'all'; targetPct: number; medianPct: number };
 }
 
 /** A cast that deals no damage itself: defensives, utility, taunts. Listed, never scored. */
@@ -189,6 +200,51 @@ export interface BuffRow {
   flagged: boolean;
   /** The buff of an offensive cooldown: its uses are scored in the Cooldowns table, so it isn't flagged here too. */
   cooldown?: true;
+}
+
+/**
+ * A debuff the player keeps on enemies (cast, or a class DoT applied by
+ * another button). Scored on the boss uptime when the boss was
+ * identified for the target and most tops, else on any-enemy uptime.
+ */
+export interface DebuffRow {
+  name: string;
+  source: 'maintained' | 'applied';
+  /** Which uptime `targetUptimePct`/`medianUptimePct` are. */
+  basis: 'boss' | 'all';
+  targetUptimePct: number;
+  medianUptimePct: number;
+  /** Any-enemy uptime (equals the scored pair when basis is `all`). */
+  targetAllPct: number;
+  medianAllPct: number;
+  delta: number;
+  /** ≥ 10pp below the median, never for a cooldown's debuff. */
+  flagged: boolean;
+  /** An offensive cooldown's debuff (Deathmark, Fiery Brand): scored in Cooldowns. */
+  cooldown?: true;
+  /** Tops that applied it. */
+  usedByTops: number;
+}
+
+export interface ProcDebuffRow {
+  name: string;
+  source: 'talent' | 'item' | 'other';
+  targetAllPct: number;
+  medianAllPct: number;
+  targetBossPct: number | null;
+  medianBossPct: number | null;
+  usedByTops: number;
+}
+
+export interface DebuffComparison {
+  /** False when the target's debuffs weren't loaded; then nothing below is filled. */
+  available: boolean;
+  /** Tops with debuff data (the medians are over these). */
+  topsWithData: number;
+  /** Boss found (an enemy named after the fight) for the target and most tops. */
+  bossIdentified: boolean;
+  rows: DebuffRow[];
+  procs: ProcDebuffRow[];
 }
 
 export interface TrinketAbility {
@@ -286,6 +342,8 @@ export interface ComparisonResult {
   consumables: ConsumableRow[];
   /** Buffs left out of `buffs` because others cast them on the player. */
   ignoredBuffs: IgnoredBuffRow[];
+  /** DoT and debuff uptime on enemies (see `compareDebuffs`). */
+  debuffs: DebuffComparison;
   talents: {
     sampleSize: number;
     missing: TalentDiff[];
@@ -466,13 +524,24 @@ export function compare(input: CompareInput): ComparisonResult {
 
   const cooldowns = compareCooldowns(target, tops, notExecution, role);
   const offensiveCds = new Set(cooldowns.offensive.map((c) => c.name));
-  const abilities = compareAbilities(target, tops, notExecution, offensiveCds);
   const nonDamagingCasts = compareNonDamagingCasts(
     target,
     tops,
     notExecution,
     offensiveCds,
     role,
+  );
+  const debuffs = compareDebuffs(
+    target,
+    tops,
+    notExecution,
+    classifyDebuffs([target, ...tops], classTalents),
+    offensiveCds,
+    new Set(nonDamagingCasts.map((c) => c.name)),
+  );
+  const abilities = applyDotUptime(
+    compareAbilities(target, tops, notExecution, offensiveCds),
+    debuffs,
   );
   const ignored = input.ignoredBuffs ?? {};
   const buffSources = classifyBuffs([target, ...tops], classTalents);
@@ -518,7 +587,9 @@ export function compare(input: CompareInput): ComparisonResult {
     if (a.estLoss !== null && a.estLoss > 0) {
       impacts.push({
         category: 'ability',
-        label: `${a.name}: ${fmt1(a.targetCpm)} vs ${fmt1(a.medianCpm)} CPM`,
+        label: a.dotUptime
+          ? `${a.name}: ${a.dotUptime.basis === 'boss' ? 'boss ' : ''}uptime ${fmt1(a.dotUptime.targetPct)}% vs ${fmt1(a.dotUptime.medianPct)}%`
+          : `${a.name}: ${fmt1(a.targetCpm)} vs ${fmt1(a.medianCpm)} CPM`,
         estLoss: a.estLoss,
         ...(input.setKind === 'mixed' && a.flag === 'missed'
           ? { caveat: 'mixed set: may be a talent or hero-tree difference' }
@@ -591,6 +662,7 @@ export function compare(input: CompareInput): ComparisonResult {
     procBuffs,
     consumables: compareConsumables(target, tops),
     ignoredBuffs: ignoredBuffRows,
+    debuffs,
     talents,
     gear,
     deaths,
@@ -772,6 +844,68 @@ function compareAbilities(
       (b.estLoss ?? 0) - (a.estLoss ?? 0) ||
       b.medianSharePct - a.medianSharePct,
   );
+}
+
+// A scored debuff row needs this much any-enemy uptime on the target or
+// the median top.
+export const MIN_DEBUFF_UPTIME_PCT = 5;
+
+// Below this median uptime a debuff is a short effect of a cast (Heart
+// Strike's, 0% on the boss), not a DoT kept up, and its casts still
+// drive its damage. Real DoT medians on Heroic Nek'zali: 66–81% boss uptime.
+export const DOT_MIN_MEDIAN_UPTIME_PCT = 30;
+
+/**
+ * A DoT's damage follows its uptime, not its hard casts: Shadow Word:
+ * Pain is spread by Vampiric Touch (Celna 0.4 vs 1.3 CPM read as ~12.4k
+ * lost, with boss uptime 79.1% vs 76.7%), and a long kill lowers the
+ * per-minute rate of opener and re-application casts (Garrote). For an
+ * ability that is also a scored debuff (not a cooldown's), the CPM-based
+ * loss is replaced by the uptime shortfall's share of the median DoT
+ * damage, capped at the ability's own dps gap.
+ */
+export function applyDotUptime(
+  rows: AbilityRow[],
+  debuffs: DebuffComparison,
+): AbilityRow[] {
+  if (!debuffs.available) return rows;
+  const dots = new Map(
+    debuffs.rows
+      .filter(
+        (d) =>
+          !d.cooldown &&
+          d.usedByTops >= debuffs.topsWithData * MAJORITY &&
+          d.medianUptimePct >= DOT_MIN_MEDIAN_UPTIME_PCT,
+      )
+      .map((d) => [d.name, d]),
+  );
+  return rows
+    .map((a) => {
+      const d = dots.get(a.name);
+      if (!d || a.cooldown) return a;
+      const short = Math.max(0, d.medianUptimePct - d.targetUptimePct);
+      const estLoss =
+        d.medianUptimePct > 0
+          ? Math.min(
+              (short / d.medianUptimePct) * a.medianAmount,
+              Math.max(0, a.medianAmount - a.targetAmount),
+            )
+          : 0;
+      return {
+        ...a,
+        estLoss,
+        dotUptime: {
+          basis: d.basis,
+          targetPct: d.targetUptimePct,
+          medianPct: d.medianUptimePct,
+        },
+      };
+    })
+    .sort(
+      (a, b) =>
+        (b.estLoss ?? 0) - (a.estLoss ?? 0) ||
+        b.medianSharePct - a.medianSharePct,
+    );
 }
 
 /**
@@ -1076,6 +1210,131 @@ function listProcBuffs(
         a.medianUptimePct -
         (b.targetUptimePct - b.medianUptimePct) || a.name.localeCompare(b.name),
   );
+}
+
+/**
+ * DoT and debuff uptime on enemies against the same set. Medians are
+ * over the tops whose debuffs loaded. Rows: debuffs most of those tops
+ * applied, plus any the target applied that at least one top did too.
+ * Scored (`maintained`/`applied`, see `classifyDebuffs`) rows use the
+ * boss uptime when the boss was identified for the target and most tops:
+ * a DoT on adds says nothing about keeping it on the boss. Channels are
+ * left out; procs are listed.
+ */
+export function compareDebuffs(
+  target: ParseProfile,
+  tops: ParseProfile[],
+  excluded: Set<string>,
+  sources: Map<string, DebuffSource>,
+  cooldowns: Set<string>,
+  /** Non-damaging casts (taunts, grips, CC): their debuffs aren't scored. */
+  notScored: Set<string> = new Set(),
+): DebuffComparison {
+  const withData = tops.filter((p) => p.debuffUptimes !== undefined);
+  if (!target.debuffUptimes || withData.length === 0) {
+    return {
+      available: false,
+      topsWithData: withData.length,
+      bossIdentified: false,
+      rows: [],
+      procs: [],
+    };
+  }
+  const bossKnown = (p: ParseProfile) =>
+    (p.debuffUptimes ?? []).some((d) => d.bossUptimePct !== null);
+  const bossIdentified =
+    bossKnown(target) &&
+    withData.filter(bossKnown).length >= withData.length * MAJORITY;
+  const find = (p: ParseProfile, name: string) =>
+    p.debuffUptimes?.find((d) => d.name === name);
+  const allPct = (p: ParseProfile, name: string) =>
+    find(p, name)?.uptimePct ?? 0;
+  const bossPct = (p: ParseProfile, name: string) =>
+    bossKnown(p) ? (find(p, name)?.bossUptimePct ?? 0) : null;
+
+  const counts = new Map<string, number>();
+  for (const p of withData) {
+    for (const d of p.debuffUptimes ?? []) {
+      counts.set(d.name, (counts.get(d.name) ?? 0) + 1);
+    }
+  }
+  const names = new Set<string>();
+  for (const [name, n] of counts) {
+    if (n >= withData.length * MAJORITY) names.add(name);
+  }
+  for (const d of target.debuffUptimes) {
+    if ((counts.get(d.name) ?? 0) > 0) names.add(d.name);
+  }
+
+  const rows: DebuffRow[] = [];
+  const procs: ProcDebuffRow[] = [];
+  for (const name of names) {
+    if (excluded.has(name)) continue;
+    const source = sources.get(name);
+    if (!source || source === 'channel') continue;
+    const usedByTops = counts.get(name) ?? 0;
+    const targetAllPct = allPct(target, name);
+    const medianAllPct = median(withData.map((p) => allPct(p, name)));
+    if (source === 'maintained' || source === 'applied') {
+      // Taunts, grips and roots, and short slows riding on a damaging
+      // cast (Heart Strike, Charge, Thunder Clap at 0–3%), aren't
+      // anything kept up.
+      if (notScored.has(name)) continue;
+      // Same bar as a scored buff: most tops have it.
+      if (usedByTops < withData.length * MAJORITY) continue;
+      if (
+        targetAllPct < MIN_DEBUFF_UPTIME_PCT &&
+        medianAllPct < MIN_DEBUFF_UPTIME_PCT
+      ) {
+        continue;
+      }
+      const topBoss = withData
+        .map((p) => bossPct(p, name))
+        .filter((v): v is number => v !== null);
+      const t = bossIdentified ? (bossPct(target, name) ?? 0) : targetAllPct;
+      const med = bossIdentified ? median(topBoss) : medianAllPct;
+      const cooldown = cooldowns.has(name);
+      rows.push({
+        name,
+        source,
+        basis: bossIdentified ? 'boss' : 'all',
+        targetUptimePct: t,
+        medianUptimePct: med,
+        targetAllPct,
+        medianAllPct,
+        delta: t - med,
+        flagged: !cooldown && med - t >= BUFF_FLAG_PP,
+        ...(cooldown ? { cooldown: true as const } : {}),
+        usedByTops,
+      });
+      continue;
+    }
+    const topBoss = withData
+      .map((p) => bossPct(p, name))
+      .filter((v): v is number => v !== null);
+    procs.push({
+      name,
+      source,
+      targetAllPct,
+      medianAllPct,
+      targetBossPct: bossPct(target, name),
+      medianBossPct: topBoss.length > 0 ? median(topBoss) : null,
+      usedByTops,
+    });
+  }
+  rows.sort((a, b) => a.delta - b.delta || a.name.localeCompare(b.name));
+  procs.sort(
+    (a, b) =>
+      a.targetAllPct - a.medianAllPct - (b.targetAllPct - b.medianAllPct) ||
+      a.name.localeCompare(b.name),
+  );
+  return {
+    available: true,
+    topsWithData: withData.length,
+    bossIdentified,
+    rows,
+    procs,
+  };
 }
 
 function listItemEffects(

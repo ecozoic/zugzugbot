@@ -1,5 +1,6 @@
 import type {
   AbilityTable,
+  BuffAura,
   BuffsTable,
   CastEvent,
   CombatantInfoData,
@@ -26,6 +27,28 @@ export interface RawParseData {
   castEvents: CastEvent[];
   /** null when WCL has no CombatantInfo for this player/fight. */
   combatantInfo: CombatantInfoData | null;
+  /** Debuffs the player applied to enemies (`loadDebuffs`, cached separately); absent when not loaded. */
+  debuffs?: RawDebuffData | null;
+}
+
+/** Debuff tables for one player (see `loadDebuffs` in fetch.ts). */
+export interface RawDebuffData {
+  /** The fight name, used to find the boss among the enemies. */
+  bossName: string;
+  /** Debuffs the player applied, merged over every enemy. */
+  all: BuffAura[];
+  /** The same, on the enemy named after the fight; empty when none is. */
+  boss: BuffAura[];
+}
+
+export interface ProfileDebuff {
+  id: number;
+  name: string;
+  /** Share of the fight with the debuff on at least one enemy. */
+  uptimePct: number;
+  /** Share of the fight on the boss; null when the boss wasn't identified. */
+  bossUptimePct: number | null;
+  icon?: string;
 }
 
 export interface ParseRef {
@@ -67,6 +90,8 @@ export interface ParseProfile {
   /** Empty until `applyCooldowns` runs with the top-set cooldown list. */
   cooldowns: Array<DetectedCooldown & { useTimesMs: number[] }>;
   buffUptimes: ProfileBuff[];
+  /** Debuffs the player applied to enemies; absent when they weren't loaded. */
+  debuffUptimes?: ProfileDebuff[];
   deaths: Array<{ atMs: number; killingAbility?: string }>;
   itemLevel?: number;
   stats?: {
@@ -195,6 +220,9 @@ export function buildProfile(
     }),
     heroTree: detectHeroTree(raw.combatantInfo, talentIndex),
   };
+  if (raw.debuffs) {
+    profile.debuffUptimes = debuffUptimes(raw.debuffs, durationMs);
+  }
 
   if (raw.combatantInfo) {
     const loadout = extractLoadout(raw.combatantInfo);
@@ -246,6 +274,39 @@ export function buildProfile(
   }
 
   return profile;
+}
+
+/**
+ * One row per debuff name. A name with several aura ids (Mind Flay
+ * 15407 and 193473; Execution Sentence twice) keeps the highest uptime:
+ * they are the same debuff from different spell variants, and summing
+ * could pass 100%. Boss uptime is null when no debuff of the player's
+ * was on an enemy named after the fight (boss not identified), else 0
+ * for a debuff that never touched the boss.
+ */
+export function debuffUptimes(
+  raw: RawDebuffData,
+  durationMs: number,
+): ProfileDebuff[] {
+  const pct = (ms: number) => Math.min(100, (ms / durationMs) * 100);
+  const bossKnown = raw.boss.length > 0;
+  const bossBy = new Map<string, number>();
+  for (const a of raw.boss) {
+    bossBy.set(a.name, Math.max(bossBy.get(a.name) ?? 0, a.totalUptime));
+  }
+  const byName = new Map<string, ProfileDebuff>();
+  for (const a of raw.all) {
+    const prev = byName.get(a.name);
+    if (prev && prev.uptimePct >= pct(a.totalUptime)) continue;
+    byName.set(a.name, {
+      id: a.guid,
+      name: a.name,
+      uptimePct: pct(a.totalUptime),
+      bossUptimePct: bossKnown ? pct(bossBy.get(a.name) ?? 0) : null,
+      ...(a.abilityIcon ? { icon: a.abilityIcon } : {}),
+    });
+  }
+  return [...byName.values()].sort((a, b) => b.uptimePct - a.uptimePct);
 }
 
 /** The hero tree the player took the most talents from, via `summarizeHeroTrees`. */

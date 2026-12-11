@@ -6,6 +6,7 @@ import type { SpecEntry } from '../sync/wcl/specs.js';
 import type { TalentIndex } from '../sync/wcl/talent-index.js';
 import type { BuildChoiceEntry, ScanInfo, SetKind } from './compare.js';
 import {
+  loadDebuffs,
   loadFightPlayers,
   loadParseData,
   loadRankings,
@@ -26,6 +27,7 @@ import {
   buildProfile,
   detectCooldowns,
   type ParseProfile,
+  type RawDebuffData,
 } from './profile.js';
 import {
   findPlayer,
@@ -126,12 +128,15 @@ export async function loadComparisonSet(
     throw new Error(`Fight ${fight.id} has no difficulty`);
   }
 
-  const targetRaw = await loadParseData(ctx, {
-    code,
-    fight,
-    sourceId: player.id,
-    metric: spec.metric,
-  });
+  const targetRaw = {
+    ...(await loadParseData(ctx, {
+      code,
+      fight,
+      sourceId: player.id,
+      metric: spec.metric,
+    })),
+    debuffs: await loadDebuffsOrNull(ctx, code, fight, player.id, warnings),
+  };
   const targetProfile = buildProfile(
     {
       player: player.name,
@@ -203,9 +208,12 @@ export async function loadComparisonSet(
       onPage++;
       if (sameTree.length >= args.top) continue;
       try {
-        sameTree.push(await loadTop(ctx, ranking, rank, spec, talentIndex));
+        sameTree.push(
+          await loadTop(ctx, ranking, rank, spec, talentIndex, warnings),
+        );
         log(`  #${rank} ${ranking.name} ${Math.round(ranking.amount)} -> kept`);
       } catch (err) {
+        if (isRateLimitError(err)) throw err;
         const reason = (err as Error).message;
         log(`  #${rank} ${ranking.name} skipped: ${reason}`);
         skipped.push({ ranking, reason });
@@ -243,8 +251,18 @@ export async function loadComparisonSet(
       if (tops.length >= args.top) break;
       if (have.has(rankingKey(row.ranking))) continue;
       try {
-        tops.push(await loadTop(ctx, row.ranking, row.rank, spec, talentIndex));
+        tops.push(
+          await loadTop(
+            ctx,
+            row.ranking,
+            row.rank,
+            spec,
+            talentIndex,
+            warnings,
+          ),
+        );
       } catch (err) {
+        if (isRateLimitError(err)) throw err;
         skipped.push({ ranking: row.ranking, reason: (err as Error).message });
       }
     }
@@ -295,12 +313,45 @@ function rankingKey(r: CharacterRanking): string {
   return `${r.report.code}#${r.report.fightID}:${r.name}`;
 }
 
+/**
+ * A 429 (after the client's one retry) ends the run: skipping the parse
+ * and walking on would only fire more rate-limited requests.
+ */
+export function isRateLimitError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /\b429\b|rate-limited/i.test(message);
+}
+
+/**
+ * Debuff tables are an extra, optional view: a failed load leaves the
+ * profile without debuffs (and a warning) rather than dropping the
+ * parse. Rate limits still stop the run.
+ */
+async function loadDebuffsOrNull(
+  ctx: WclFetchContext,
+  code: string,
+  fight: ReportFight,
+  sourceId: number,
+  warnings: string[],
+): Promise<RawDebuffData | null> {
+  try {
+    return await loadDebuffs(ctx, { code, fight, sourceId });
+  } catch (err) {
+    if (isRateLimitError(err)) throw err;
+    warnings.push(
+      `Debuffs for ${code}#${fight.id} (actor ${sourceId}) unavailable: ${(err as Error).message}`,
+    );
+    return null;
+  }
+}
+
 async function loadTop(
   ctx: WclFetchContext,
   ranking: CharacterRanking,
   rank: number,
   spec: SpecEntry,
   talentIndex: TalentIndex | undefined,
+  warnings: string[],
 ): Promise<LoadedTop> {
   const { code, fightID } = ranking.report;
   if (isAnonymizedReport(code)) {
@@ -311,12 +362,15 @@ async function loadTop(
   if (!fight) throw new Error(`fight ${fightID} not in report ${code}`);
   const actor = findRankedActor(meta.actors, fight, ranking);
   if (!actor) throw new Error(`${ranking.name} not in report ${code} actors`);
-  const raw = await loadParseData(ctx, {
-    code,
-    fight,
-    sourceId: actor.id,
-    metric: spec.metric,
-  });
+  const raw = {
+    ...(await loadParseData(ctx, {
+      code,
+      fight,
+      sourceId: actor.id,
+      metric: spec.metric,
+    })),
+    debuffs: await loadDebuffsOrNull(ctx, code, fight, actor.id, warnings),
+  };
   const profile = buildProfile(
     {
       player: ranking.name,

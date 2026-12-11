@@ -70,6 +70,7 @@ describe('renderReport (Celna vs Blevota, mixed)', () => {
       'Defensive and utility casts (listed, not scored)',
       'Consumables',
       'Buffs',
+      'Debuffs on enemies (DoT uptime)',
       'Talents (non-hero differences)',
       'Gear / stats',
       'Deaths',
